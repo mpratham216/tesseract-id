@@ -1,5 +1,5 @@
 ## Story
-Closes #<!-- issue number -->
+Closes TES-<!-- Linear issue number -->
 **Story id:** [CN-SM] · **Plan:** `docs/plans/<plan>.md` · **ADRs:** <!-- links or "none" -->
 **Branch:** `cN-sM-<slug>` (cut from `cN-sM-<slug>-tests`) -> `cN-<component>` <!-- or component -> main -->
 
@@ -48,6 +48,7 @@ Engine (from `engine/`):
 - [ ] `ApplicationModules.verify()` and ArchUnit rules still pass (platform changes).
 
 ## Review
+- Greptile: <!-- reviewed latest commit? each finding fixed or dismissed (by code-reviewer) with reason -->
 - Code Reviewer verdict: <!-- APPROVE / REQUEST_CHANGES, link to review -->
 - Human review required: <!-- yes/no and why (lit, or same model) -->
 - Model ID(s) used by the authoring agent(s): <!-- e.g. claude-sonnet-5-5 -->

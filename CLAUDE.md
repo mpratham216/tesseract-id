@@ -13,6 +13,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 | `deploy/local/` | Docker Compose: Postgres 17, Vault (dev mode only), both services. |
 | `.github/` | `workflows/` (CI), PR template, issue templates. |
 | `.claude/` | `agents/` (one file per role), `settings.json` (model pins, ADR-0003). |
+| `.greptile/`, `.mcp.json` | Greptile review config + rules; project MCP servers (Linear, Playwright). |
 | `docs/adr/`, `docs/plans/` | ADRs (`NNNN-title.md`, template `0000-template.md`) and story plans. |
 | `diagrams/` | draw.io sources; generators in `diagrams/_src/`. |
 
@@ -24,19 +25,22 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 - **No secrets** in code, config, logs, exceptions, fixtures, issues, PRs or the sandbox. Fixtures are synthetic. Vendor input is untrusted; never log tokens or PII.
 
 ## Factory workflow (every story)
-1. **Story:** GitHub issue with acceptance criteria (Project Manager).
+1. **Story:** Linear issue (team TES) with acceptance criteria (Project Manager).
 2. **Plan:** `docs/plans/<id>.md` + ADRs + contracts (Architect). **Every plan needs Product Owner approval** before step 3.
 3. **Tests first:** QA writes failing tests from the plan on the tests branch.
 4. **Implement:** dev works in its **own worktree** on the dev branch until QA's tests pass.
 5. **Automated gates:** see "Gates" below, plus gitleaks and CI green.
-6. **Code review:** `code-reviewer` (read-only) returns APPROVE / REQUEST_CHANGES. The reviewer runs on a different model from the dev where possible; **when dev and reviewer share a model, PO review (step 7) is mandatory**, even for dark stories.
+6. **Code review, two reviewers:**
+   - **Greptile** (AI review GitHub App, external) comments on every PR on open and push, using `.greptile/config.json` and `.greptile/rules.md`. `@greptileai` in a PR comment re-runs it.
+   - **`code-reviewer`** (Opus, read-only) returns APPROVE / REQUEST_CHANGES and answers every Greptile finding: agree (fix required) or dismiss with a reason. The dev replies on the PR thread for each finding it fixes.
+   - The reviewer runs on a different model from the dev where possible; **when dev and code-reviewer share a model, PO review (step 7) is mandatory**, even for dark stories. Greptile does not replace that rule.
 7. **Human review:** Product Owner reads the diff if the story is lit (or per step 6).
 8. **Merge:** story PR into the component branch; component PR into `main`.
 9. **Regression:** QA runs the full suite and the local stack; exploratory testing.
 10. **Sprint review:** Friday demo and report (`docs/sprints/sprint-NN.md`).
 
 **Definition of Ready:** acceptance criteria, an approved plan, named contracts.
-**Definition of Done:** QA's tests pass · gates and CI green · code review passed (plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
+**Definition of Done:** QA's tests pass · gates and CI green · code review passed (code-reviewer APPROVE, no open Greptile finding, plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
 
 ## Lit / dark map (single source; other docs link here)
 | Dark: machine-verified only | Lit: Product Owner reads it before it ships |
@@ -60,7 +64,7 @@ Back pressure: a loop only gets as much autonomy as we can cheaply and reliably 
 - Component branch `cN-<name>` (e.g. `c0-foundations`).
 - QA tests branch `cN-sM-<slug>-tests`, cut from the component branch. Dev branch `cN-sM-<slug>`, cut from the tests branch. The story PR goes from the dev branch into the component branch; the component PR goes into `main`.
 - **Agent worktrees start from `main`.** First command in any agent worktree: `git switch -c <story-branch> <base-branch>`.
-- Nobody commits to `main` directly. PR bodies say `Closes #N`.
+- Nobody commits to `main` directly. PR bodies say `Closes TES-N` (Linear links the PR and moves the issue).
 - Conventional Commits with the story id as scope: `test(c0-s3): ...`, `feat(c0-s3): ...`, `docs(c0-s1): ...`.
 - The commit trailer names the model the agent **actually ran on**: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` or `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - GitHub Free cannot protect branches on a private repo: local hooks + CI + this process are the gates.
@@ -73,21 +77,22 @@ Back pressure: a loop only gets as much autonomy as we can cheaply and reliably 
 | Role | Model alias | Can edit |
 |---|---|---|
 | Orchestrator (main session) | PO's session model | Coordinates; commits for agents without a shell (Architect); `.claude/agents/`, `.claude/settings.json` |
-| Project Manager | `sonnet` | GitHub issues, board, milestones (via `gh`); `docs/sprints/` |
+| Project Manager | `sonnet` | Linear issues, projects, labels (Linear MCP); `docs/sprints/` |
 | Architect | `opus` | `docs/`, `contracts/`, `CLAUDE.md`, `diagrams/`, `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/` |
 | Java dev | `sonnet` | `platform/` (non-test) in its own worktree |
 | Python dev | `sonnet`; `opus` when the issue has label `model:opus` | `engine/` (non-test) in its own worktree |
 | QA | `sonnet` | `platform/src/test/`, `engine/tests/`, `tests/e2e/` |
 | Code Reviewer | `opus` | Nothing (read-only; may run tests and linters) |
+| Greptile (GitHub App, not an agent) | Greptile's own | Nothing (PR comments only) |
 | Platform | `sonnet` | `.github/workflows/`, `deploy/`, `scripts/`, git hooks, CI tooling |
 
-Per-story model override: label `model:opus` on the issue; the Orchestrator spawns the dev with model `opus`, and step 6's same-model rule applies. Aliases are pinned in `.claude/settings.json` ([ADR-0003](docs/adr/0003-agent-model-versions.md)). Library versions: [ADR-0004](docs/adr/0004-baseline-versions.md).
+Per-story model override: label `model:opus` on the Linear issue; the Orchestrator spawns the dev with model `opus`, and step 6's same-model rule applies. Aliases are pinned in `.claude/settings.json` ([ADR-0003](docs/adr/0003-agent-model-versions.md)). Library versions: [ADR-0004](docs/adr/0004-baseline-versions.md).
 
 ## Tracker
-- GitHub Issues + GitHub Project **"Tesseract delivery"** on `mpratham216/tesseract-id`.
-- Story title `[CN-SM] Short title`; body per `.github/ISSUE_TEMPLATE/story.md`.
-- Labels: `type:story`, `component:Cn`, `lit` or `dark`, `agent:<role>`, `model:opus` (override). Milestones C0 to C16.
-- Board: Backlog -> Ready (plan approved) -> In progress -> In review -> Done (DoD met).
+- **Linear** is the only tracker: workspace `tesseract-id`, team **TES**, one Linear project per component (`C0 Foundations`, ...). GitHub Issues are not used (#1-#9 are historical and point to Linear).
+- Story title `[CN-SM] Short title`; body per `.github/ISSUE_TEMPLATE/story.md` (kept as the story format).
+- Labels: group **Lights** (`Lit` / `Dark`), group **Agent** (`<role>`), and `model:opus` (override).
+- Statuses: Backlog -> Todo (= Ready: plan approved) -> In Progress -> In Review -> Done (DoD met). PO reviews are Linear issues assigned to the PO.
 
 ## Diagrams
 draw.io only, generated from Python in `diagrams/_src/` using `drawio_lib.py`; commit `.drawio`, `.drawio.svg` and `.png`. **No ASCII-art or Mermaid diagrams.**

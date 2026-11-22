@@ -29,6 +29,14 @@ We split only with a new ADR, and only on a concrete, measured trigger:
 4. **Release cadence or ownership:** a separate team owns it, or it must ship on a different cadence (e.g. per-vendor connector updates).
 5. **Regulatory or customer deployment needs:** e.g. a connector that must run inside the customer network.
 
+## How a split works (so microservices stay possible)
+Because every module already has a public API, events and its own tables, moving one out is mechanical, not a rewrite:
+1. Move the module's package into a new Spring Boot app (same code, new `main`).
+2. Replace in-process calls to its API with HTTP, described by an OpenAPI contract in `contracts/api/`.
+3. Publish its Spring application events to a broker using Spring Modulith event externalization (Kafka, AMQP or JMS) instead of in-process delivery.
+4. Move its tables to their own database. Other modules never touched them, so nothing else changes.
+The Modulith and ArchUnit tests are what keep this cheap: a module that reaches into another's internals fails the build today, so it cannot become a hidden dependency that blocks a split later.
+
 ## Consequences
 - **Positive**
   - Two things to build, run, monitor and review. One `docker compose up` for everything.

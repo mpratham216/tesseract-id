@@ -36,6 +36,7 @@ A silent model change mid-component would change agent behaviour while QA tests,
    | `sonnet` | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | Java dev, Python dev (default), QA, Platform, Project Manager |
 
 4. **Reviewer independence (D1).** The Code Reviewer stays on `opus`. The rule is: the reviewer runs on a **different model from the dev where possible**. When dev and reviewer share a model (e.g. the Python dev on Opus for vendor-semantics or solver stories), **Product Owner human review is mandatory** for that story, even if it is otherwise dark.
+   **Greptile** (PO decision, 2026-11-22) reviews every PR as a second, external AI reviewer on a different vendor's models. It adds a view the Opus reviewer may miss, but it does **not** lift the same-model rule above: Greptile is advisory, and the Code Reviewer decides on each Greptile finding (CLAUDE.md step 6).
 5. **Per-story model override (D1).** A story that needs Opus for implementation gets the issue label `model:opus`; the Orchestrator spawns the dev with model `opus`. No other override mechanism is used.
 6. **Attribution.** The commit trailer names the model the agent actually ran on: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` for Opus agents, `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` for Sonnet agents. Hand-backs and PRs state the model ID used.
 
