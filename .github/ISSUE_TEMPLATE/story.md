@@ -2,10 +2,9 @@
 name: Story
 about: A small, plannable unit of work (about <= 400 changed lines, <= 10 agent steps)
 title: "[CN-SM] Short title"
-labels: ["type:story"]
 ---
 
-<!-- Also add: component:Cn, lit or dark, agent:<role>, and model:opus if the dev must run on Opus (then PO review is mandatory). Set the milestone (Cn ...) and add to the "Tesseract delivery" project. -->
+<!-- Story format for Linear (team TES); GitHub Issues are not used. In Linear: put the story in the component's project (e.g. "C0 Foundations"), add one Lights label (Lit / Dark), one Agent label (<role>), and model:opus if the dev must run on Opus (then PO review is mandatory). -->
 
 ## Story
 As **<role>**, I want **<capability>**, so that **<outcome>**.
@@ -32,4 +31,4 @@ As **<role>**, I want **<capability>**, so that **<outcome>**.
 - Plan: `docs/plans/<plan>.md`
 - ADRs: <!-- docs/adr/NNNN-... or none -->
 - Contracts: <!-- contracts/ir/... , contracts/api/... or none -->
-- Depends on: <!-- #N or none -->
+- Depends on: <!-- TES-N or none -->
