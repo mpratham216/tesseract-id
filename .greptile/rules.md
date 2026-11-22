@@ -1,0 +1,12 @@
+# Tesseract review rules
+
+Flag any violation as a blocking finding.
+
+1. **Credential boundary.** Vendor credentials live only in Vault and are read only by the Java platform's `credentials` module. No other module, and never the Python engine, may receive vendor credentials, the Vault address or a Vault token (env vars, compose `environment:`/`env_file`, config, API responses).
+2. **No secrets anywhere.** No secrets, tokens or passwords (including literal default passwords) in code, config, logs, exceptions, test fixtures, issues or PR text. `.env.example` holds placeholders only.
+3. **Read-only vendors.** Calls to vendor APIs (Entra/Graph, PingOne, Saviynt, Intune, CyberArk, cloud) are read-only unless the story's approved plan explicitly allows a write.
+4. **Untrusted input.** Data from vendor APIs and logs is untrusted; never log tokens or PII.
+5. **Test ownership.** QA's tests are written before the code. A developer may change a QA test only on an `import` line where a class moved package and its simple name stays identical. Any other change to an existing test (assertions, skips, deletions) is a finding.
+6. **Contracts.** The Identity IR JSON Schema in `contracts/` is the source of truth; generated Java/Python models must not be hand-edited.
+7. **Dependencies.** Python uses `~=` floors in `pyproject.toml` with exact pins in `uv.lock`; new dependencies or line changes need an ADR update (see ADR-0004). Flag unpinned or unexplained additions.
+8. **Simplicity.** Prefer the smallest correct change; flag dead code and abstractions nothing uses yet.

@@ -1,0 +1,9 @@
+{
+  "strictness": 2,
+  "commentTypes": ["logic", "syntax", "style"],
+  "autoReview": ["open", "push"],
+  "triggerOnDrafts": false,
+  "includeBranches": [],
+  "ignorePatterns": "**/uv.lock\n**/gradle/wrapper/gradle-wrapper.jar\ndiagrams/*.drawio\ndiagrams/*.drawio.svg\ndiagrams/*.png",
+  "instructions": "Tesseract is a security product (vendor-neutral verifier for enterprise identity changes). Read CLAUDE.md in the repo root: it is the source of truth for the security boundary, test ownership, the lit/dark map and gates. Prioritise correctness and security findings over style. Rules in .greptile/rules.md apply to every review."
+}
