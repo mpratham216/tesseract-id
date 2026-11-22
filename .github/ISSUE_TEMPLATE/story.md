@@ -5,7 +5,7 @@ title: "[CN-SM] Short title"
 labels: ["type:story"]
 ---
 
-<!-- Also add: component:Cn, lit or dark, agent:<role>. Set the milestone (Cn ...) and add to the "Tesseract delivery" project. -->
+<!-- Also add: component:Cn, lit or dark, agent:<role>, and model:opus if the dev must run on Opus (then PO review is mandatory). Set the milestone (Cn ...) and add to the "Tesseract delivery" project. -->
 
 ## Story
 As **<role>**, I want **<capability>**, so that **<outcome>**.
@@ -16,16 +16,17 @@ As **<role>**, I want **<capability>**, so that **<outcome>**.
 - [ ] ...
 
 ## Tests first
-<!-- What QA writes at step 3, before any implementation. Each test must fail first for the right reason. -->
+<!-- What QA writes at step 3 on branch cN-sM-<slug>-tests, before any implementation. Each test must fail first for the right reason. -->
 1. ...
 
 ## Out of scope
 - ...
 
 ## Classification
-- **Lit / dark:** <!-- lit (why) or dark -->
-- **Agent:** <!-- architect | java-dev | python-dev | qa | platform | project-manager -->
-- **Size estimate:** <!-- changed lines, agent steps -->
+- **Lit / dark:** <!-- per the lit/dark map in CLAUDE.md -->
+- **Agent:** <!-- orchestrator | architect | project-manager | java-dev | python-dev | qa | platform -->
+- **Model override:** <!-- none, or model:opus (reason) -->
+- **Size estimate:** <!-- changed lines, agent steps. If over the guide, say why (exception by design). -->
 
 ## Links
 - Plan: `docs/plans/<plan>.md`

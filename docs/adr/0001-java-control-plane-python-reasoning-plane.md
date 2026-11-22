@@ -16,7 +16,7 @@ If both live in one process, any bug or prompt-injected script on the reasoning 
 ## Decision
 We will build two planes with a hard trust boundary between them:
 
-1. **Control plane: `platform/` (Java 25, Spring Boot 4, Spring Modulith).** The **only** component that holds vendor credentials. Inside it, only the `credentials` module touches the secret store (Vault via Spring Cloud Vault, from C2). It hosts the Wormhole connectors (read-only by default, paging, throttling, retries, audit of every vendor call), snapshots, intake, decisions, evidence and the public API.
+1. **Control plane: `platform/` (Java 25, Spring Boot 4, Spring Modulith).** The **only** component that holds vendor credentials. Vendor credentials live only in Vault and are read only by the `credentials` module (Spring Cloud Vault, from C2); they never appear in `.env`, compose env files or config. It hosts the Wormhole connectors (read-only by default, paging, throttling, retries, audit of every vendor call), snapshots, intake, decisions, evidence and the public API.
 2. **Reasoning plane: `engine/` (Python 3.13, FastAPI, Pydantic v2).** IR normalisation, vendor-semantics evaluators, replay, Z3, verdicts, the code-mode runner and AI edges. It **never** holds vendor credentials and has no vendor SDKs. It reaches vendor data only through **bindings**: typed Python functions that call the Wormhole broker in `platform/`. Code-mode scripts run in a sandbox with no network and can only call those bindings.
 3. **Contracts are the seam.**
    - The Identity IR is defined once in **JSON Schema** (`contracts/ir/`). Java records and Pydantic v2 models are **generated** from it (dark loop); the schema itself is lit.
@@ -27,7 +27,8 @@ We will build two planes with a hard trust boundary between them:
 
 ## Consequences
 - **Positive**
-  - The security boundary is enforced by process and network topology, not by convention. A compromised engine or sandbox can at most call bindings that are read-only, audited and rate-limited.
+  - The credential boundary is enforced by process and network topology, not by convention: a compromised engine or sandbox **cannot obtain vendor credentials or write to vendors**. Its binding calls are read-only, audited and rate-limited.
+  - **What it does not protect:** a compromised engine can still read, and potentially exfiltrate, any snapshot or vendor data the bindings expose (identities, group memberships, policies, sign-in logs). The engine is therefore a **sensitive-data component**: egress restrictions, least-privilege binding scopes, audit of binding calls and no PII in logs apply to it as well (designed in C2/C4, lit).
   - Each language does what it is best at: Spring for enterprise security, long support lines and buyer comfort; Python for Z3, Polars/DuckDB and LLM tooling.
   - Typed, generated models on both sides make the seam machine-checkable.
 - **Negative / costs (honest)**
