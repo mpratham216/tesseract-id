@@ -1,0 +1,44 @@
+[project]
+name = "tesseract-engine"
+version = "0.1.0"
+description = "Tesseract engine: Identity IR, evaluators, verdicts."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi",
+    "pydantic-settings",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.16.2",
+    "hypothesis",
+    "pyright",
+    "pytest",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tesseract_engine"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
