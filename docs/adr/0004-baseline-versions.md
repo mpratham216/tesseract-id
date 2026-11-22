@@ -1,6 +1,6 @@
 # ADR-0004: Baseline versions for C0 and Spring Boot 4 test APIs
 
-- **Status:** Accepted (PO, 2026-11-22) for: Spring Boot 4.2.x and Spring Modulith 2.2.x (D2), ruff 0.17.x (D3), the release-line and upgrade rules, and the engine versions resolved in C0-S4. Java-plane lines marked UNVERIFIED stay open until C0-S3 reports resolved versions.
+- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below.
 - **Date:** 2026-11-22
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C0-S1] https://github.com/mpratham216/tesseract-id/issues/1 · [C0 plan](../plans/C0-foundations.md)
@@ -14,31 +14,32 @@ C0 sets up both planes on new major lines (Java 25, Spring Boot 4, Spring Framew
 ## Decision
 1. This ADR fixes **release lines**. Exact versions live in the build files and lockfiles (`platform/` Gradle build, `engine/uv.lock`).
 2. **Spring Boot 4.2.x and Spring Modulith 2.2.x (D2).** Where Boot manages a dependency (Testcontainers, Flyway, JUnit, AssertJ), **use the Boot-managed version**; overriding it needs an amendment here.
-3. **Python** uses compatible-release floors in `pyproject.toml` (`~=X.Y.Z`, i.e. `>=X.Y.Z, ==X.Y.*`); `uv.lock` pins exact versions; gates run with `uv lock --check` and `uv run --locked`.
-4. **Upgrades:** patch bumps with green CI are dark. Minor or major line changes (e.g. Boot 4.2 -> 4.3, ruff 0.17 -> 0.18) are lit, happen at the start of a component, and are recorded here. (Lit/dark map: [CLAUDE.md](../../CLAUDE.md#lit--dark-map-single-source-other-docs-link-here).)
-5. Story hand-backs that change dependencies list the resolved versions (`.\gradlew.bat dependencies --configuration testRuntimeClasspath` tail; `uv tree` or `uv.lock` excerpt); the Architect then updates this ADR.
+3. **Python** uses compatible-release floors in `pyproject.toml`: `~=X.Y.Z` (= `>=X.Y.Z, ==X.Y.*`) for packages whose minor version is a line under rule 4, and `~=X.Y` (= `>=X.Y, ==X.*`) for the others. `uv.lock` pins exact versions; gates run with `uv lock --check` and `uv run --locked`.
+4. **Upgrades:** patch bumps with green CI are dark. A **line change** is lit, happens at the start of a component, and is recorded here. The line is the **minor** version for frameworks, toolchains and 0.x packages (Java, Python, Spring Boot, Spring Modulith, Gradle, FastAPI, ruff, pydantic), and the **major** version for other semver libraries (pytest, hypothesis, pydantic-settings, httpx2, Testcontainers, ArchUnit, Flyway), whose minors are dark with green CI. pyright is pinned only by `uv.lock`; its bumps are dark with green CI (they can only make the gate stricter). (Lit/dark map: [CLAUDE.md](../../CLAUDE.md#lit--dark-map-single-source-other-docs-link-here).)
+5. Merge order: C0-S4 (#4) and C0-S3 (#3) merge into `c0-foundations` before C0-S1, so this ADR never describes files the component branch lacks.
+6. Story hand-backs that change dependencies list the resolved versions (`.\gradlew.bat dependencies --configuration testRuntimeClasspath` tail; `uv tree` or `uv.lock` excerpt); the Architect then updates this ADR.
 
 ## Java plane
 | Item | Line to use | Status | Source |
 |---|---|---|---|
 | JDK | Temurin 25 (25.0.5 installed), Gradle toolchain 25 | **VERIFIED** (installed and checked per C0 plan) | [C0 plan](../plans/C0-foundations.md) |
-| Spring Boot | **4.2.x**; 4.2.0 GA 2026-11-19 | **VERIFIED** | https://repo1.maven.org/maven2/org/springframework/boot/spring-boot/maven-metadata.xml |
-| Spring Modulith | **2.2.x**; 2.2.0 GA 2026-11-19 | **VERIFIED** | https://repo1.maven.org/maven2/org/springframework/modulith/spring-modulith-core/maven-metadata.xml |
+| Spring Boot | **4.2.x**; 4.2.0 resolved and built in C0-S3 | Version **VERIFIED** on Maven Central; GA date approximate (metadata `lastUpdated` 2026-11-19) | https://repo1.maven.org/maven2/org/springframework/boot/spring-boot/maven-metadata.xml |
+| Spring Modulith | **2.2.x**; 2.2.0 resolved and built in C0-S3 | Version **VERIFIED** on Maven Central; GA date approximate (metadata `lastUpdated` 2026-11-19) | https://repo1.maven.org/maven2/org/springframework/modulith/spring-modulith-core/maven-metadata.xml |
 | Modulith 2.x is the Boot 4 line | yes | **VERIFIED** | https://spring.io/blog/2025/11/21/spring-modulith-2-0-ga-1-4-5-and-1-3-11-released/ |
-| Modulith 2.2 pairs with Boot 4.2 | expected (same-day GA, 2.1 tracked Boot 4.1) | **UNVERIFIED** until C0-S3 resolves | n/a |
-| Boot 4.2 supports Java 25 | expected | **UNVERIFIED** (only milestone/snapshot requirement pages seen) | https://docs.spring.io/spring-boot/4.2/system-requirements.html |
-| Boot 4.2 Gradle plugin supports Gradle 9.x | expected | **UNVERIFIED** (only snapshot install docs seen) | https://docs.spring.io/spring-boot/4.2/system-requirements.html |
-| Gradle | 9.9.x wrapper (9.9.1 released 2026-11-10); Java 25 supported since 9.1.0 | **VERIFIED** | https://docs.gradle.org/9.9.1/release-notes.html · https://docs.gradle.org/9.1.0/release-notes.html |
-| JUnit | JUnit 6 (one version for Platform and Jupiter), Boot-managed | JUnit 6 exists **VERIFIED**; Boot 4 manages JUnit 6 **UNVERIFIED** | https://docs.junit.org/6.1.0/release-notes/ |
-| Testcontainers | 2.0.x, Boot-managed. Artifacts prefixed `testcontainers-` (`org.testcontainers:testcontainers-postgresql`); container classes moved (`org.testcontainers.postgresql.PostgreSQLContainer`); no JUnit 4 | **UNVERIFIED** (OpenRewrite recipe, not the official changelog) | https://docs.openrewrite.org/recipes/java/testing/testcontainers/testcontainers2migration |
-| ArchUnit | 1.4.1+ reportedly supports Java 25; 1.5.0 reportedly adds `archunit-junit6`. Prefer 1.5.x + `archunit-junit6` if on Maven Central, else 1.4.x + `archunit-junit5` | **UNVERIFIED** (release-note mirror only; check Maven Central at S3) | https://newreleases.io/project/github/TNG/ArchUnit/release/v1.4.1 |
+| Modulith 2.2 pairs with Boot 4.2 | yes | **VERIFIED** by C0-S3 clean build (`c0-s3-platform` f868bb9, story in review) | own build |
+| Boot 4.2 supports Java 25 | yes | **VERIFIED** by C0-S3 build on Temurin 25.0.5 | https://docs.spring.io/spring-boot/4.2/system-requirements.html |
+| Boot 4.2 Gradle plugin supports Gradle 9.x | yes (Gradle 9.9.2) | **VERIFIED** by C0-S3 build | https://docs.spring.io/spring-boot/4.2/system-requirements.html |
+| Gradle | 9.9.x wrapper; C0-S3 uses **9.9.2** with `distributionSha256Sum` equal to the official `gradle-9.9.2-bin.zip.sha256`; Java 25 supported since 9.1.0 | **VERIFIED** | https://docs.gradle.org/9.9.1/release-notes.html · https://docs.gradle.org/9.1.0/release-notes.html |
+| JUnit | JUnit 6, Boot-managed: Boot 4.2.0 resolves **6.1.3** | **VERIFIED** (C0-S3 resolved classpath) | https://docs.junit.org/6.1.0/release-notes/ |
+| Testcontainers | 2.0.x, Boot-managed. Artifacts prefixed `testcontainers-` (`org.testcontainers:testcontainers-postgresql`); container classes moved (`org.testcontainers.postgresql.PostgreSQLContainer`); no JUnit 4 | **VERIFIED** by C0-S3: Boot 4.2.0 manages **2.0.5**; `testcontainers-junit-jupiter` + `testcontainers-postgresql`; `org.testcontainers.postgresql.PostgreSQLContainer` compiles and runs | own build |
+| ArchUnit | 1.4.1+ reportedly supports Java 25; 1.5.0 reportedly adds `archunit-junit6`. Prefer 1.5.x + `archunit-junit6` if on Maven Central, else 1.4.x + `archunit-junit5` | C0-S3 uses `archunit-junit5` 1.4.2, which resolves core **1.5.1** and runs on JUnit 6.1.3: **VERIFIED** (own build). `archunit-junit6` 1.5.1 exists on Maven Central; switching is a follow-up | own build; Maven Central |
 | jqwik | 1.10.x (user guide "current" is 1.10.1) | Version **VERIFIED**; JUnit Platform 6 compatibility **UNVERIFIED** (risk) | https://jqwik.net/docs/current/user-guide |
 | Spotless Gradle plugin | id `com.diffplug.spotless`, 8.x | 8.x **VERIFIED**; exact latest **UNVERIFIED** | https://plugins.gradle.org/plugin/com.diffplug.spotless |
-| Flyway | Boot-managed. Needs Boot's `spring-boot-flyway` module (or its starter) **and** `org.flywaydb:flyway-database-postgresql` | Module requirement **VERIFIED**; managed Flyway major **UNVERIFIED** | https://docs.spring.io/spring-boot/4.1/how-to/data-initialization.html |
+| Flyway | Boot-managed. Needs Boot's `spring-boot-flyway` module (or its starter) **and** `org.flywaydb:flyway-database-postgresql` | Module requirement **VERIFIED**; Boot 4.2.0 manages Flyway **12.11.0**, which works on JDK 25: **VERIFIED** (C0-S3) | https://docs.spring.io/spring-boot/4.1/how-to/data-initialization.html |
 | PostgreSQL | 17 (17.11 released 2026-08-13). Image `postgres:17` pinned by digest in compose (C0-S5) | Server version **VERIFIED**; image tag contents **UNVERIFIED** | https://www.postgresql.org/docs/release/17.11 |
 
 ## Python plane (resolved in C0-S4, story #4, approved by review)
-Source for every row: `engine/uv.lock` and `engine/pyproject.toml` on the C0-S4 branch (**VERIFIED**, own lockfile). `pyproject.toml` uses `~=` floors at these lines.
+Versions: `engine/uv.lock` and `engine/pyproject.toml` on the C0-S4 branch (**VERIFIED**, own lockfile). Behaviour and provenance claims cite the installed package files, checked by the Orchestrator and the Code Reviewer on 2026-11-22: Starlette 1.10.0 `starlette/testclient.py` (imports `httpx2` first, warns on `httpx`) and `httpx2-2.16.2.dist-info/METADATA` (github.com/pydantic/httpx2, author Tom Christie). `pyproject.toml` uses `~=` floors at these lines.
 
 The exact constraint strings are in `pyproject.toml`; the column below shows the line each `~=` floor allows.
 
@@ -48,15 +49,15 @@ The exact constraint strings are in `pyproject.toml`; the column below shows the
 | fastapi | 0.165.0 | 0.165.x | pulls `opentelemetry-api` 1.45.2: API only, inert without an SDK; no telemetry is exported. Adding an OTel SDK/exporter is a lit decision. |
 | starlette | 1.10.0 | via fastapi | `starlette.testclient` imports `httpx2` first and falls back to `httpx` with a deprecation warning |
 | pydantic | 2.14.4 | 2.14.x | |
-| pydantic-settings | 2.16.3 | 2.16.x | |
-| pytest | 9.2.0 | 9.2.x | |
-| hypothesis | 6.170.17 | 6.170.x | |
+| pydantic-settings | 2.16.3 | 2.x (`~=2.16`) | |
+| pytest | 9.2.0 | 9.x (`~=9.2`) | |
+| hypothesis | 6.170.17 | 6.x (`~=6.170`) | |
 | ruff | 0.17.6 | `ruff~=0.17.6` = `>=0.17.6, <0.18` (D3) | 0.x minors can change rules; 0.18 is a lit line change |
 | pyright | 1.1.414 | 1.1.x per `pyproject.toml` | strict mode; pyright ships rule changes in patch releases, so `uv.lock` is the real pin |
-| **httpx2** | 2.16.2 | 2.16.x | **Required** test client transport for Starlette 1.10. Provenance: PyPI `httpx2`, source github.com/pydantic/httpx2, author Tom Christie. Do not add the legacy `httpx` (it only triggers the deprecated fallback). |
+| **httpx2** | 2.16.2 | 2.x (`~=2.16`) | **Required** test client transport for Starlette 1.10. Provenance: PyPI `httpx2`, source github.com/pydantic/httpx2, author Tom Christie. Do not add the legacy `httpx` (it only triggers the deprecated fallback). |
 
 ## Spring Boot 4 test APIs (for QA and devs)
-Boot 4 split test support into per-technology modules with matching `-test` starters (e.g. `spring-boot-starter-webmvc` + `spring-boot-starter-webmvc-test`); several Boot 3 test imports no longer compile. Rows were checked against 4.0/4.1 docs; recheck on the resolved 4.2 version at C0-S3.
+Boot 4 split test support into per-technology modules with matching `-test` starters (e.g. `spring-boot-starter-webmvc` + `spring-boot-starter-webmvc-test`); several Boot 3 test imports no longer compile. Rows were checked against 4.0/4.1 docs; C0-S3 (Boot 4.2.0) confirmed `@ServiceConnection` and the `local.server.port` property.
 
 **Recommended for new tests:** `@SpringBootTest(webEnvironment = RANDOM_PORT)` + `@AutoConfigureRestTestClient`, inject `RestTestClient`. **C0-S3 as written by QA** uses the JDK's `java.net.http.HttpClient` with the `local.server.port` property, which avoids the Boot test-client modules entirely; that is acceptable and stays as is.
 
@@ -67,10 +68,10 @@ Boot 4 split test support into per-technology modules with matching `-test` star
 | `@AutoConfigureRestTestClient` | `org.springframework.boot.resttestclient.autoconfigure` | `spring-boot-resttestclient` | **VERIFIED** | https://docs.spring.io/spring-boot/api/java/org/springframework/boot/resttestclient/autoconfigure/AutoConfigureRestTestClient.html |
 | `RestTestClient` | expected `org.springframework.test.web.servlet.client.RestTestClient` (Spring Framework 7) | `spring-test` | **UNVERIFIED** | https://docs.spring.io/spring-boot/4.1/reference/testing/test-utilities.html |
 | `TestRestTemplate` | `org.springframework.boot.resttestclient.TestRestTemplate`; not auto-configured: add `@AutoConfigureTestRestTemplate` | `spring-boot-resttestclient` | Module **VERIFIED**; packages **UNVERIFIED** (OpenRewrite) | https://docs.spring.io/spring-boot/4.0/appendix/auto-configuration-classes/spring-boot-resttestclient.html |
-| `local.server.port` property | `@Value("${local.server.port}")` (property name unchanged) | core | **UNVERIFIED** until the C0-S3 build is green (used by QA's C0-S3 test) | C0-S3 tests branch |
+| `local.server.port` property | `@Value("${local.server.port}")` (property name unchanged) | core | **VERIFIED** (QA's `HealthEndpointIT` green on Boot 4.2.0 in C0-S3) | C0-S3 tests branch |
 | `@LocalServerPort` | reportedly `org.springframework.boot.web.server.test.LocalServerPort` | web-server test support | **UNVERIFIED** (Spring team slides only) | https://mhalbritter.github.io/slides/2025-12%20New%20features%20in%20Spring%20Boot%204.pdf |
 | `@AutoConfigureMockMvc` | reportedly `org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`; must be added explicitly with `@SpringBootTest` | `spring-boot-webmvc-test` | Module **VERIFIED**; annotation package **UNVERIFIED** (appendix lists the package's auto-configurations, the annotation path is from OpenRewrite) | https://docs.spring.io/spring-boot/4.0/appendix/test-auto-configuration/slices.html |
-| `@ServiceConnection` | `org.springframework.boot.testcontainers.service.connection.ServiceConnection` (unchanged) | `spring-boot-testcontainers` | **VERIFIED** | https://docs.spring.io/spring-boot/4.1/reference/testing/testcontainers.html |
+| `@ServiceConnection` | `org.springframework.boot.testcontainers.service.connection.ServiceConnection` (unchanged) | `spring-boot-testcontainers` | **VERIFIED** (docs + compiled and ran on 4.2.0 in C0-S3) | https://docs.spring.io/spring-boot/4.1/reference/testing/testcontainers.html |
 
 If an import in a QA test is wrong for the resolved Boot version, the dev may change **only that import line**, keeping the simple name, and lists it as `old.FQN -> new.FQN` ([CLAUDE.md, Test ownership](../../CLAUDE.md#test-ownership)); this table is then amended.
 

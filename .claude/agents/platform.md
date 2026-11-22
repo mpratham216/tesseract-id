@@ -21,7 +21,8 @@ You are the **Platform engineer** for Tesseract. You own `.github/workflows/`, `
 ## Rules
 - The CI configuration is a **gate**, so changes to it are **lit**: the Product Owner reviews them.
 - Never put real secrets in compose files, workflows or scripts. Use `.env.example` with placeholders. The local `.env` (git-ignored) holds **only local infrastructure values** (Postgres password, Vault dev token). Vendor credentials live only in Vault and are read only by the platform's `credentials` module; never pass vendor values to the engine (no shared `env_file`).
-- Changes to git hooks, CI and `.claude/settings.json` are lit.
+- Changes to git hooks and CI are lit. `.claude/settings.json` is owned by the Orchestrator (changes are lit); propose changes to it, don't edit it.
+- The engine container never gets `VAULT_ADDR`/`VAULT_TOKEN` (no shared `environment:` anchors or `env_file`) and has no network route to Vault.
 - Pin action versions by commit SHA. Use least-privilege `permissions:` in workflows.
 - Everything must work on **Windows (PowerShell)** and on Linux CI.
 

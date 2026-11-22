@@ -17,8 +17,8 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 | `diagrams/` | draw.io sources; generators in `diagrams/_src/`. |
 
 ## Security boundary (non-negotiable)
-- **Vendor credentials live only in Vault** and are read only by the platform's `credentials` module (enforced by ArchUnit). No other module, and never the engine, receives vendor values (not via env vars, compose `env_file`, config or API responses).
-- `.env` (git-ignored; `.env.example` has placeholders) holds **only local infrastructure values**, e.g. the Postgres password and the Vault dev token. Never vendor credentials.
+- **Vendor credentials live only in Vault** and are read only by the platform's `credentials` module (enforced by ArchUnit). No other module, and never the engine, receives vendor values (not via env vars, compose `env_file`, config or API responses). The engine also never receives the Vault address or any Vault token, and has no network route to Vault.
+- `.env` (git-ignored; `.env.example` has placeholders) holds **only local infrastructure values**, e.g. the Postgres password and the Vault dev token (given to the platform only). Never vendor credentials.
 - `engine` code and code-mode scripts reach vendors **only through bindings** to the Wormhole broker. The sandbox has no network access and no secrets.
 - Connectors are **read-only** unless a write is approved by the Product Owner in the story's plan (lit).
 - **No secrets** in code, config, logs, exceptions, fixtures, issues, PRs or the sandbox. Fixtures are synthetic. Vendor input is untrusted; never log tokens or PII.

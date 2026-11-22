@@ -1,6 +1,6 @@
 # ADR-0003: Agent model versions, pinning and reviewer independence
 
-- **Status:** Accepted (PO, 2026-11-22): decisions D1 (reviewer independence) and D4 (alias pinning). Facts marked UNVERIFIED below remain open.
+- **Status:** Decisions D1 (reviewer independence) and D4 (alias pinning) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Facts marked UNVERIFIED below remain open.
 - **Date:** 2026-11-22
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C0-S1] https://github.com/mpratham216/tesseract-id/issues/1 · agent files in `.claude/agents/` · pins in `.claude/settings.json`
@@ -60,6 +60,8 @@ A silent model change mid-component would change agent behaviour while QA tests,
 | Date | Component | `opus` | `sonnet` | Reason / evidence |
 |---|---|---|---|---|
 | 2026-11-22 | C0 | `claude-opus-5-5` | `claude-sonnet-5-5` | Initial baseline; pinned via `.claude/settings.json` env (PO decision D4). Reviewer-independence rule D1 adopted. |
+
+Note: QA commits `3c337fc`, `f69e135` and `d9e300c` ran on `sonnet` but carry an Opus trailer (the per-model trailer rule came later). History is not rewritten; this note is the record.
 
 ## Revisit when
 A component starts, a new model family ships, or Claude Code documents full-ID support in frontmatter unambiguously.

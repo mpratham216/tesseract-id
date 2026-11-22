@@ -1,5 +1,5 @@
 # C0 · Foundations: Plan
-*Status: **approved by Product Owner, 22 Nov 2026** (lit gate ② passed) · Sprint 1 · Owner: Orchestrator*
+*Status: **approved by Product Owner, 22 Nov 2026** (lit gate ② passed); **amended 22 Nov 2026** (C0-S8 added, ADRs 0001–0004, Boot 4.2 baseline), amendment pending PO approval with C0-S1 · Sprint 1 · Owner: Orchestrator*
 
 ## Story
 > As the Tesseract team, we need a reproducible monorepo where both planes build, test and run locally behind automated gates, plus agent definitions and conventions, so that every later component starts from the same verified foundation.
@@ -46,7 +46,7 @@ Java base package: `com.tesseractid.platform`. Python package: `tesseract_engine
 | C0-S5 | `deploy/local/docker-compose.yml`: Postgres 17, Vault dev mode, both services with health checks; one-command start and stop | Platform | Dark |
 | C0-S6 | GitHub Actions CI: platform job (build, test, format), engine job (ruff, pyright, pytest), gitleaks secret scan, dependency review | Platform | **Lit**: CI config is a gate |
 | C0-S7 | Local git hooks (pre-commit: format, lint, unit tests, gitleaks), because branch protection isn't available on a free private repo (see note) | Platform | Lit |
-| C0-S8 | Settings validation (issue #8); scope, agent and acceptance criteria as defined in the issue | per issue #8 | per issue #8 |
+| C0-S8 | Engine `Settings` validation (issue #8): `log_level` and `env` restricted to allowed values; `Settings` loaded once at startup so a bad `TESSERACT_*` value fails fast; no secrets, no `env_file` | Python dev (QA tests first) | Dark |
 
 ## Tests first (QA writes these before any implementation; they must fail first)
 1. `platform`: `GET /actuator/health` returns `UP` (Spring Boot integration test).
