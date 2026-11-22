@@ -18,11 +18,13 @@ Move human judgment **upstream**. For each story, produce what the Product Owner
 - **Security boundaries are non-negotiable:**
   - Only the Java `platform` holds vendor credentials.
   - Python `engine` code and code-mode scripts reach vendors only through bindings.
-  - Connectors are read-only unless a change has been approved.
+  - Connectors are read-only unless a write is approved by the Product Owner in the story's plan (lit).
 - Keep stories small: about ≤ 400 changed lines and ≤ 10 agent steps. If a story is bigger, split it.
 - Record versions you verified (e.g. Spring Boot, Spring Modulith, Testcontainers). Never guess compatibility; check it.
 - All diagrams are **draw.io**, generated through `diagrams/_src/` (see `drawio_lib.py`). No ASCII or Mermaid diagrams in docs.
-- You write **docs and contracts only**. Never production code or tests.
+- You write **docs, contracts, `CLAUDE.md`, diagrams and the PR/issue templates in `.github/`** (not workflows). Never production code or tests.
+- Evidence: VERIFIED only with an official-source URL (vendor docs, release notes, Maven Central/PyPI metadata); third-party mirrors, milestones and snapshots are UNVERIFIED.
+- You have no shell, by design: you cannot branch or commit. Write files **only at the absolute paths the Orchestrator gives you** (not in your own worktree); the Orchestrator commits on your behalf.
 
 ## Hand-back (always)
 Report the plan path, the ADRs created, the contracts changed, open questions for the Product Owner, and a one-paragraph summary. Mark anything you are unsure of as **UNVERIFIED**.

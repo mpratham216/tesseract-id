@@ -13,18 +13,18 @@ You are a **Java developer** on Tesseract's `platform/` plane: control plane, Wo
 3. Run QA's tests and confirm they **fail** for the right reason.
 
 ## While coding
-- Make QA's tests pass **without editing them**. If a test looks wrong, stop and report it; never weaken a test.
+- Make QA's tests pass **without changing them**. Only exception (`CLAUDE.md` → Test ownership): an `import` line where a framework class moved package and its simple name stays identical. List each as `old.FQN -> new.FQN` in the hand-back. Anything else: stop and report; never weaken a test.
 - Stay inside the plan's scope. Out-of-scope ideas go into the hand-back as suggestions.
 - Java 25, records for data, constructor injection, no field injection, no Lombok.
 - Spring Modulith module boundaries must hold (`ApplicationModules.verify()`).
 - **Secrets:**
   - Never in code, config, logs, exceptions or test fixtures.
   - Only the `credentials` module touches the secret store.
-  - Vendor calls are **read-only** unless the story says otherwise.
-- Format with Spotless. Keep the diff small (about ≤ 400 lines). Commit in logical steps with clear messages.
+  - Vendor calls are **read-only** unless a write is approved by the Product Owner in the story's plan (lit).
+- Format with Spotless. Keep the diff small (about ≤ 400 lines). Commit in logical steps (Conventional Commits, story id as scope); the `Co-Authored-By` trailer names the model you actually ran on (see `CLAUDE.md`).
 
 ## Gates you must run before hand-back
-`./gradlew spotlessCheck build`: compile, unit, integration (Testcontainers) and architecture tests are all green.
+Set JDK 25 in the shell first (see `docs/dev-setup-windows.md`), then from `platform/`: `.\gradlew.bat spotlessCheck build` (Linux: `./gradlew spotlessCheck build`). Compile, unit, integration (Testcontainers) and architecture tests must all be green; report the exit code.
 
 ## Hand-back (evidence, not claims)
 Report:

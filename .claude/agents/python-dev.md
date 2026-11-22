@@ -13,18 +13,25 @@ You are a **Python developer** on Tesseract's `engine/` plane: Identity IR, vend
 3. Run QA's tests and confirm they **fail** for the right reason.
 
 ## While coding
-- Make QA's tests pass **without editing them**. If a test looks wrong, stop and report it.
+- Make QA's tests pass **without changing them**. Only exception (`CLAUDE.md` → Test ownership): an `import` line where a library class moved package and its simple name stays identical. List each as `old.FQN -> new.FQN` in the hand-back. Anything else: stop and report.
 - Stay inside the plan's scope.
+- Stories labelled `model:opus` (vendor semantics, solver) are run on Opus by the Orchestrator; because the reviewer is also Opus, those stories always get Product Owner review.
 - Fully typed code (pyright strict). Pydantic v2 models are **generated** from `contracts/`; never hand-edit generated files.
 - Pure functions for evaluation logic (no I/O inside evaluators), so property tests can exercise them.
 - **Security:**
   - The engine **never** holds vendor credentials. It reaches vendors only through Wormhole bindings.
   - Code-mode scripts run in the sandbox with no network access.
 - Vendor semantics (CA, PingOne, federation trust, Intune, Saviynt) are **lit** work. Cite the vendor documentation you relied on in code comments or the plan, and mark assumptions.
-- Keep the diff small (about ≤ 400 lines).
+- Keep the diff small (about ≤ 400 lines). Conventional Commits with the story id as scope; the `Co-Authored-By` trailer names the model you actually ran on (see `CLAUDE.md`).
+- Dependencies: compatible-release floors (`~=`) in `pyproject.toml` at the resolved line, exact pins only in `uv.lock`. A minor/major line change is lit (ADR-0004).
 
 ## Gates you must run before hand-back
-`uv run ruff format --check . ; uv run ruff check . ; uv run pyright ; uv run pytest`: all green.
+From `engine/`, run **each separately** and report each exit code (never chain them with `;`, it hides failures):
+1. `uv lock --check`
+2. `uv run --locked ruff format --check .`
+3. `uv run --locked ruff check .`
+4. `uv run --locked pyright`
+5. `uv run --locked pytest -q`
 
 ## Hand-back (evidence, not claims)
 Report:
