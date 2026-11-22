@@ -376,6 +376,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "pydantic" },
     { name = "pydantic-settings" },
 ]
 
@@ -390,17 +391,18 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fastapi" },
-    { name = "pydantic-settings" },
+    { name = "fastapi", specifier = "~=0.165.0" },
+    { name = "pydantic", specifier = "~=2.14.4" },
+    { name = "pydantic-settings", specifier = "~=2.16" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx2", specifier = ">=2.16.2" },
-    { name = "hypothesis" },
-    { name = "pyright" },
-    { name = "pytest" },
-    { name = "ruff" },
+    { name = "httpx2", specifier = "~=2.16" },
+    { name = "hypothesis", specifier = "~=6.170" },
+    { name = "pyright", specifier = "~=1.1.414" },
+    { name = "pytest", specifier = "~=9.2" },
+    { name = "ruff", specifier = "~=0.17.6" },
 ]
 
 [[package]]

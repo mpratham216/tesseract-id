@@ -4,17 +4,18 @@ version = "0.1.0"
 description = "Tesseract engine: Identity IR, evaluators, verdicts."
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "fastapi",
-    "pydantic-settings",
+    "fastapi~=0.165.0",
+    "pydantic~=2.14.4",
+    "pydantic-settings~=2.16",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.16.2",
-    "hypothesis",
-    "pyright",
-    "pytest",
-    "ruff",
+    "httpx2~=2.16",
+    "hypothesis~=6.170",
+    "pyright~=1.1.414",
+    "pytest~=9.2",
+    "ruff~=0.17.6",
 ]
 
 [build-system]
