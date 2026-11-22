@@ -36,7 +36,7 @@ Every component goes through the same agile loop, using the software-factory met
 - **Models:**
   - Architect and Code Reviewer: **Opus**, because their judgment matters most.
   - Developers, QA and Platform: **Sonnet**. The Python dev switches to **Opus** for vendor-semantics and solver stories.
-  - Project Manager: **Haiku/Sonnet**.
+  - Project Manager: **Sonnet** (`sonnet`; see ADR-0003).
 - **Tool limits:**
   - Code Reviewer: **read-only**. It can read files and run tests, but can't edit.
   - Developers: write access **only inside their own worktree**.

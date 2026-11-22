@@ -1,5 +1,5 @@
 # C0 · Foundations: Plan
-*Status: **approved by Product Owner, 22 Nov 2026** (lit gate ② passed) · Sprint 1 · Owner: Orchestrator*
+*Status: **approved by Product Owner, 22 Nov 2026** (lit gate ② passed); **amended 22 Nov 2026** (C0-S8 added, ADRs 0001–0004, Boot 4.2 baseline), amendment pending PO approval with C0-S1 · Sprint 1 · Owner: Orchestrator*
 
 ## Story
 > As the Tesseract team, we need a reproducible monorepo where both planes build, test and run locally behind automated gates, plus agent definitions and conventions, so that every later component starts from the same verified foundation.
@@ -19,7 +19,7 @@ Gradle is **not** needed globally, because the Gradle wrapper is committed to th
 ## Decision: repo lives in `C:\dev\tesseract-id` (approved)
 Builds create thousands of small files (`.gradle`, `build/`, `.venv`), and OneDrive syncing them causes file locks and failed builds. So the repo lives outside OneDrive, in `C:\dev\tesseract-id`. GitHub (private) is the backup.
 
-Prerequisites installed and verified on 22 Nov 2026: JDK 25.0.5, uv 0.13.9, GitHub CLI 2.105.0 (signed in), Docker 28.3.2.
+Prerequisites installed and verified on 22 Nov 2026: JDK 25.0.5, uv 0.13.9, GitHub CLI 2.105.0 (signed in), Docker 28.3.2. Shell setup: [dev-setup-windows.md](../dev-setup-windows.md).
 
 ## Repository layout
 ```
@@ -39,13 +39,14 @@ Java base package: `com.tesseractid.platform`. Python package: `tesseract_engine
 ## Tasks (each one is a small story)
 | ID | Task | Agent | Lit / dark |
 |---|---|---|---|
-| C0-S1 | `CLAUDE.md` (conventions, DoD, lit/dark map, "diagrams = draw.io", "no secrets in code or sandbox"); ADR template; **ADR-0001** Java/Python split; **ADR-0002** modular monolith; PR and issue templates | Architect | **Lit**: you review once |
-| C0-S2 | Agent definitions in `.claude/agents/`: architect, project-manager, java-dev, python-dev, qa, code-reviewer (read-only), platform. Each sets model, tools and rubric | Orchestrator | **Lit**: you review once |
+| C0-S1 | `CLAUDE.md` (conventions, DoD, lit/dark map, "diagrams = draw.io", "no secrets in code or sandbox"); ADR template; **ADR-0001** Java/Python split; **ADR-0002** modular monolith; **ADR-0003** agent models; **ADR-0004** baseline versions; PR and issue templates; `docs/dev-setup-windows.md`. **Size exception by design:** a foundations docs story, well over the 400-line guide; reviewed once as a whole. | Architect | **Lit**: you review once |
+| C0-S2 | Agent definitions in `.claude/agents/`: architect, project-manager, java-dev, python-dev, qa, code-reviewer (read-only), platform. Each sets model, tools and rubric; `.claude/settings.json` model pins (ADR-0003) | Orchestrator | **Lit**: you review once |
 | C0-S3 | `platform/` skeleton: Spring Boot 4 app, Java toolchain 25, Gradle wrapper, actuator health, one Modulith module, Spotless formatting, ArchUnit + Modulith verification tests, Testcontainers Postgres smoke test | Java dev | Dark (scaffold), behind QA tests and review |
 | C0-S4 | `engine/` skeleton: uv project (Python 3.13), FastAPI `/health`, pydantic-settings, ruff + pyright strict, pytest + Hypothesis wired up | Python dev | Dark, behind QA tests and review |
 | C0-S5 | `deploy/local/docker-compose.yml`: Postgres 17, Vault dev mode, both services with health checks; one-command start and stop | Platform | Dark |
 | C0-S6 | GitHub Actions CI: platform job (build, test, format), engine job (ruff, pyright, pytest), gitleaks secret scan, dependency review | Platform | **Lit**: CI config is a gate |
 | C0-S7 | Local git hooks (pre-commit: format, lint, unit tests, gitleaks), because branch protection isn't available on a free private repo (see note) | Platform | Lit |
+| C0-S8 | Engine `Settings` validation (issue #8): `log_level` and `env` restricted to allowed values; `Settings` loaded once at startup so a bad `TESSERACT_*` value fails fast; no secrets, no `env_file` | Python dev (QA tests first) | Dark |
 
 ## Tests first (QA writes these before any implementation; they must fail first)
 1. `platform`: `GET /actuator/health` returns `UP` (Spring Boot integration test).
@@ -63,11 +64,11 @@ Java base package: `com.tesseractid.platform`. Python package: `tesseract_engine
 - A fresh clone on Windows **and** in CI builds and tests both planes with one command each.
 - The local stack starts with one command; both health endpoints are green.
 - All 7 acceptance tests are green in CI; gitleaks is clean.
-- `CLAUDE.md`, 2 ADRs and 7 agent definitions are merged and approved by you.
+- `CLAUDE.md`, ADRs 0001–0004 and 7 agent definitions are merged and approved by you.
 - The README explains how to run everything in under 10 lines.
 
 ## Notes and risks
 - **GitHub Free + private repo:** branch protection and rulesets aren't available. We enforce gates through local hooks and process. GitHub Pro (about $4/month) would let the platform itself enforce "PR + green CI + your approval" on `main`.
 - **Actions minutes:** a private repo on the free plan gets 2,000 CI minutes a month. That's enough for C0–C6 if we cache dependencies.
-- **New-version risk:** Spring Boot 4 / Java 25 compatibility across libraries (Modulith, Testcontainers) gets checked at S3. If something lags, we pin versions in an ADR rather than downgrade silently.
+- **New-version risk:** Spring Boot 4 / Java 25 compatibility across libraries (Modulith, Testcontainers) gets checked at S3. If something lags, we pin versions in an ADR rather than downgrade silently. Baseline lines: [ADR-0004](../adr/0004-baseline-versions.md) (Boot 4.2.x, Modulith 2.2.x).
 - **Estimate:** about one sprint (one week), mostly waiting on your review gates, by design.
