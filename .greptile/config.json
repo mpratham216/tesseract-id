@@ -5,5 +5,5 @@
   "triggerOnDrafts": false,
   "includeBranches": [],
   "ignorePatterns": "**/uv.lock\n**/gradle/wrapper/gradle-wrapper.jar\ndiagrams/*.drawio\ndiagrams/*.drawio.svg\ndiagrams/*.png",
-  "instructions": "Tesseract is a security product (vendor-neutral verifier for enterprise identity changes). Read CLAUDE.md in the repo root: it is the source of truth for the security boundary, test ownership, the lit/dark map and gates. Prioritise correctness and security findings over style. Rules in .greptile/rules.md apply to every review."
+  "instructions": "Tesseract is a security product (vendor-neutral verifier for enterprise identity changes). The rules in .greptile/rules.md are self-contained and apply to every review. If the PR's branch has CLAUDE.md in the repo root (it arrives with story C0-S1), use it as the full source of truth for the security boundary, test ownership, the lit/dark map and gates; if it is absent, review against .greptile/rules.md alone and do not report the missing file. Prioritise correctness and security findings over style."
 }
