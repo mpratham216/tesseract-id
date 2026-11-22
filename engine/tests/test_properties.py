@@ -12,9 +12,14 @@ client = TestClient(app)
 
 _SEGMENT_ALPHABET = string.ascii_letters + string.digits + "-_~"
 
+# Routes that legitimately resolve (FastAPI serves interactive docs by default; C0 allows them).
+RESERVED: frozenset[str] = frozenset(
+    {"health", "docs", "redoc", "openapi.json", "docs/oauth2-redirect"}
+)
+
 segments: st.SearchStrategy[str] = st.text(
     alphabet=_SEGMENT_ALPHABET, min_size=1, max_size=40
-).filter(lambda s: s != "health")
+).filter(lambda s: s not in RESERVED)
 
 # Header-safe visible ASCII (no CR/LF/NUL, no leading/trailing whitespace).
 request_ids: st.SearchStrategy[str] = st.text(
