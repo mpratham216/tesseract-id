@@ -43,7 +43,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 |---|---|
 | Code generated from schemas (IR models, API clients) | Every plan; Identity IR schema and every contract change |
 | Formatting and lint fixes | Vendor-semantics evaluators (CA, PingOne, federation trust, Intune, Saviynt) |
-| Dependency **patch** bumps with green CI | Dependency **minor/major line** changes (ADR-0004) |
+| Dependency **patch** bumps, and minors of semver libraries per ADR-0004, with green CI | Dependency **line** changes as defined in ADR-0004 (minor for frameworks/toolchains/0.x, major for other libraries) |
 | Test scaffolding, fixtures | SMT encoding, invariant library, verdict rules |
 | Refactors fully covered by property and contract tests | Credential broker, code-mode sandbox, anything that holds secrets |
 | Docs regenerated from code | Architecture and ADRs; `CLAUDE.md`; `.claude/agents/`; `.claude/settings.json` and model changes |
