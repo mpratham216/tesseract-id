@@ -5,7 +5,7 @@ spring:
     # Local runs only; override via environment. Tests use Testcontainers @ServiceConnection.
     url: ${TESSERACT_DB_URL:jdbc:postgresql://localhost:5432/tesseract}
     username: ${TESSERACT_DB_USER:tesseract}
-    password: ${TESSERACT_DB_PASSWORD:change-me-locally}
+    password: ${TESSERACT_DB_PASSWORD}
 management:
   endpoints:
     web:
