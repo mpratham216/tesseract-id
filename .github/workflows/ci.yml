@@ -46,6 +46,8 @@ jobs:
         working-directory: engine
       - run: uv run --locked pytest
         working-directory: engine
+      # QA's CI-workflow acceptance tests live outside engine/tests (Greptile, C0-S6 review)
+      - run: uv run --project engine --locked pytest tests/e2e/test_ci_workflow.py
 
   gitleaks:
     runs-on: ubuntu-latest
