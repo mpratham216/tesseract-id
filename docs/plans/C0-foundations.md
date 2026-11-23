@@ -44,7 +44,7 @@ Java base package: `com.tesseractid.platform`. Python package: `tesseract_engine
 | C0-S3 | `platform/` skeleton: Spring Boot 4 app, Java toolchain 25, Gradle wrapper, actuator health, one Modulith module, Spotless formatting, ArchUnit + Modulith verification tests, Testcontainers Postgres smoke test | Java dev | Dark (scaffold), behind QA tests and review |
 | C0-S4 | `engine/` skeleton: uv project (Python 3.13), FastAPI `/health`, pydantic-settings, ruff + pyright strict, pytest + Hypothesis wired up | Python dev | Dark, behind QA tests and review |
 | C0-S5 | `deploy/local/docker-compose.yml`: Postgres 17, Vault dev mode, both services with health checks; one-command start and stop | Platform | Dark |
-| C0-S6 | GitHub Actions CI: platform job (build, test, format), engine job (ruff, pyright, pytest), gitleaks secret scan, dependency review | Platform | **Lit**: CI config is a gate |
+| C0-S6 | GitHub Actions CI: platform job (build, test, format), engine job (ruff, pyright, pytest), gitleaks secret scan, OSV-Scanner dependency vulnerability scan of engine/uv.lock (PO decision 2026-11-23: GitHub dependency review needs a dependency graph and paid Code Security on private repos; Gradle is not scanned until it has a lockfile) | Platform | **Lit**: CI config is a gate |
 | C0-S7 | Local git hooks (pre-commit: format, lint, unit tests, gitleaks), because branch protection isn't available on a free private repo (see note) | Platform | Lit |
 | C0-S8 | Engine `Settings` validation (issue #8): `log_level` and `env` restricted to allowed values; `Settings` loaded once at startup so a bad `TESSERACT_*` value fails fast; no secrets, no `env_file` | Python dev (QA tests first) | Dark |
 

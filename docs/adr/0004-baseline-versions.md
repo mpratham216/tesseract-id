@@ -1,6 +1,6 @@
 # ADR-0004: Baseline versions for C0 and Spring Boot 4 test APIs
 
-- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn.
+- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn. **2026-11-23 (C0-S6, TES-10):** CI actions and rule 8.
 - **Date:** 2026-11-22
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C0-S1] https://github.com/mpratham216/tesseract-id/issues/1 · [C0 plan](../plans/C0-foundations.md)
@@ -19,6 +19,7 @@ C0 sets up both planes on new major lines (Java 25, Spring Boot 4, Spring Framew
 5. Merge order: C0-S4 (#4) and C0-S3 (#3) merge into `c0-foundations` before C0-S1, so this ADR never describes files the component branch lacks.
 6. Story hand-backs that change dependencies list the resolved versions (`.\gradlew.bat dependencies --configuration testRuntimeClasspath` tail; `uv tree` or `uv.lock` excerpt); the Architect then updates this ADR.
 7. **Container images** are pinned as `name:tag@sha256:digest`. A digest refresh on the same tag line is dark with green CI; a **tag line change** (e.g. Postgres 17 -> 18, Vault 1.20 -> 1.21, Temurin 25 -> 26, Python 3.13 -> 3.14) is lit and recorded here. The uv version in the engine Dockerfile follows rule 4 as a 0.x toolchain (minor = line).
+8. **CI actions** are pinned to a full commit SHA with a version comment (`uses: owner/repo@<sha> # vX.Y.Z`). A SHA refresh within the same major version is dark with green CI; a **major version change** is lit and recorded here.
 
 ## Java plane
 | Item | Line to use | Status | Source |
@@ -70,6 +71,21 @@ Pinned in `deploy/local/`. Digests **VERIFIED**: read from `docker pull` by the 
 | Python (build and runtime) | `python:3.13.18-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90` | `engine.Dockerfile` |
 | uv (installed in build stage) | `uv==0.13.9` via `pip install` (version pin, no hash) | `engine.Dockerfile` |
 
+## CI actions (C0-S6)
+Pinned in `.github/workflows/ci.yml`. SHAs **VERIFIED**: read with `git ls-remote` by the Platform engineer on 2026-11-23 (peeled SHAs for annotated tags). Upgrade rule: decision 8.
+
+| Action | Tag | Pinned SHA | Used in job |
+|---|---|---|---|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` | all |
+| `actions/setup-java` | v6.3.0 | `d1374f8ac74474200d16ef8ecee22c7ae7a51880` | `platform` |
+| `gradle/actions/setup-gradle` | v6.4.1 | `8da46b539cd8fe6ab27ca75128919a18d757604c` | `platform` |
+| `astral-sh/setup-uv` | v10.4.0 | `1db35dd8eee11c5894872e0b383ae6c406cf738d` | `engine` |
+| `gitleaks/gitleaks-action` | v2.3.9 | `ff98106e4c7b2bc287b24eaf42907196329070c7` | `gitleaks` |
+| `google/osv-scanner-action/osv-scanner-action` | v2.7.1 | `32d3cd482bdadfb38b186c0ad1b031902d55d932` | `osv-scan` |
+
+- `gitleaks-action` v2 needs no license on a personal-account repo; in a GitHub organization it would need a `GITLEAKS_LICENSE` secret.
+- OSV-Scanner covers only `engine/uv.lock`; the platform is not scanned until Gradle gets a lockfile (follow-up).
+
 ## Spring Boot 4 test APIs (for QA and devs)
 Boot 4 split test support into per-technology modules with matching `-test` starters (e.g. `spring-boot-starter-webmvc` + `spring-boot-starter-webmvc-test`); several Boot 3 test imports no longer compile. Rows were checked against 4.0/4.1 docs; C0-S3 (Boot 4.2.0) confirmed `@ServiceConnection` and the `local.server.port` property.
 
@@ -106,7 +122,7 @@ If an import in a QA test is wrong for the resolved Boot version, the dev may ch
 | Pin every library explicitly, overriding Boot's BOM | More drift and conflict risk; only for documented exceptions. |
 
 ## Verification
-- CI and local gates run on the pinned versions (`uv lock --check`, `uv run --locked`, Gradle build); dependency review (C0-S6) flags vulnerable versions.
+- CI and local gates run on the pinned versions (`uv lock --check`, `uv run --locked`, Gradle build); OSV-Scanner (C0-S6) flags vulnerable versions in `engine/uv.lock`.
 - C0-S3 hand-back lists resolved Java-plane versions; the Architect flips the UNVERIFIED rows.
 
 ## Revisit when
