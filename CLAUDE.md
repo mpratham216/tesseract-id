@@ -37,7 +37,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 7. **Human review:** Product Owner reads the diff if the story is lit (or per step 6).
 8. **Merge:** story PR into the component branch; component PR into `main`.
 9. **Regression:** QA runs the full suite and the local stack; exploratory testing.
-10. **Sprint review:** Friday demo and report (`docs/sprints/sprint-NN.md`).
+10. **Sprint review:** weekly demo every **Saturday 2:00 PM IST**, run by the Project Manager (scheduled task `weekly-sprint-demo`): a run-through of every agent's work that week, the report `docs/sprints/sprint-NN.md` (PR into the component branch), and next week's goals.
 
 **Definition of Ready:** acceptance criteria, an approved plan, named contracts.
 **Definition of Done:** QA's tests pass · gates and CI green · code review passed (code-reviewer APPROVE, no open Greptile finding, plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
