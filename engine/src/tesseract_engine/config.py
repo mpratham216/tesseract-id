@@ -1,5 +1,7 @@
 """Engine settings, loaded from `TESSERACT_*` environment variables. No secrets live here."""
 
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,5 +10,5 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="TESSERACT_")
 
-    env: str = "local"
-    log_level: str = "INFO"
+    env: Literal["local", "ci", "dev", "prod"] = "local"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
