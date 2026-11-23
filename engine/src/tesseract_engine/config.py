@@ -12,3 +12,7 @@ class Settings(BaseSettings):
 
     env: Literal["local", "ci", "dev", "prod"] = "local"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+
+
+RED_CHECK = {"deliberately":"badly formatted"}
