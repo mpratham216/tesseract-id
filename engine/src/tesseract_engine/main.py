@@ -2,6 +2,10 @@
 
 from fastapi import FastAPI
 
+from tesseract_engine.config import Settings
+
+settings = Settings()  # fail fast on invalid TESSERACT_* values
+
 app = FastAPI(title="Tesseract Engine")
 
 
