@@ -40,7 +40,7 @@ def test_every_action_pinned_to_full_sha(text):
     uses = _uses(text)
     assert uses, "no actions used"
     for u in uses:
-        assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", u), f"not SHA-pinned: {u}"
+        assert re.fullmatch(r"[\w.-]+/[\w.-]+(?:/[\w./-]+)?@[0-9a-f]{40}", u), f"not SHA-pinned: {u}"
 
 
 def test_top_level_least_privilege_permissions(text):
@@ -86,8 +86,12 @@ def test_gitleaks_present(text):
     assert re.search(r"gitleaks", text, re.I)
 
 
-def test_dependency_review_present(text):
-    assert any(u.startswith("actions/dependency-review-action@") for u in _uses(text))
+def test_osv_scanner_scans_uv_lock_without_sarif_upload(text):
+    assert any(u.startswith("google/osv-scanner-action/") for u in _uses(text)), "OSV-Scanner action/workflow missing"
+    assert "engine/uv.lock" in text
+    assert "upload-sarif" not in text, "SARIF upload needs paid Code Security on private repos"
+    assert not re.search(r"security-events:\s*write", text)
+    assert "dependency-review-action" not in text
 
 
 def test_cache_for_gradle_and_uv(text):
