@@ -13,13 +13,18 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ROOT / "deploy" / "local" / "docker-compose.yml"
 ENV_EXAMPLE = ROOT / ".env.example"
-ENV = {**os.environ, "TESSERACT_DB_PASSWORD": "dummy-test-password"}
+ENV = {
+    **os.environ,
+    "TESSERACT_DB_PASSWORD": "dummy-test-password",
+    "VAULT_DEV_ROOT_TOKEN_ID": "dummy-test-token",
+}
+PROJECT = "tesseract-e2e"  # own project: teardown never touches a developer's stack
 
 
 def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["docker", "compose", "-f", str(COMPOSE), *args],
-        env=ENV, capture_output=True, text=True, check=check, timeout=600,
+        ["docker", "compose", "-p", PROJECT, "-f", str(COMPOSE), *args],
+        env=ENV, capture_output=True, text=True, encoding="utf-8", check=check, timeout=600,
     )
 
 
@@ -112,8 +117,9 @@ def _wait(url: str, ok, deadline: float) -> bool:
 def test_stack_smoke_healthy_within_90s():
     assert COMPOSE.is_file(), f"{COMPOSE} does not exist"
     try:
-        compose("up", "-d", "--build")
+        compose("build")  # image build time is outside the 90 s budget
         deadline = time.monotonic() + 90
+        compose("up", "-d", "--wait", "--wait-timeout", "90")  # every healthcheck must pass
         assert _wait("http://localhost:8080/actuator/health", lambda j: j.get("status") == "UP", deadline)
         assert _wait("http://localhost:8000/health", lambda j: j == {"status": "ok"}, deadline)
     finally:
