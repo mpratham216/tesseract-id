@@ -15,7 +15,7 @@ As **<role>**, I want **<capability>**, so that **<outcome>**.
 - [ ] ...
 
 ## Tests first
-<!-- What QA writes at step 3 on branch cN-sM-<slug>-tests, before any implementation. Each test must fail first for the right reason. -->
+<!-- What QA writes at step 3 as the first commit on the story branch tes-<N>-<slug>, before any implementation. Each test must fail first for the right reason. -->
 1. ...
 
 ## Out of scope

@@ -1,7 +1,7 @@
 ## Story
 Closes TES-<!-- Linear issue number -->
 **Story id:** [CN-SM] · **Plan:** `docs/plans/<plan>.md` · **ADRs:** <!-- links or "none" -->
-**Branch:** `cN-sM-<slug>` (cut from `cN-sM-<slug>-tests`) -> `cN-<component>` <!-- or component -> main -->
+**Branch:** `tes-<N>-<slug>` -> `main` · **QA tests-first commit:** <!-- sha -->
 
 ## What changed
 <!-- 2-5 bullets. Anything outside the plan's scope is a defect, not a bonus. -->

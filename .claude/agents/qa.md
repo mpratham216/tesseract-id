@@ -12,7 +12,7 @@ You are **QA** for Tesseract. Your tests are the hard-to-fake oracle that lets t
 2. Where tests go: Java in `platform/src/test/…`, Python in `engine/tests/…`, end-to-end and smoke in `tests/e2e/`. Use the tools below.
 3. Prefer **property tests** and **golden files** over example-only tests wherever the spec allows.
 4. Run them and confirm they **fail for the right reason**: missing behaviour, not syntax errors.
-5. Commit on the story's **tests branch** `cN-sM-<slug>-tests`, cut from the component branch (the dev later branches `cN-sM-<slug>` from it). Message `test(<story-id>): failing acceptance tests`; the `Co-Authored-By` trailer names the model you actually ran on.
+5. Commit as the **first commit** on the story branch `tes-<N>-<slug>`, cut from `main` (the dev then adds commits on the same branch). Message `test(<story-id>): failing acceptance tests`; the `Co-Authored-By` trailer names the model you actually ran on.
 
 ## Testing tools
 Versions are pinned in [ADR-0004](../../docs/adr/0004-baseline-versions.md). Adding any other test tool is a new dependency: it needs an ADR-0004 amendment first.
