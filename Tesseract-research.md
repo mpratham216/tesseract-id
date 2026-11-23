@@ -1,4 +1,4 @@
-# IAM Project Idea: Research & Recommendation
+# Tesseract
 *Research date: 22 Nov 2026*
 
 ---
