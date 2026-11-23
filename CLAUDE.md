@@ -27,17 +27,17 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 ## Factory workflow (every story)
 1. **Story:** Linear issue (team TES) with acceptance criteria (Project Manager).
 2. **Plan:** `docs/plans/<id>.md` + ADRs + contracts (Architect). **Every plan needs Product Owner approval** before step 3.
-3. **Tests first:** QA writes failing tests from the plan on the tests branch.
-4. **Implement:** dev works in its **own worktree** on the dev branch until QA's tests pass.
+3. **Tests first:** QA writes failing tests from the plan as the **first commit** on the story branch `tes-<N>-<slug>` (cut from `main`) and pushes it.
+4. **Implement:** dev works in its **own worktree** on the same story branch, adding commits after QA's, until QA's tests pass.
 5. **Automated gates:** see "Gates" below, plus gitleaks and CI green.
 6. **Code review, two reviewers:**
    - **Greptile** (AI review GitHub App, external) comments on every PR on open and push, using `.greptile/config.json` and `.greptile/rules.md`. `@greptileai` in a PR comment re-runs it.
    - **`code-reviewer`** (Opus, read-only) returns APPROVE / REQUEST_CHANGES and answers every Greptile finding: agree (fix required) or dismiss with a reason. The dev replies on the PR thread for each finding it fixes.
    - The reviewer runs on a different model from the dev where possible; **when dev and code-reviewer share a model, PO review (step 7) is mandatory**, even for dark stories. Greptile does not replace that rule.
 7. **Human review:** Product Owner reads the diff if the story is lit (or per step 6).
-8. **Merge:** story PR into the component branch; component PR into `main`.
+8. **Merge:** story PR into `main` with a merge commit (never squash, so QA's commit stays visible); the branch is deleted automatically.
 9. **Regression:** QA runs the full suite and the local stack; exploratory testing.
-10. **Sprint review:** weekly demo every **Saturday 2:00 PM IST**, run by the Project Manager (scheduled task `weekly-sprint-demo`): a run-through of every agent's work that week, the report `docs/sprints/sprint-NN.md` (PR into the component branch), and next week's goals.
+10. **Sprint review:** weekly demo every **Saturday 2:00 PM IST**, run by the Project Manager (scheduled task `weekly-sprint-demo`): a run-through of every agent's work that week, the report `docs/sprints/sprint-NN.md` (PR into `main`), and next week's goals.
 
 **Definition of Ready:** acceptance criteria, an approved plan, named contracts.
 **Definition of Done:** QA's tests pass · gates and CI green · code review passed (code-reviewer APPROVE, no open Greptile finding, plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
@@ -61,10 +61,12 @@ Back pressure: a loop only gets as much autonomy as we can cheaply and reliably 
 - A wrong test is reported, not fixed. If a requirement changes, the plan changes first, then QA updates the test.
 
 ## Branching and commits
-- Component branch `cN-<name>` (e.g. `c0-foundations`).
-- QA tests branch `cN-sM-<slug>-tests`, cut from the component branch. Dev branch `cN-sM-<slug>`, cut from the tests branch. The story PR goes from the dev branch into the component branch; the component PR goes into `main`.
-- **Agent worktrees start from `main`.** First command in any agent worktree: `git switch -c <story-branch> <base-branch>`.
-- Nobody commits to `main` directly. PR bodies say `Closes TES-N` (Linear links the PR and moves the issue).
+Trunk-based (PO decision 2026-11-23, TES-16):
+- **`main` is the only long-lived branch** and must always be green. It runs the local stack now and auto-deploys to non-prod from C16. **Prod = a version tag** `vX.Y.Z` on a green `main` commit. Nobody commits to `main` directly.
+- **One short-lived branch per story:** `tes-<N>-<slug>` (Linear key first, e.g. `tes-11-git-hooks`), cut from `main`; chores without an issue use `chore/<slug>`. QA's failing-test commit is the first commit; the dev adds commits after it and never rewrites or force-pushes QA's commit.
+- PRs target `main`, say `Closes TES-N`, and merge with a merge commit. GitHub deletes the head branch on merge; close an abandoned PR with `--delete-branch`.
+- A component is a Linear project plus a tag when it completes (e.g. `c0-done`), not a branch.
+- Agent worktrees: QA starts with `git switch -c tes-<N>-<slug> origin/main`; the dev starts with `git fetch` then `git switch tes-<N>-<slug>` after QA has pushed.
 - Conventional Commits with the story id as scope: `test(c0-s3): ...`, `feat(c0-s3): ...`, `docs(c0-s1): ...`.
 - The commit trailer names the model the agent **actually ran on**: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` or `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - GitHub Free cannot protect branches on a private repo: local hooks + CI + this process are the gates.
