@@ -69,7 +69,8 @@ Pinned in `deploy/local/`. Digests **VERIFIED**: read from `docker pull` by the 
 | Temurin JDK (build stage) | `eclipse-temurin:25-jdk@sha256:ce2ef9d2d67a68de5e196d4de9d743327c44a10b57fe02ec39f572c652cacfd3` | `platform.Dockerfile` |
 | Temurin JRE (runtime) | `eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa` | `platform.Dockerfile` |
 | Python (build and runtime) | `python:3.13.18-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90` | `engine.Dockerfile` |
-| uv (installed in build stage) | `uv==0.13.9` via `pip install` (version pin, no hash) | `engine.Dockerfile` |
+| uv (installed in build stage) | `uv==0.13.9` via `pip install` (version pin, no hash) | `engine.Dockerfile`; CI pins the same version in `setup-uv` |
+| gitleaks (CI secret scan, C0-S6) | `ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` | `ci.yml` (`gitleaks`, full history) |
 
 ## CI actions (C0-S6)
 Pinned in `.github/workflows/ci.yml`. SHAs **VERIFIED**: read with `git ls-remote` by the Platform engineer on 2026-11-23 (peeled SHAs for annotated tags). Upgrade rule: decision 8.
@@ -80,10 +81,10 @@ Pinned in `.github/workflows/ci.yml`. SHAs **VERIFIED**: read with `git ls-remot
 | `actions/setup-java` | v6.3.0 | `d1374f8ac74474200d16ef8ecee22c7ae7a51880` | `platform` |
 | `gradle/actions/setup-gradle` | v6.4.1 | `8da46b539cd8fe6ab27ca75128919a18d757604c` | `platform` |
 | `astral-sh/setup-uv` | v10.4.0 | `1db35dd8eee11c5894872e0b383ae6c406cf738d` | `engine` |
-| `gitleaks/gitleaks-action` | v2.3.9 | `ff98106e4c7b2bc287b24eaf42907196329070c7` | `gitleaks` |
 | `google/osv-scanner-action/osv-scanner-action` | v2.7.1 | `32d3cd482bdadfb38b186c0ad1b031902d55d932` | `osv-scan` |
 
-- `gitleaks-action` v2 needs no license on a personal-account repo; in a GitHub organization it would need a `GITLEAKS_LICENSE` secret.
+- gitleaks runs as a digest-pinned image (see Container images), not `gitleaks-action`: the action scanned only first-parent PR ranges and fetched an unchecked binary (C0-S6 review).
+- **Accepted risk:** the OSV action's `action.yml` (pinned by SHA) runs `ghcr.io/google/osv-scanner-action:v2.7.1` by tag, not digest.
 - OSV-Scanner covers only `engine/uv.lock`; the platform is not scanned until Gradle gets a lockfile (follow-up).
 
 ## Spring Boot 4 test APIs (for QA and devs)
