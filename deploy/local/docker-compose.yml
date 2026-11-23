@@ -1,0 +1,69 @@
+name: tesseract-local
+
+services:
+  postgres:
+    image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f
+    environment:
+      POSTGRES_DB: tesseract
+      POSTGRES_USER: tesseract
+      POSTGRES_PASSWORD: ${TESSERACT_DB_PASSWORD:?set TESSERACT_DB_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tesseract -d tesseract"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [db]
+
+  vault:
+    image: hashicorp/vault:1.20.4@sha256:268bb80aa9c6d13d65fcfa05c0c268caca068952240a8087291a6ce0b66e3a10
+    # Dev mode only: in-memory, auto-unsealed, never for real secrets.
+    command: ["server", "-dev"]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:?set VAULT_DEV_ROOT_TOKEN_ID in .env}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    cap_add: [IPC_LOCK]
+    healthcheck:
+      test: ["CMD", "vault", "status", "-address=http://127.0.0.1:8200"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [vault]
+
+  platform:
+    build:
+      context: ../../platform
+      dockerfile: ../deploy/local/platform.Dockerfile
+    environment:
+      TESSERACT_DB_URL: jdbc:postgresql://postgres:5432/tesseract
+      TESSERACT_DB_USER: tesseract
+      TESSERACT_DB_PASSWORD: ${TESSERACT_DB_PASSWORD:?set TESSERACT_DB_PASSWORD in .env}
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_DEV_ROOT_TOKEN_ID:?set VAULT_DEV_ROOT_TOKEN_ID in .env}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      vault: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+    networks: [db, vault, engine]
+
+  engine:
+    build:
+      context: ../../engine
+      dockerfile: ../deploy/local/engine.Dockerfile
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [engine]
+
+networks:
+  db: {}
+  vault: {}
+  engine: {}

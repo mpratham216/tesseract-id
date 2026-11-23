@@ -1,6 +1,6 @@
 # ADR-0004: Baseline versions for C0 and Spring Boot 4 test APIs
 
-- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below.
+- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn.
 - **Date:** 2026-11-22
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C0-S1] https://github.com/mpratham216/tesseract-id/issues/1 · [C0 plan](../plans/C0-foundations.md)
@@ -18,6 +18,7 @@ C0 sets up both planes on new major lines (Java 25, Spring Boot 4, Spring Framew
 4. **Upgrades:** patch bumps with green CI are dark. A **line change** is lit, happens at the start of a component, and is recorded here. The line is the **minor** version for frameworks, toolchains and 0.x packages (Java, Python, Spring Boot, Spring Modulith, Gradle, FastAPI, ruff, pydantic), and the **major** version for other semver libraries (pytest, hypothesis, pydantic-settings, httpx2, Testcontainers, ArchUnit, Flyway), whose minors are dark with green CI. pyright is pinned only by `uv.lock`; its bumps are dark with green CI (a bump can tighten or relax checks; CI catches new failures, and loosening a type checker is low-risk). (Lit/dark map: [CLAUDE.md](../../CLAUDE.md#lit--dark-map-single-source-other-docs-link-here).)
 5. Merge order: C0-S4 (#4) and C0-S3 (#3) merge into `c0-foundations` before C0-S1, so this ADR never describes files the component branch lacks.
 6. Story hand-backs that change dependencies list the resolved versions (`.\gradlew.bat dependencies --configuration testRuntimeClasspath` tail; `uv tree` or `uv.lock` excerpt); the Architect then updates this ADR.
+7. **Container images** are pinned as `name:tag@sha256:digest`. A digest refresh on the same tag line is dark with green CI; a **tag line change** (e.g. Postgres 17 -> 18, Vault 1.20 -> 1.21, Temurin 25 -> 26, Python 3.13 -> 3.14) is lit and recorded here. The uv version in the engine Dockerfile follows rule 4 as a 0.x toolchain (minor = line).
 
 ## Java plane
 | Item | Line to use | Status | Source |
@@ -36,7 +37,7 @@ C0 sets up both planes on new major lines (Java 25, Spring Boot 4, Spring Framew
 | jqwik | 1.10.x (user guide "current" is 1.10.1) | Version **VERIFIED**; JUnit Platform 6 compatibility **UNVERIFIED** (risk) | https://jqwik.net/docs/current/user-guide |
 | Spotless Gradle plugin | id `com.diffplug.spotless`, 8.x | 8.x **VERIFIED**; exact latest **UNVERIFIED** | https://plugins.gradle.org/plugin/com.diffplug.spotless |
 | Flyway | Boot-managed. Needs Boot's `spring-boot-flyway` module (or its starter) **and** `org.flywaydb:flyway-database-postgresql` | Module requirement **VERIFIED**; Boot 4.2.0 manages Flyway **12.11.0**, which works on JDK 25: **VERIFIED** (C0-S3) | https://docs.spring.io/spring-boot/4.1/how-to/data-initialization.html |
-| PostgreSQL | 17 (17.11 released 2026-08-13). Image `postgres:17` pinned by digest in compose (C0-S5) | Server version **VERIFIED**; image tag contents **UNVERIFIED** | https://www.postgresql.org/docs/release/17.11 |
+| PostgreSQL | 17 (17.11 released 2026-08-13). Image: see [Container images](#container-images-local-stack-c0-s5) | Server version **VERIFIED** | https://www.postgresql.org/docs/release/17.11 |
 
 ## Python plane (resolved in C0-S4, story #4, approved by review)
 Versions: `engine/uv.lock` and `engine/pyproject.toml` on the C0-S4 branch (**VERIFIED**, own lockfile). Behaviour and provenance claims cite the installed package files, checked by the Orchestrator and the Code Reviewer on 2026-11-22: Starlette 1.10.0 `starlette/testclient.py` (imports `httpx2` first, warns on `httpx`) and `httpx2-2.16.2.dist-info/METADATA` (github.com/pydantic/httpx2, author Tom Christie). `pyproject.toml` uses `~=` floors at these lines.
@@ -55,6 +56,19 @@ The exact constraint strings are in `pyproject.toml`; the column below shows the
 | ruff | 0.17.6 | `ruff~=0.17.6` = `>=0.17.6, <0.18` (D3) | 0.x minors can change rules; 0.18 is a lit line change |
 | pyright | 1.1.414 | 1.1.x per `pyproject.toml` | strict mode; pyright ships rule changes in patch releases, so `uv.lock` is the real pin |
 | **httpx2** | 2.16.2 | 2.x (`~=2.16`) | **Required** test client transport for Starlette 1.10. Provenance: PyPI `httpx2`, source github.com/pydantic/httpx2, author Tom Christie. Do not add the legacy `httpx` (it only triggers the deprecated fallback). |
+| uvicorn | 0.54.0 (C0-S5) | `uvicorn~=0.54.0` = `>=0.54.0, <0.55` | ASGI server for the engine container (`deploy/local/engine.Dockerfile` CMD); 0.55 is a lit line change |
+
+## Container images (local stack, C0-S5)
+Pinned in `deploy/local/`. Digests **VERIFIED**: read from `docker pull` by the Platform engineer on 2026-11-23. Upgrade rule: decision 7.
+
+| Image | Pinned as | Used in |
+|---|---|---|
+| PostgreSQL | `postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f` | `docker-compose.yml` (`postgres`) |
+| Vault (dev mode only) | `hashicorp/vault:1.20.4@sha256:268bb80aa9c6d13d65fcfa05c0c268caca068952240a8087291a6ce0b66e3a10` | `docker-compose.yml` (`vault`) |
+| Temurin JDK (build stage) | `eclipse-temurin:25-jdk@sha256:ce2ef9d2d67a68de5e196d4de9d743327c44a10b57fe02ec39f572c652cacfd3` | `platform.Dockerfile` |
+| Temurin JRE (runtime) | `eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa` | `platform.Dockerfile` |
+| Python (build and runtime) | `python:3.13.18-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90` | `engine.Dockerfile` |
+| uv (installed in build stage) | `uv==0.13.9` via `pip install` (version pin, no hash) | `engine.Dockerfile` |
 
 ## Spring Boot 4 test APIs (for QA and devs)
 Boot 4 split test support into per-technology modules with matching `-test` starters (e.g. `spring-boot-starter-webmvc` + `spring-boot-starter-webmvc-test`); several Boot 3 test imports no longer compile. Rows were checked against 4.0/4.1 docs; C0-S3 (Boot 4.2.0) confirmed `@ServiceConnection` and the `local.server.port` property.
