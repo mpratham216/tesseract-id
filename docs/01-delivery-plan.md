@@ -36,7 +36,7 @@ Every component goes through the same agile loop, using the software-factory met
 - **Models:**
   - Architect and Code Reviewer: **Opus**, because their judgment matters most.
   - Developers, QA and Platform: **Sonnet**. The Python dev switches to **Opus** for vendor-semantics and solver stories.
-  - Project Manager: **Haiku/Sonnet**.
+  - Project Manager: **Sonnet** (`sonnet`; see ADR-0003).
 - **Tool limits:**
   - Code Reviewer: **read-only**. It can read files and run tests, but can't edit.
   - Developers: write access **only inside their own worktree**.
@@ -57,7 +57,7 @@ Every component goes through the same agile loop, using the software-factory met
 **Rule (back pressure):** a loop only gets as much autonomy as we can cheaply and reliably verify. Stories stay small (about ≤ 400 changed lines), because agents get unreliable on long tasks.
 
 ### Agile rhythm
-- **1-week sprints.** Monday: plan. Friday: demo and review with you.
+- **1-week sprints.** Monday: plan. Saturday 2:00 PM IST: demo and review with you, run by the Project Manager.
 - **Definition of Ready:** the story has acceptance criteria, an approved plan, and named contracts.
 - **Definition of Done:**
   - QA's tests pass.

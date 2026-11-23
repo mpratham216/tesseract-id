@@ -15,6 +15,7 @@ desktop.ini
 *.p12
 *.pfx
 .claude/settings.local.json
+.claude/worktrees/
 
 # Python
 __pycache__/
