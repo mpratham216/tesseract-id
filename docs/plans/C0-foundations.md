@@ -1,5 +1,5 @@
 # C0 · Foundations: Plan
-*Status: **approved by Product Owner, 22 Nov 2026** (lit gate ② passed); **amended 22 Nov 2026** (C0-S8 added, ADRs 0001–0004, Boot 4.2 baseline), amendment pending PO approval with C0-S1 · Sprint 1 · Owner: Orchestrator*
+*Status: **approved by Product Owner, 22 Nov 2026** (lit gate ② passed); **amended 22 Nov 2026** (C0-S8 added, ADRs 0001–0004, Boot 4.2 baseline), amendment approved by the PO with C0-S1 (PR #10, merged 22 Nov 2026) · Sprint 1 · Owner: Orchestrator*
 
 ## Story
 > As the Tesseract team, we need a reproducible monorepo where both planes build, test and run locally behind automated gates, plus agent definitions and conventions, so that every later component starts from the same verified foundation.
