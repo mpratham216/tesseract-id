@@ -1,0 +1,178 @@
+# C1 · Identity IR v0: Plan
+*Status: **draft, awaiting Product Owner approval** · Linear: TES-21 · Owner: Architect · 24 Nov 2026*
+
+**Evidence rule.** Every vendor field name, enum value and behaviour in this plan is **UNVERIFIED** unless marked otherwise: no web research was done. Two names are attested by our own docs only (`federatedIdpMfaBehavior`, `appliedConditionalAccessPolicies`), which is not official evidence. C1-S1 verifies each against official docs before a schema uses it. Tool claims cite the TES-21 spike (`spike/REPORT.md` in the throwaway `spike-py` worktree), read in full.
+
+## 1. Goal
+> As the two planes, we need one strict, versioned description of identity state that both read and write identically, and in which anything we cannot model exactly is impossible to mistake for fact.
+
+Done when both sides round-trip the golden files and contract tests run in CI (delivery plan, C1).
+
+## 2. Scope
+**In:** JSON Schemas for identities, groups, CA policies, named locations, authentication strengths and methods, domain federation and devices; the sign-in record (D2); the verdict envelope (section 5); Pydantic codegen; Java records; golden and negative fixtures; contract tests.
+
+**Out:** connectors, snapshot store and delta sync (C2, C3); CA evaluation (C5); scoring (C6); Ping, Intune-policy and Saviynt entities (C7-C9); ChangeSet (C10); invariants and full verdict rules (C11, C12); OpenAPI (no endpoint exists yet); any database table. C1 is read-only by nature: no vendor calls, no writes.
+
+## 3. v0 entities
+Every entity also has `id`, `provenance` and `fidelity` (sections 4-6). `Fact<X>` is the exact-or-approximated union of section 5. Names are ours; the vendor mapping is settled in C1-S1.
+
+| Entity | Fields | C3 (Entra read) | C5 (CA evaluator) | C6 (accuracy) |
+|---|---|---|---|---|
+| `User` | `accountEnabled: Fact<bool>`, `userType: Fact<member\|guest>`, `domainId` | Normalises users | User include/exclude; guest targeting; domain selects the federation trust | Subject of each replayed sign-in |
+| `Group` | `membershipKind: assigned\|dynamic` | Normalises groups | Group targets; a dynamic group is a list of members, its rule is not evaluated in v0 | Same |
+| `GroupMembership` | `groupId`, `memberId` (user or group), `direct: bool` | Normalises membership; separate from `Group` so large groups page | Include/exclude by group, nested closure | Same |
+| `RoleAssignment` (D3) | `roleId`, `principalId`, `active: Fact<bool>` | **Not in the C3 list today** | Role-targeted policies | Same |
+| `CaPolicy` | `state: Fact<on\|off\|reportOnly>`, `conditions[]`, `grant`, `sessionControls[]` | Normalises CA policies | The evaluator's program | Joined by id to the logged policy result |
+| `NamedLocation` | `definition`: `ipRanges` {`cidrs[]`, `trusted`} \| `countries` {`codes[]`, `includeUnknown`} \| `opaque` | Normalises named locations | Location conditions | Match the logged IP or country |
+| `AuthStrength` | `allowedCombinations[]`: each a list of method names, or `opaque` | Normalises auth strengths | Strength grant control | Compare with logged outcome |
+| `AuthMethodPolicy` | `method`, `enabled: Fact<bool>`, `targets[]` | Normalises auth-methods policy | Which methods a user may use | Explains method mismatches |
+| `UserAuthMethods` | `userId`, `methods: Fact<method[]>` | Per-user registration; **not in the C3 list** (D3) | Whether a strength is satisfiable | Not needed to replay logged methods |
+| `Domain` | `name`, `authentication: managed\|federated\|opaque`, `federation?` {`issuer`, `mfaBehavior: Fact<MfaBehavior>`} | Normalises domain federation | MFA-claim input (the trust seam itself is C7) | Separates federated sign-ins |
+| `Device` | `userIds[]`, `trustType`, `compliant`, `managed`, `os`, `osVersion`, all `Fact` | Normalises devices | Device and platform conditions | Current device state only; a past sign-in uses its own logged context |
+| `SignIn` (D2) | `occurredAt`, `userId`, `context` {`appId`, `clientApp`, `ip`, `country`, `device`, `risk`, `methodsUsed[]`, all `Fact`}, `observed` {`result`, `policyResults[]`} | Reads sign-in logs | Reads `context` **only** | Compares C5's answer with `observed` |
+
+**Policy conditions are a closed union, not open bags:** `users`, `applications`, `locations`, `platforms`, `clientApps`, `devices`, `riskLevels`, `opaque`. Conditions are `include`/`exclude` sets whose members are a discriminated union: `all`, `none`, `id` {`ref`}, `named` {`value`}, `opaque`. `grant` is `none`, `block`, `controls` {`operator`, `items[]`} or `opaque`; each item is `mfa`, `compliantDevice`, `hybridJoinedDevice`, `authStrength` {`ref`} or `opaque`. Operator and item meaning are C5's, never the schema's.
+
+**`observed` and `context` are separate objects** so C5 cannot see the answer it is graded on. Application and service-principal entities are not in v0: policies refer to apps by id only.
+
+**Data minimisation (D4):** no display names, UPNs or email addresses in the IR. `domainId` covers what evaluation needs. `ip` is needed for locations and is PII: never logged. Fixtures use documentation IP ranges and invented ids.
+
+## 4. Identifiers, provenance, snapshots
+- **Entity id:** string `<vendor>/<tenant>/<type>/<vendorId>`, each segment percent-encoded, e.g. `entra/<tenant-uuid>/user/<object-id>`. Built from the vendor's immutable id, never from a display name. Equality is exact; lower-case the segments only where C1-S1 proves the vendor id case-insensitive.
+- **References** are ids. A reference that resolves to nothing in the snapshot is an approximation, never "empty set" and never an error that drops the policy.
+- **`provenance`** (required, per entity): `connector`, `connectorVersion`, `operation` (path template, no query string, no identifiers), `retrievedAt`, `rawHash` (hash of the vendor payload). No tokens, headers or URLs with parameters.
+- **`Snapshot`:** `irVersion`, `tenants[]`, `startedAt`, `finishedAt`, `coverage[]`, and one sorted array per state entity type. A read is not atomic, hence the start/finish pair; C3 marks coverage incomplete if it detects a change in between.
+- **`coverage[]`** holds exactly one item per entity type per tenant: `complete`, or `incomplete` {`reason`}. **Absence counts as a fact only when coverage is complete**: "user is not in group G" needs complete `GroupMembership`. A missing coverage item reads as incomplete.
+- **`SnapshotRef`:** `snapshotId`, `irVersion`, `contentHash` (`sha256:` + 64 hex). The hash is not part of the hashed document. C2 computes and stores it; C1 only fixes the form.
+- **Sign-ins** are log data, not state: a `SignInBatch` {`irVersion`, `tenant`, `from`, `to`, `coverage`, `signIns[]`, `stateRef: SnapshotRef`}. Today's snapshot may differ from policy at `occurredAt`; C6 must exclude or report those, not count them as matches.
+
+**Canonical form** (makes hashes and round trips stable): UTF-8; no `null` anywhere; optional means omitted; integers only (no floats), within ±2^53; timestamps are strings `YYYY-MM-DDTHH:MM:SS.mmmZ`, enforced by `pattern`; arrays that mean sets are sorted by id and have no duplicates; duplicate JSON keys rejected. The string timestamp is deliberate: the spike left offsets and fractional seconds untested, and fixed width sorts chronologically. Whether vendors send finer precision is UNVERIFIED (C1-S1).
+
+## 5. Approximation: only RISK is reachable
+Principle: **exactness is claimed explicitly, everything else is approximated.** Five layers, each fail-closed:
+
+| # | Layer | Representation |
+|---|---|---|
+| 1 | Field | `Fact<X>` = `{kind: "exact", value}` or `{kind: "approximated", reason, detailCode}`. The approximated arm has **no `value`**, so typed code cannot read one without narrowing. (The spike's sample marker carried a value; not copied.) |
+| 2 | Unknown construct | `opaque` arm in every union, with `reason` and `sourcePointer`. **No open enums:** an unrecognised vendor value becomes `opaque` or `approximated`, never a passed-through string. This replaces spike recommendation 4. |
+| 3 | Entity | `fidelity`: `{kind: "exact"}` or `{kind: "approximated", causes[≥1]}`. The connector must set approximated when the payload has any property it neither mapped nor allow-listed as irrelevant. The allow-list is lit (C3). |
+| 4 | Collection | `coverage` (section 4). |
+| 5 | Verdict | `verdict.json`, below. |
+
+`reason` is closed: `unmodelled`, `predicted`, `stale`, `notCollected`, `danglingReference`, `unrecognisedValue`. `detailCode` is a short slug, not free text, so it cannot carry vendor content or PII. JSON Schema has no generics, so each `Fact<X>` is a named `$def` (`FactBoolean`, `FactUserType`, ...).
+
+**Verdict envelope** (the structural end of the chain), a union on `result`:
+- `PASS` {`snapshotRef`, `proofRefs[≥1]`} and `FAIL` {`snapshotRef`, `counterexampleRef`}: with `additionalProperties: false` and **no `approximations` property**.
+- `RISK` {`snapshotRef`, `reasons[≥1]`, `approximations[]`}. `approximations` may be empty because an unintended replay loss is also RISK.
+
+The schema alone cannot know what a computation read, so **C1-S6 adds the one constructor** for verdicts in the engine: `build_verdict(candidate, used: frozenset[ApproximationRef])` returns RISK whenever `used` is non-empty, whatever the candidate. C5 outcomes carry `used`; C11/C12 pass it through.
+
+**What "used" means (D5):** in v0, every approximation in any policy, entity, reference or coverage item that the evaluation *consulted*, including operands that logic would have short-circuited. It is order-independent and cannot under-report; its cost is more RISK. A three-valued refinement (an approximated operand that provably cannot change the result is not "used") may come at C5 with its own proof and PO approval.
+
+## 6. Versioning and compatibility
+1. `irVersion` is `0.<minor>`, required on `Snapshot`, `SignInBatch` and `Verdict`. The directory is `contracts/ir/v0/`.
+2. Before 1.0, **any** schema change bumps the minor, including additive ones: schemas are closed, so an old reader rejects a new field, and a new field may carry meaning that must not be ignored. A narrower text change (`title`, `description`) does not.
+3. A reader accepts exactly its own `irVersion` and rejects others with a typed error. No silent upgrade. Both planes ship from one commit, so lock-step costs nothing.
+4. Stored snapshots of older versions are evidence: never rewritten. To compare, re-normalise from raw payloads. **Whether C2 keeps raw payloads is a C2 decision this plan depends on;** without it, recollect.
+5. Adding a vendor (C7-C9) adds entity types and bumps the minor. An unmodelled entity type must never be inferred as "does not exist".
+6. 1.0 and its compatibility promise are a later ADR. Each change: plan, PO review (contracts are always lit), golden update, changelog line in `contracts/ir/README.md`.
+
+## 7. Layout and schema style
+Dialect: JSON Schema 2020-12, restricted to what the spike exercised: `$defs`, cross-file `$ref`, `const`, `oneOf` on a `const` discriminator, `additionalProperties: false`, string `pattern`/lengths, plus `enum`, `items`, `minItems` and integer bounds (these four were **not** individually reported by the spike; C1-S3 confirms). Not used: nullable type arrays, open enums, `uniqueItems`, `if/then`, `allOf`, `format`, `default`, `number`. Sortedness and uniqueness are checked by contract tests, not keywords.
+
+| Path | Content |
+|---|---|
+| `contracts/ir/README.md` | Rules of sections 4-6, changelog |
+| `contracts/ir/v0/common.json` | Ids, Timestamp, Provenance, Fidelity, Facts, Opaque, Coverage, SnapshotRef |
+| `contracts/ir/v0/{directory,policy,device,domain,auth}.json` | Entities of section 3, by area |
+| `contracts/ir/v0/{snapshot,signin,verdict}.json` | Root documents |
+| `contracts/ir/v0/golden/*.json` | Valid documents |
+| `contracts/ir/v0/invalid/*.json` + `invalid/index.json` | Hand-written negatives; index gives root schema and expected reason |
+| `engine/src/tesseract_engine/ir/generated/` | Committed Pydantic output; never edited; excluded from ruff |
+| `engine/src/tesseract_engine/ir/{base,verdict}.py` | Null-rejecting base model; `build_verdict` |
+| `platform/src/main/java/com/tesseractid/platform/ir/` | Java records (new Modulith module, no dependencies on others) |
+
+## 8. Codegen
+**Evidence is in** (spike report present), so these are proposals for D1, to be recorded in ADR-0005 at C1-S1.
+
+| Plane | Proposal | Evidence | Gap to close |
+|---|---|---|---|
+| Python | `datamodel-code-generator` 0.101.0, dev dependency, flags `--use-annotated --disable-timestamp --output-model-type pydantic_v2.BaseModel`, pinned formatters | Deterministic; pyright strict 0 errors; golden round trip passed; discriminators and `extra='forbid'` right | Accepts explicit null for optional fields: fix by a base class rejecting nulls (base-class flag UNVERIFIED). Refs to constrained strings become `RootModel`. Licence UNVERIFIED |
+| Java | **Hand-written sealed records + Jackson**, guarded by a structural contract test | No tried tool emits records; jsonschema2pojo lost a required null and turned unions into `Object`; hand-written records round-tripped one golden | Spike used Jackson **2.19.2**; Boot 4 is expected to bring Jackson 3 (UNVERIFIED here). The `service` arm was not exercised. C1-S4 must prove it on the real classpath |
+
+**This deviates from the delivery plan and `CLAUDE.md`** ("Java records are generated"). If D1 is accepted both texts change (lit), and Java IR code becomes **lit until the structural test is merged**, dark afterwards. Banning null removes the spike's optional-vs-nullable failure case, but not records or unions, so it does not rescue the Java generators.
+
+**Structural test (Java):** for every object `$def`, reflect the record and compare component names, required set, enum constants and union arms with the schema; fail on any missing or extra. A hand-written record therefore cannot drift silently. Boundary values that records do not enforce (patterns, lengths) live in compact constructors and are covered by the negatives.
+
+**Freshness test (Python):** pytest regenerates into a temp dir and compares bytes with the committed files. It runs inside the existing `pytest` step, so **no workflow change** is expected. `jsonschema` becomes an engine dev dependency (test-only; version set in ADR-0004 at C1-S3).
+
+**Build wiring:** tests read `../contracts` from the repo root. Gradle must declare it as a test input, or a cached `test` task will skip contract changes. Docker builds do not copy `contracts/`; both images rely on committed code, so nothing at runtime may read the schemas.
+
+## 9. Golden files and round-trip tests
+Goldens (synthetic, hand-written from the plan, not captured):
+
+| File | Covers |
+|---|---|
+| `snapshot-minimal.json` | Empty collections, complete coverage |
+| `snapshot-full.json` | Every entity, every union arm except approximated ones |
+| `snapshot-approximated.json` | Each Fact approximated, `opaque` in each union, incomplete coverage, dangling reference |
+| `signin-batch.json` | Managed, federated, report-only result, opaque policy result |
+| `verdict-{pass,fail,risk}.json` | One per arm |
+
+Tests on **both** planes, same fixtures:
+1. **Round trip:** parse to types, serialise, compare as a JSON tree with the golden. Equality is type-strict (`1` ≠ `1.0` ≠ `true`).
+2. **Hand-written negatives** are rejected: extra property, bad id, unknown discriminator, null optional, offset timestamp, float, duplicate key, wrong `irVersion`, PASS carrying `approximations`, approximated Fact carrying `value`.
+3. **Mutations derived from goldens:** remove each required property, add an unknown one to each object, set each property to null; every mutant is rejected.
+
+Python only: goldens validate against the schemas; each mutant and negative also fails the schema; every `$def` and union arm appears in some golden (so coverage cannot rot); schemas use only section 7 keywords; canonical-order check. Hypothesis: generated models survive a round trip.
+
+## 10. Stories
+Flow per story: QA commits failing tests first, then the dev. Guide: ≤ 400 changed lines excluding generated code; **goldens count**, so fixtures are split across S2a/S2b.
+
+| Id | Story | Agent | Lit/dark | Size | Depends on |
+|---|---|---|---|---|---|
+| C1-S1 | Vendor-evidence table, ADR-0005 (codegen) and ADR-0006 (IR model) | Architect | **Lit** | ~300 | PO approval |
+| C1-S2a | Schemas: common, directory, snapshot; minimal golden | Architect (schema), QA (goldens, tests) | **Lit** | ~400 | S1 |
+| C1-S2b | Schemas: policy, auth, domain, device, sign-in, verdict; remaining goldens and negatives | Architect, QA | **Lit** | ~700, **exception**: one reviewable contract; split again if the PO prefers | S2a |
+| C1-S3 | Pydantic codegen, null-rejecting base, freshness and schema-validation tests | Python dev | Generated dark; base and dependencies **lit** | ~200 | S2b |
+| C1-S4 | Java records, common + directory + snapshot; structural and round-trip harness | Java dev | **Lit** | ~400 | S2b |
+| C1-S5 | Java records, policy + auth + domain + device + sign-in + verdict | Java dev | Dark once S4's test is merged | ~400 | S4 |
+| C1-S6 | `build_verdict` and approximation collection | Python dev (`model:opus`) | **Lit** (verdict rule) | ~150 | S3 |
+| C1-S7 | CI proof, `CLAUDE.md`/delivery-plan text, tag `c1-done` | Platform, Architect | **Lit** | ~80 | S3-S6 |
+
+S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the same model as the reviewer, so PO review is mandatory; it is lit anyway.
+
+**C1-S1**: AC: every vendor name/value in section 3 has an official URL and is VERIFIED, or is removed or mapped to `opaque`; unresolved items listed; tool licences checked. Tests: none (document review).
+
+**C1-S2a/b**: AC: each schema compiles under the 2020-12 meta-schema; keywords limited to section 7; goldens valid; negatives invalid for the reason in `index.json`; no real data. Tests first: meta-schema check, keyword allow-list, golden validity, negative rejection, arm coverage, canonical order, id pattern. These need `jsonschema`, so the dependency lands here in QA's test group if S3 has not merged; the Orchestrator picks one place.
+
+**C1-S3**: AC: one documented command regenerates; second run is byte-identical on Windows and Linux; pyright strict clean; goldens round-trip; all mutants rejected. Tests first: freshness, round trip, negatives, mutations, Hypothesis round trip, null on every optional field.
+
+**C1-S4/S5**: AC: the same goldens round-trip on the Boot-managed Jackson; all mutants rejected; structural test fails when a component is renamed, added or removed (shown with a deliberately wrong test record); Modulith `verify()` green; editing a golden re-runs Gradle `test`. Tests first: round trip, negatives, mutations, structural comparison.
+
+**C1-S6**: AC: for every candidate and any non-empty `used`, the result is RISK; with empty `used`, the candidate is unchanged; incomplete coverage, dangling references, `opaque` arms and approximated Facts and entities each appear in the collected set; no other engine code constructs PASS or FAIL. Tests first: Hypothesis over candidates and `used`; one test per approximation layer using `snapshot-approximated.json`; property: turning any exact item approximated can change a verdict only to RISK; AST test that PASS/FAIL models are constructed only in `verdict.py`.
+
+**C1-S7**: AC: a CI run where a deliberately broken golden turns **both** jobs red (link in the PR); docs match the accepted D1; no draw.io diagram changes unless S1 finds one stale.
+
+## 11. Risks
+| Risk | Mitigation |
+|---|---|
+| Vendor shapes wrong (all UNVERIFIED) | C1-S1 blocks every schema story; `opaque` absorbs surprises |
+| Everything becomes RISK under D5 strictness | Report the approximated share from C5 on; refine only with proof |
+| A connector claims `exact` wrongly | Layer 3 rule tested in C3 with unknown-property payloads; C6 measures the rest |
+| Evaluator ignores `used` | Single constructor + AST test here; C5's plan must repeat the property test. **C1 cannot enforce what C5 reports** |
+| Hand-written Java drifts | Structural test and mutations; both run in CI |
+| Jackson 3 null/absent or duplicate-key behaviour differs from the spike | Proved in S4 before S5 starts; stop and report if it fails |
+| Large snapshots (membership) as one JSON document | Not measured. C2 owns storage and streaming; revisit the document boundary there |
+| Null-rejecting base class not pluggable in the generator | S3 stops and reports; fallback is validating input with `jsonschema` at the boundary |
+
+## 12. Product Owner decisions
+| # | Decision | Recommendation |
+|---|---|---|
+| D1 | Codegen: Pydantic generated, Java records hand-written and guarded (changes a rule in `CLAUDE.md`) | Accept. Alternative: our own small generator for the section 7 subset; more code to own |
+| D2 | Add `SignIn` and `Verdict` to C1 (the C1 row does not list them) | Accept: C6 needs the first; approximation needs the second |
+| D3 | Add role assignments and per-user auth methods to C3's reads (extra read permissions, scopes UNVERIFIED) | Accept. If refused, role-targeted policies and method registration are approximated, so RISK |
+| D4 | No names or UPNs in the IR | Accept; names for reports are resolved in the platform |
+| D5 | "Used" = consulted (strict), refined later only with proof | Accept |
+| D6 | No null, no floats, closed enums, lock-step `0.x` versions | Accept |
+| D7 | Size exception for C1-S2b | Accept, or ask for a split |
