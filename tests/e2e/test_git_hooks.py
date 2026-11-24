@@ -183,7 +183,10 @@ def _java_ok() -> bool:
     java = str(Path(home) / "bin" / "java") if home else shutil.which("java")
     if not java:
         return False
-    done = subprocess.run([java, "-version"], capture_output=True, text=True, check=False)
+    try:
+        done = subprocess.run([java, "-version"], capture_output=True, text=True, check=False)
+    except OSError:  # JAVA_HOME points to a removed JDK
+        return False
     return 'version "25' in done.stderr + done.stdout
 
 
@@ -248,14 +251,32 @@ def test_secret_blocked_when_gitattributes_marks_file_minus_diff(installed: Path
 
 
 def test_unreadable_staged_diff_fails_closed(installed: Path) -> None:
-    """Clean content, but `git diff` itself fails (external diff command missing): block."""
+    """Clean content, but the staged blob is unreadable: the hook itself must fail, not pass."""
+    repo = installed
+    head = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    try:
+        # Unique content so the blob is a new loose object, not already packed.
+        _put(repo, "notes/clean.txt", f"nothing secret here {secrets.token_hex(8)}\n")
+        # Control: the same staged content passes the hook while it is readable.
+        control = _git(repo, "hook", "run", "pre-commit")
+        assert control.returncode == 0, f"control failed:\n{control.stdout}\n{control.stderr}"
 
-    def stage(r: Path) -> None:
-        assert _git(r, "config", "diff.external", "tesseract-no-such-diff-tool").returncode == 0
-        _put(r, "notes/clean.txt", "nothing secret here\n")
+        sha = _git(repo, "rev-parse", ":notes/clean.txt").stdout.strip()
+        objects = Path(
+            _git(
+                repo, "rev-parse", "--path-format=absolute", "--git-path", "objects"
+            ).stdout.strip()
+        )
+        loose = objects / sha[:2] / sha[2:]
+        assert loose.is_file(), "staged blob is not a loose object"
+        loose.chmod(0o600)  # git writes objects read-only; Windows refuses to delete them
+        loose.unlink()
 
-    done, _ = _attempt(installed, stage)
-    _blocked(done, "diff could not be read yet the commit went through")
+        done = _git(repo, "hook", "run", "pre-commit")
+        assert done.returncode != 0, "hook passed although the staged diff could not be read"
+    finally:
+        _git(repo, "reset", "--hard", "--quiet", head)
+        _git(repo, "clean", "-fdq")
 
 
 def test_bad_python_staged_good_copy_on_disk_is_blocked(installed: Path) -> None:
