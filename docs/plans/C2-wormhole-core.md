@@ -1,0 +1,200 @@
+# C2 · Wormhole core: Plan
+*Linear TES-22 · 2026-11-24 · status: proposed, awaiting Product Owner approval · Lit*
+
+## Goal
+The platform can read a vendor safely: fetch a credential from Vault, make read-only calls to an allow-listed host, audit every call, and store the result as a versioned, hashed snapshot.
+**Done when** ([delivery plan](../01-delivery-plan.md), C2): a snapshot from a **mock** vendor is stored and versioned, and tests prove that secrets never appear in logs or responses.
+
+**Out of scope:** real connectors and certificate or private-key client auth (C3/C7), engine bindings (C4), any vendor write, HTTP endpoints, a scheduler, sign-in logs (event data, not snapshot objects; C3/C6), IR normalisation, retention and purge jobs, encryption at rest and network-level egress rules (C16).
+
+**Contracts:** none change. C2 adds no HTTP API; module APIs are Java. Snapshots hold *vendor-native* JSON, so C2 does not need C1's IR.
+
+## Evidence used
+Spike report `spike/REPORT.md` (branch `chore/spike-c2-vault`, 10 tests reported green). I read the report plus its HTTP and ArchUnit tests; I did not run them, and the spike code is not reused.
+
+| Spike finding | What this plan does |
+|---|---|
+| Plain `RestClient` does Vault KV v2 in about 6 lines; spring-vault 4.0.0 also works | Use `RestClient`; no spring-vault |
+| `RestClient` on the JDK `HttpClient` handles paging, 429, timeouts and no redirects | Use it |
+| Default records leak secrets via `toString`; a `Secret` holder does not | `Secret` holder, package-private to `credentials` |
+| Modulith alone does not restrict *callers* of `credentials`; ArchUnit does | Both. Use `onlyHaveDependentClassesThat`: the spike's `onlyBeAccessed` covers member access, not type references such as fields and signatures |
+| A non-GET interceptor is bypassable | Enforce in the request factory, where every request is created, plus read-only vendor scopes |
+
+**Not proven by the spike (tests below must prove it):** error bodies leaking through exceptions, `Retry-After` dates and caps, slow-drip response bodies, body size caps, Vault outage and token expiry, log cleanliness at TRACE.
+
+**Gap found in C0:** `ArchitectureRulesTest` guards only `org.springframework.vault..`. With plain `RestClient` that rule passes vacuously, so S2 and S4 replace it with the rules under "Module boundaries".
+
+## Modules and public APIs
+All under `com.tesseractid.platform`. Public types sit in the module's base package; everything else is in sub-packages, hidden by Modulith. Every module declares `allowedDependencies`.
+
+| Module | Public API (indicative) | May depend on | Owns schema |
+|---|---|---|---|
+| `egress` (new, smallest) | `EgressClients.vendor(origin)` GET only · `.tokenEndpoint(uri)` one exact URI, POST only · `.vault()` GET only | none | none |
+| `audit` | `VendorCallAudit.attempt(call) -> CallId`, `.outcome(callId, result)` | none | `audit` |
+| `credentials` | `CredentialBroker.authorizer(ConnectionId) -> ClientHttpRequestInterceptor`; `CredentialUnavailableException` (reason enum only) | `egress`, `audit` | none (Vault) |
+| `snapshots` | `SnapshotWriter` (`begin`, `stage`, `publish`, `abort`), `SnapshotReader` (`latest`, `read`, `changes`) | none | `snapshots` |
+| `wormhole` | `VendorClient.pages(Operation, NextLink)`, `SyncService.sync(ConnectionId, Connector)`, `Connector` SPI | `egress`, `audit`, `credentials`, `snapshots` | none |
+
+Why a fifth module: both `credentials` (token endpoint) and `wormhole` (reads) need guarded HTTP. One owner means one place to review. `ConnectionId` is a UUID type, so it cannot traverse a Vault path. C3 connectors depend only on `wormhole`.
+
+### Module boundaries (tests, all stories)
+1. `ApplicationModules.verify()` passes, with explicit `allowedDependencies` on every module.
+2. Only `wormhole` depends on `credentials`; only `wormhole` and `credentials` depend on `egress`; only `credentials` may call `tokenEndpoint` or `vault`.
+3. Only `egress` uses `java.net.http..`, `java.net.URL#openConnection`, sockets, any `ClientHttpRequestFactory`, or `RestClient`/`RestTemplate`/`WebClient` creation and builders.
+4. A source scan finds Vault settings (`VAULT_`, `tesseract.vault`) only in `credentials`, `egress` and `application.yml`.
+5. Each module's SQL names only its own schema (source scan).
+
+Each rule has a deliberately bad fixture proving that it can fail.
+
+## Credential broker
+- **Who may call:** `wormhole` only. Connectors, the engine and scripts never can.
+- **What never leaves:** Vault token, client secret, Vault payload, token response. `wormhole` receives an *interceptor*, not a value. It adds `Authorization` only when the request origin equals the bound origin. It runs last, after audit. The header exists in request memory inside the JVM: accepted, and covered by the leak tests.
+- **Binding in Vault:** KV v2 `secret/tesseract/connections/<uuid>` holds `clientId`, `clientSecret`, `tokenUrl`, `apiOrigin`, `scope`. Where a secret may be sent has the same trust level as the secret, so DB or config edits cannot redirect it. Both hosts must **also** be in `tesseract.egress.allowed-hosts`.
+- **Least privilege:** the platform's Vault policy is `read` on `secret/data/tesseract/connections/*` only. The broker never writes; an operator loads secrets with the Vault CLI.
+- **`Secret`:** final class, private `char[]`, redacted `toString`, not `Serializable`, package-private `reveal()`. No records hold secrets. Short-lived `String` copies in heap are unavoidable (JSON, headers): accepted.
+- **OAuth:** `client_credentials` with client secret in C2. The token is cached in memory only, until expiry minus 60 s. At most one exchange is in flight per connection. The secret is re-read from Vault on each exchange and never cached.
+- **Rotation:** the operator writes a new KV version. It is picked up at the next exchange with no restart. A vendor 401 drops the cached token and retries **once**. Old vendor secrets need an overlap of at least one token lifetime. Removing a secret stops new exchanges; an issued token stays valid until expiry, so emergency revocation happens at the vendor.
+
+| Failure | Behaviour (always fail closed, no fallback credential) |
+|---|---|
+| Vault down, sealed, 403 or timeout | Cached token usable until expiry, then `VAULT_UNAVAILABLE` or `VAULT_DENIED`; the platform still starts |
+| Entry missing, malformed or host not allowed | `NOT_CONFIGURED` / `BINDING_REJECTED`; no vendor call |
+| Token endpoint 4xx / 5xx | `REJECTED` (no retry) / retry policy below, then `UNAVAILABLE` |
+| Any exception | Rethrown with reason and status only. No body, no cause chain from the HTTP client |
+
+## Vendor HTTP host
+| Concern | Rule (defaults are configuration) |
+|---|---|
+| Read-only | Request factory rejects everything but GET. The only POST is the broker's exact `tokenUrl`. Second layer: read-only vendor scopes granted by the operator (C3 documents them). Read-style POSTs (Graph `$batch`) stay blocked; needing one is a lit plan change |
+| Egress allow-list | Exact `https` host and port, no wildcards, no userinfo, empty by default. Checked on **every** request, including `nextLink` and delta links, which must keep the bound origin |
+| SSRF | Redirects `NEVER`; no ambient proxy; all resolved addresses must be public (reject loopback, any-local, link-local incl. 169.254.169.254, private, ULA, CGNAT, multicast). The test exception is a test-only bean, never a property |
+| DNS rebinding | The check-then-connect gap remains: accepted because hosts are exact and TLS names are verified. Network-level egress comes in C16 |
+| Timeouts | Connect 5 s; **whole exchange** 30 s including the body; one sync at most 2 h |
+| Size | Body 32 MB, 10,000 pages, repeated-link detection; a breach fails the sync, never truncates |
+| Paging | Connector supplies the next-link extractor; pages are streamed, not all held in memory |
+| Throttling | One request in flight per connection. Honour `Retry-After` (seconds or date). If it exceeds 120 s, stop with `THROTTLED`; never retry early |
+| Retries | 429, 502, 503, 504 and I/O errors: at most 5 attempts, exponential backoff with jitter. 401 once (see above). Other 4xx never |
+| Errors | `VendorCallException`: category, status, operation name. The response body is discarded |
+
+No Resilience4j: a loop and a semaphore cover this (decision D2).
+
+## Audit log
+Append-only `audit.vendor_call`, **two rows per attempt**: ATTEMPT before the call, OUTCOME after. Each commits in its own transaction, so a rolled-back sync keeps its trail. If ATTEMPT cannot be written, **the call is not made**. If OUTCOME cannot be written, the result is discarded and the sync fails. ATTEMPT without OUTCOME means "unknown". No DB transaction is open during a vendor call. A trigger rejects UPDATE, DELETE and TRUNCATE. This stops accidents and application bugs, not a DB owner (separate DB roles and tamper evidence: C12/C16).
+
+| Recorded | Never recorded (or logged) |
+|---|---|
+| call id, phase, time, connection id, sync run id, vendor | `Authorization`, cookies, any other request header |
+| purpose (`VAULT_READ`, `TOKEN`, `READ`), method, host | raw path and query string (hold ids, UPNs, cursors) |
+| operation name (code constant, e.g. `users.list`) | request and response bodies, or hashes of them |
+| attempt number, status, duration, bytes, object count | object ids, names, e-mails, IPs, delta tokens |
+| vendor request id (`[A-Za-z0-9-]`, max 64, else dropped) | exception messages, Vault path, secret version |
+| error category (enum) | anything free-text from the vendor |
+
+## Snapshot store
+- **Ownership (resolves the ADR-0002 follow-up):** one Postgres **schema per module**, one Flyway history, no cross-schema foreign keys or joins. Pre-assigned: V2 `audit`, V3 `snapshots`, V4 `snapshots` cursors.
+- **Tables:** `sync_run` (lease), `snapshot` (connection, seq, FULL/DELTA, window start and end, manifest hash), `object_version` (connection, type, object id, hash, body `jsonb`, `valid_from_seq`, `valid_to_seq`), `staged_object`, `sync_cursor`.
+- **Versions:** an unchanged object adds no row; a change closes one interval and opens another. Bodies and hashes are immutable; only `valid_to_seq` is set, once. Any past snapshot can be read by seq. All keys start with connection id; there is no dedupe across connections.
+- **Content hash:** SHA-256 over canonical JSON (keys sorted, numbers normalised as decimals, array order kept (C3 connectors sort known sets), UTF-8), prefixed with the algorithm version (`v1:`). Duplicate keys, `\u0000` and lone surrogates are rejected. It is our own form, not RFC 8785. **Manifest hash:** SHA-256 over an unambiguous, length-prefixed encoding of sorted (type, id, hash). Connection id is excluded, so equal states compare equal.
+- **Publish:** pages go to staging, then one transaction publishes entries, snapshot and cursors. A failed or partial sync publishes nothing. FULL marks missing objects deleted **only** for types fully paged in this run. One running sync per connection (unique index, lease). The run id is a fencing token: an expired run cannot publish.
+- **Delta:** cursor per (connection, type), advanced only by publish. Items are complete objects or removals; replay is idempotent. An expired cursor (410) triggers a full sync of that type. Cursors are treated as sensitive: never logged or audited. Vendors whose delta returns *partial* objects must re-fetch in the connector (Graph behaviour: UNVERIFIED, C3).
+- **Honesty:** a snapshot is a *window*, not a point in time; readers get start and end so later verdicts can flag drift or staleness as RISK.
+- **Sensitive data:** bodies hold PII and stay in the `snapshots` schema; never in logs, exceptions or `toString`. Tests use synthetic data only.
+
+## Threat model (short)
+Assets: vendor credentials, Vault token, customer directory data, audit integrity, snapshot truth. Trusted: compiled platform code, Vault, Postgres. Untrusted: **all vendor input**, the engine, scripts.
+
+| Threat | Control | Residual |
+|---|---|---|
+| Secret in log, exception, health or DB | `Secret`, body-free errors, TRACE sentinel sweep (S9) | Heap dumps; `jdk.httpclient.HttpClient.log` (S2 refuses to start if set) |
+| Malicious `nextLink` or redirect steals the bearer (SSRF) | Origin binding, allow-list, no redirects, address check | DNS timing gap |
+| Config or DB edit redirects a secret | Binding lives in Vault **and** allow-list | Vault admin compromise |
+| Connector bug writes to the customer | GET-only factory, ArchUnit, read-only scopes | A vendor GET with side effects |
+| Other module takes credentials | ArchUnit dependents rule, Modulith | Reflection, malicious dependency (SCA and review) |
+| Engine reaches Vault or secrets | No API in C2; separate compose networks | Engine has general internet access locally: closed for scripts in C4 |
+| Vendor exhausts memory or time | Size, page, time caps | Slow but legal syncs |
+| Truncated sync hides objects, giving a false PASS | Publish only complete types; caps fail the sync | Vendor lies, or lacks permission to list everything (C3 checks scopes) |
+| Audit gap or tampering | Write-ahead, fail closed, append-only trigger | DB owner |
+| Over-privileged Vault token | Scoped token (S10) | Static token until AppRole or workload identity (C16) |
+
+## Stories (QA's failing tests are the first commit of each)
+All estimates are below 400 changed lines and 10 steps, tests included; a story that overruns is split. **All are lit** unless noted. Java dev on `sonnet`, reviewer on `opus`.
+
+| Story | Agent | Lines | Depends on |
+|---|---|---|---|
+| **S1** ADRs (broker and egress; data ownership and snapshots), ADR-0002/0004 notes, draw.io C2 diagram | Architect | docs | plan approval |
+| **S2** `egress` guarded clients and boundary rules | Java | 380 | S1 |
+| **S3** `audit` append-only log | Java | 250 | S1 |
+| **S4** `credentials`: Vault read, `Secret`, binding checks | Java | 350 | S2, S3 |
+| **S5** `credentials`: token exchange, cache, rotation, interceptor | Java | 350 | S4 |
+| **S6** `wormhole` `VendorClient`: paging, throttling, retries, audit (stub authorizer in tests) | Java | 390 | S2, S3, S4 |
+| **S7** `snapshots`: canonical hash, full publish, read | Java | 390 | S1 |
+| **S8** `snapshots`: delta, cursors, leases | Java | 300 | S7 |
+| **S9** `SyncService`, mock-vendor end-to-end, leak sweep | Java | 350 | S5, S6, S8 |
+| **S10** Local stack: scoped Vault token replaces the root token for the platform | Platform | 80 | S4 |
+
+S4 adds `CredentialBroker`'s signature; S5 completes it. Test scaffolding and fixtures inside a story remain dark; the story diff is still lit.
+
+### Acceptance criteria and tests first
+**S2 (egress)**
+1. `vendor()`: POST, PUT, PATCH, DELETE, HEAD, OPTIONS and custom methods throw, including when an interceptor rewrites the request; the stub server receives none.
+2. Rejected before connecting: `http`, other host or port, userinfo, sub-domain and suffix lookalikes, trailing-dot and encoded hosts, empty allow-list, every blocked address class in IPv4 and IPv6, a host with one public and one private address.
+3. A 302 is not followed; an ambient proxy is ignored; a TLS name mismatch fails.
+4. Slow headers **and** slow-drip body end at the exchange timeout; a 32 MB + 1 byte body fails.
+5. `tokenEndpoint` accepts POST to that exact URI only. Startup fails if JDK HTTP logging is set. Boundary rules 1-5 with bad fixtures.
+
+**S3 (audit)**
+1. ATTEMPT and OUTCOME survive rollback of a surrounding transaction. 2. UPDATE, DELETE and TRUNCATE fail. 3. A hostile vendor request id is dropped. 4. The API has no free-text parameter, and the columns equal the approved list exactly. 5. A failed write throws to the caller.
+
+**S4 (Vault; Testcontainers, the pinned image, a read-only policy)**
+1. Reads a KV v2 entry; a write, or a read of another path, with that token gets 403. 2. Each failure-table row gives its reason; a sentinel echoed in Vault's error body never appears in the message, causes or logs. 3. A binding to a host not on the allow-list makes no vendor call. 4. `Secret` is clean in `toString`, format, exception, Jackson and Java serialisation. 5. Every Vault read is audited. 6. The platform context starts with Vault down.
+
+**S5 (tokens)**
+1. 20 parallel callers cause one exchange. 2. A KV change is used at the next exchange without restart. 3. 401 causes exactly one refresh; a second 401 fails. 4. With Vault down, a valid token works; an expired one fails. 5. The interceptor refuses a different origin and adds no header. 6. The token 4xx body never leaks; every exchange is audited. 7. Missing, zero, negative or huge `expires_in` is not cached.
+
+**S6 (vendor client)**
+1. Three pages arrive in order; a foreign-origin or repeated link and the page cap fail. 2. `Retry-After` in seconds, date, malformed and above-cap form behaves as specified (fake clock, no sleeping tests). 3. Each retryable status stops at 5 attempts; 400, 403 and 404 are tried once. 4. N attempts give N ATTEMPT + N OUTCOME rows; a failed ATTEMPT write means zero vendor calls; a failed OUTCOME write discards the page. 5. A sentinel in the body, query or header is absent from audit rows, logs and exceptions. 6. Concurrent calls on one connection never overlap. 7. Interceptor order: the authorizer runs last.
+
+**S7 (store)**
+1. Property (seeded generator): key order and whitespace never change the hash; any value change does; the hash recomputed from the stored `jsonb` matches. 2. Number edge cases (`1`, `1.0`, `1e0`, large integers); duplicate keys, `\u0000` and lone surrogates rejected. 3. Unchanged re-sync adds no `object_version` rows; snapshot N stays readable and identical after N+1. 4. A crash before publish leaves readers unchanged. 5. Types not fully paged are never deleted. 6. Connection A never reads B's objects.
+
+**S8 (delta)**
+1. Property: full, then random deltas, gives the same manifest hash as a fresh full of the final state. 2. Replaying a delta page is idempotent; delete-then-recreate works. 3. The cursor moves only with publish. 4. 410 falls back to full for that type only. 5. A second sync is refused; an expired run cannot publish after takeover.
+
+**S9 (end to end; C2 done-when)**
+1. Full, change and delta against the mock vendor with paging, 429 and token expiry give two versions and correct `changes`. 2. With root logging at TRACE, plant unique sentinels (client secret, Vault token, access token, cursor, user e-mail) on success and **every** failure path. Scan logs, exceptions, HTTP responses and all `audit` rows (none found); the e-mail and cursor may exist only in `snapshots`; secrets and tokens in no table. A control test proves that the scanner finds a planted leak, including base64 and URL-encoded forms. 3. The only exposed HTTP endpoint is health, without details. 4. No DB transaction is open during a vendor call.
+
+**S10 (local stack)**
+1. A one-shot init creates the read-only policy and a scoped token from `.env`; the platform has no root token. 2. That token cannot write, list or read elsewhere. 3. The engine has no Vault address, token or route. 4. The init never prints a token and is safe to re-run. This updates `CLAUDE.md`'s "Vault dev token (given to the platform only)" wording (Architect).
+
+## Order and parallelism with C1
+- No C2 story consumes C1 output, so **all can overlap C1**. Best first: **S1, S2, S3, S7** (no dependencies between S2, S3 and S7), and S8 after S7.
+- Limits: 2 dev stories in flight across C1 + C2, and **one** Java dev. While C1 has a Java codegen story running, C2 Java work waits; C1 contract and Python stories overlap freely.
+- Suggested order: S1 → S2 → S3 → S4 → S7 → S5 → S6 → S8 → S9; S10 (Platform) beside S5. Do S2 to S5 serially because each defines the next security boundary.
+- Conflict points: `platform/build.gradle.kts` (C1 codegen; C2 should not need it), `application.yml`, `ArchitectureRulesTest`, and ADR numbers (take the next free ones at merge).
+
+## Dependencies and ADR-0004
+- **New runtime dependencies: none expected.** `RestClient` (spring-web), `JdbcClient` (Boot JDBC starter) and Jackson 3 should already be on the platform classpath; the platform classpath itself is **UNVERIFIED** and S2 and S7 record what resolves. If Jackson is only transitive, the Boot-managed starter is declared and recorded.
+- **Test:** Testcontainers `GenericContainer` with the already pinned Vault image digest; mock vendor on the JDK `HttpServer`. No new library.
+- **ADR-0004 lines to add in S1:** "not used in C2": spring-vault (4.0.0 worked in the spike), Spring Cloud Vault, Resilience4j, Spring Data JDBC, jqwik (JUnit 6 compatibility still UNVERIFIED). Adopting any later is a lit change.
+
+## Risks
+| Risk | Response |
+|---|---|
+| Whole-exchange timeout is hard on JDK `HttpClient` (the read timeout may not bound the body; UNVERIFIED) | S2 test 4 first; fallback is a deadline that cancels the exchange. Stop and report if it needs a new client |
+| Spring or JDK TRACE logs print headers (UNVERIFIED) | The S9 scan decides; cap those loggers in code if found |
+| On-prem PingFederate (C7) has private addresses | Per-host exception in C7 with its own lit review; not built now |
+| Publishing 100k+ objects is slow | Measure in S9 (synthetic 100k); optimise only on evidence |
+| `client_secret` is weaker than certificates | Dev and mock only; C3 plan decides on certificates for Entra |
+| Delivery plan puts IR normalisation in both C3 (Java) and the engine | Not C2's to fix; D6 |
+
+## PO decisions
+| # | Decision | Recommendation |
+|---|---|---|
+| D1 | Vault client | Plain `RestClient`, no spring-vault (spike agrees) |
+| D2 | Retries without Resilience4j and data access without Spring Data JDBC (delivery plan names both) | Yes; revisit on a measured need |
+| D3 | Data ownership | One Postgres schema per module |
+| D4 | Extra `egress` module | Yes |
+| D5 | Scoped Vault token locally (S10) | Yes; today the platform holds the root token |
+| D6 | Snapshots store vendor-native JSON; where normalisation to IR lives | Store native now; decide the place in the C3 plan |
+| D7 | Retention of snapshots and audit | Keep everything on synthetic data; **must** be set before C3 reads a real tenant |
+| D8 | Property tests | Seeded generators in JUnit now; jqwik only once verified on JUnit 6 |
