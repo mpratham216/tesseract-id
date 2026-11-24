@@ -1,0 +1,1647 @@
+{
+ "milestones": [
+  {
+   "name": "M1 Proof",
+   "target": "2027-01-15"
+  },
+  {
+   "name": "Pilot",
+   "target": "2027-04-15"
+  },
+  {
+   "name": "v1.0",
+   "target": "2027-08-15"
+  }
+ ],
+ "components": [
+  {
+   "id": "C0",
+   "name": "C0 Foundations (open items)",
+   "milestone": "M1 Proof",
+   "plane": "both",
+   "stories": [
+    {
+     "id": "C0-S7",
+     "title": "[C0-S7] Local git hooks (format, lint, unit tests, gitleaks)",
+     "outcome": "Commits are gated locally because branch protection is unavailable on a free private repo.",
+     "acceptance": [
+      "Pre-commit hook runs format, lint, unit tests and gitleaks (C0 plan, C0-S7)"
+     ],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 150,
+     "depends_on": [],
+     "questions": [],
+     "linear": "TES-11"
+    },
+    {
+     "id": "C0-S9",
+     "title": "[C0-S9] Gradle dependency lockfile",
+     "outcome": "Gradle dependencies are locked so they can be vulnerability-scanned.",
+     "acceptance": [
+      "A Gradle lockfile is committed and `./gradlew spotlessCheck build` stays green"
+     ],
+     "agent": "java-dev",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 80,
+     "depends_on": [],
+     "questions": [
+      "Dependency locking for all configurations, or runtime classpath only? (Architect to settle in the plan)"
+     ]
+    },
+    {
+     "id": "C0-S10",
+     "title": "[C0-S10] OSV-Scanner covers the Gradle lockfile",
+     "outcome": "CI scans platform dependencies as well as engine/uv.lock.",
+     "acceptance": [
+      "The CI OSV-Scanner step scans the Gradle lockfile (C0-S6 decision: Gradle is scanned once it has a lockfile)"
+     ],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 40,
+     "depends_on": [
+      "C0-S9"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C0-S11",
+     "title": "[C0-S11] Fix e2e port clash",
+     "outcome": "The e2e/compose smoke run no longer clashes on a host port.",
+     "acceptance": [],
+     "agent": "platform",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 40,
+     "depends_on": [],
+     "questions": [
+      "Which ports clash, with what (host service or two stacks), and where is it reproduced? The sources give no detail, so no acceptance criteria are written."
+     ]
+    },
+    {
+     "id": "C0-S12",
+     "title": "[C0-S12] Hash-pin uv",
+     "outcome": "The uv tool used in CI/images is pinned immutably.",
+     "acceptance": [],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 40,
+     "depends_on": [],
+     "questions": [
+      "Pin what exactly: the uv version/installer in CI workflows, in Dockerfiles, or both? Pin by hash of the release artifact or image digest? No acceptance criteria written until answered."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C1",
+   "name": "C1 Identity IR v0",
+   "milestone": "M1 Proof",
+   "plane": "contract",
+   "stories": [
+    {
+     "id": "C1-S1",
+     "title": "[C1-S1] IR schema: identities, groups, devices",
+     "outcome": "JSON Schema for the core identity objects.",
+     "acceptance": [
+      "JSON Schema in contracts/ir/ defines identities, groups and devices",
+      "The schema validates the golden example files (C1-S3)",
+      "Schema has a stated version and passes a schema meta-validation in CI"
+     ],
+     "agent": "architect",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [],
+     "questions": [
+      "Which JSON Schema dialect and what IR versioning rule? (Architect decides in the plan/ADR; PO approves)"
+     ]
+    },
+    {
+     "id": "C1-S2",
+     "title": "[C1-S2] IR schema: policy objects",
+     "outcome": "JSON Schema for CA policies, named locations, auth strengths and methods, domain federation.",
+     "acceptance": [
+      "JSON Schema defines CA policies, named locations, auth strengths, authentication methods and domain federation",
+      "Domain federation carries the MFA-behaviour setting needed by the federation-trust seam (`federatedIdpMfaBehavior`)",
+      "The schema validates the golden example files (C1-S3)"
+     ],
+     "agent": "architect",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C1-S1"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C1-S3",
+     "title": "[C1-S3] Golden example files",
+     "outcome": "Synthetic golden IR files for every object type.",
+     "acceptance": [
+      "At least one synthetic golden file per IR object type, with no real tenant data or secrets",
+      "Golden files validate against the schema"
+     ],
+     "agent": "qa",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C1-S1",
+      "C1-S2"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C1-S4",
+     "title": "[C1-S4] Codegen: Java records",
+     "outcome": "Java records generated from the IR schema.",
+     "acceptance": [
+      "Java records are generated from contracts/ir/ by a Gradle task, never hand-edited",
+      "Java round-trips every golden file (parse then serialise equals input)"
+     ],
+     "agent": "java-dev",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 150,
+     "depends_on": [
+      "C1-S3"
+     ],
+     "questions": [
+      "Which codegen tool? (Architect picks in the plan, ADR if it changes a baseline)"
+     ]
+    },
+    {
+     "id": "C1-S5",
+     "title": "[C1-S5] Codegen: Pydantic models",
+     "outcome": "Pydantic v2 models generated from the IR schema.",
+     "acceptance": [
+      "Pydantic models are generated from contracts/ir/ by a uv task, never hand-edited",
+      "Python round-trips every golden file"
+     ],
+     "agent": "python-dev",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 150,
+     "depends_on": [
+      "C1-S3"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C1-S6",
+     "title": "[C1-S6] IR contract tests in CI",
+     "outcome": "Contract tests for both sides run in CI.",
+     "acceptance": [
+      "The Java and Python round-trip contract tests both run in the CI workflow",
+      "A failing round-trip fails the pipeline"
+     ],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 80,
+     "depends_on": [
+      "C1-S4",
+      "C1-S5"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "name": "C2 Wormhole core",
+   "milestone": "M1 Proof",
+   "plane": "java",
+   "stories": [
+    {
+     "id": "C2-S6",
+     "title": "[C2-S6] Mock vendor server for tests",
+     "outcome": "A synthetic mock vendor for connector and broker tests.",
+     "acceptance": [
+      "A mock vendor serves paged, throttled and failing responses from synthetic fixtures",
+      "No real vendor data or secrets in fixtures"
+     ],
+     "agent": "qa",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 250,
+     "depends_on": [],
+     "questions": []
+    },
+    {
+     "id": "C2-S1",
+     "title": "[C2-S1] Credential broker over Vault",
+     "outcome": "Platform `credentials` module is the only reader of vendor secrets.",
+     "acceptance": [
+      "Vendor credentials are read from Vault only inside the `credentials` module (ArchUnit rule)",
+      "Secrets never appear in logs or API responses (tested)",
+      "The engine receives no vendor values, Vault address or Vault token"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [],
+     "questions": []
+    },
+    {
+     "id": "C2-S2",
+     "title": "[C2-S2] Vendor HTTP host",
+     "outcome": "Shared host for vendor calls with paging, throttling and retries.",
+     "acceptance": [
+      "Vendor calls support paging, throttling and retries",
+      "Only read-only scopes are usable",
+      "Retries/throttling behaviour is tested against the mock vendor"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C2-S1",
+      "C2-S6"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C2-S3",
+     "title": "[C2-S3] Audit log of every vendor call",
+     "outcome": "Every vendor call is recorded.",
+     "acceptance": [
+      "Every vendor call produces an audit record",
+      "Audit records contain no secrets, tokens or PII"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 250,
+     "depends_on": [
+      "C2-S2"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C2-S4",
+     "title": "[C2-S4] Snapshot store with content hashes",
+     "outcome": "Versioned snapshots in Postgres.",
+     "acceptance": [
+      "A snapshot from the mock vendor can be stored and versioned (Flyway, JSONB)",
+      "Each snapshot carries a content hash"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C2-S6"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C2-S5",
+     "title": "[C2-S5] Delta sync",
+     "outcome": "Snapshots can be refreshed by delta.",
+     "acceptance": [],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C2-S2",
+      "C2-S4"
+     ],
+     "questions": [
+      "Delta semantics are not defined in the sources: per-vendor change tokens (Graph delta) or hash diff of full reads? No criteria written until the plan decides."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "name": "C3 Entra connector (read)",
+   "milestone": "M1 Proof",
+   "plane": "java",
+   "stories": [
+    {
+     "id": "C3-S1",
+     "title": "[C3-S1] Entra read-only app registration and Graph client",
+     "outcome": "Authenticated read-only access to a dev tenant through the broker.",
+     "acceptance": [
+      "Graph token is obtained through the credential broker with read-only scopes only",
+      "Generated Graph client code is dark and reviewed only through tests"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C2-S1",
+      "C2-S2"
+     ],
+     "questions": [
+      "PO prerequisite: is the Entra dev tenant (M365 Developer Program) created? Delivery plan section 4 says the PO creates it."
+     ]
+    },
+    {
+     "id": "C3-S2",
+     "title": "[C3-S2] Read CA policies, named locations, auth strengths, auth-methods policy",
+     "outcome": "Entra policy objects are read into a snapshot.",
+     "acceptance": [
+      "CA policies, named locations, authentication strengths and the authentication-methods policy are read from the tenant",
+      "Reads are read-only and audited"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C3-S1",
+      "C1-S2"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C3-S3",
+     "title": "[C3-S3] Read domain federation",
+     "outcome": "Domain federation settings, including federatedIdpMfaBehavior, are read.",
+     "acceptance": [
+      "Domain federation settings including `federatedIdpMfaBehavior` are read into the snapshot"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 200,
+     "depends_on": [
+      "C3-S1"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C3-S4",
+     "title": "[C3-S4] Read users, groups, membership and devices",
+     "outcome": "Directory objects are read into the snapshot.",
+     "acceptance": [
+      "Users, groups and group membership are read with paging",
+      "Devices are read into the snapshot"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C3-S1"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C3-S5",
+     "title": "[C3-S5] Read sign-in logs",
+     "outcome": "Sign-in logs are read for the accuracy harness.",
+     "acceptance": [
+      "Sign-in logs, including appliedConditionalAccessPolicies and result, are read with paging",
+      "Logs and audit output contain no tokens or PII beyond what the harness needs"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C3-S1"
+     ],
+     "questions": [
+      "Sign-in logs are PII. What time window, retention and storage rules apply, and are real sign-ins allowed outside the tenant owner's environment?"
+     ]
+    },
+    {
+     "id": "C3-S6",
+     "title": "[C3-S6] Normalise Entra snapshot to IR",
+     "outcome": "Entra data maps to the Identity IR.",
+     "acceptance": [
+      "A full read-only snapshot of a dev tenant is normalised to IR",
+      "The normalised output validates against the IR schema"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C1-S3",
+      "C2-S4",
+      "C3-S2",
+      "C3-S3",
+      "C3-S4"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C3-S7",
+     "title": "[C3-S7] End-to-end dev-tenant snapshot test",
+     "outcome": "Proof that the whole read path works on a real dev tenant.",
+     "acceptance": [
+      "A full read-only snapshot of the dev tenant is produced end to end",
+      "Secrets do not appear in logs or responses during the run"
+     ],
+     "agent": "qa",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 200,
+     "depends_on": [
+      "C3-S5",
+      "C3-S6"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "name": "C4 Code-mode runtime",
+   "milestone": "M1 Proof",
+   "plane": "python + java",
+   "stories": [
+    {
+     "id": "C4-S1",
+     "title": "[C4-S1] Spike and ADR: sandbox runtime",
+     "outcome": "Decide the isolated runner (gVisor/nsjail container or WASM).",
+     "acceptance": [
+      "An ADR records the chosen runtime with the evidence from a spike",
+      "The ADR is approved by the PO"
+     ],
+     "agent": "architect",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 0,
+     "depends_on": [],
+     "questions": [
+      "Spike budget and exit criteria are not stated. What evidence does the PO need to approve the choice?"
+     ]
+    },
+    {
+     "id": "C4-S2",
+     "title": "[C4-S2] Wormhole binding endpoint",
+     "outcome": "Platform exposes typed binding calls for scripts.",
+     "acceptance": [
+      "Scripts reach vendor data only through binding calls served by the Wormhole broker",
+      "Binding calls return no secrets"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C2-S1",
+      "C2-S2"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C4-S3",
+     "title": "[C4-S3] Typed Python SDK over bindings",
+     "outcome": "Python SDK whose functions are RPC bindings.",
+     "acceptance": [
+      "Every SDK function is a typed binding call to the broker",
+      "The SDK has no direct network or secret access"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C4-S2"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C4-S4",
+     "title": "[C4-S4] Sandbox runner",
+     "outcome": "Isolated script runner with no network and no secrets.",
+     "acceptance": [
+      "The sandbox has no network access and no secrets",
+      "Scripts can call only the typed SDK bindings"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C4-S1",
+      "C4-S3"
+     ],
+     "questions": [
+      "Who builds the runner container image and its compose wiring: python-dev or the platform agent?"
+     ]
+    },
+    {
+     "id": "C4-S5",
+     "title": "[C4-S5] Search + execute for large APIs",
+     "outcome": "Large APIs such as MS Graph are exposed as a search + execute pair.",
+     "acceptance": [
+      "An agent script can discover and call Graph operations through search + execute bindings"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C4-S3"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C4-S6",
+     "title": "[C4-S6] Sandbox penetration tests",
+     "outcome": "Evidence that the boundary holds.",
+     "acceptance": [
+      "Penetration tests prove the sandbox has no network access",
+      "Penetration tests prove no secret leakage"
+     ],
+     "agent": "qa",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C4-S4"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C4-S7",
+     "title": "[C4-S7] End-to-end: script queries snapshot via bindings",
+     "outcome": "A script runs in the sandbox and queries data.",
+     "acceptance": [
+      "An agent script can query the snapshot or Graph through bindings"
+     ],
+     "agent": "qa",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 200,
+     "depends_on": [
+      "C4-S5",
+      "C4-S6",
+      "C3-S6"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "name": "C5 Entra CA evaluator",
+   "milestone": "M1 Proof",
+   "plane": "python",
+   "stories": [
+    {
+     "id": "C5-S1",
+     "title": "[C5-S1] Evaluator skeleton and decision model",
+     "outcome": "Evaluator input (sign-in context + IR) and output structure.",
+     "acceptance": [
+      "The evaluator takes IR plus a sign-in context and returns the applied policies and a result",
+      "Output shape is comparable to Entra's appliedConditionalAccessPolicies and result (needed by C6)"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 300,
+     "depends_on": [
+      "C1-S5"
+     ],
+     "questions": [
+      "Which sign-in context fields are in scope for S0? (Architect to list in the plan)"
+     ]
+    },
+    {
+     "id": "C5-S2",
+     "title": "[C5-S2] Assignments: users, groups, roles",
+     "outcome": "Policy assignment include/exclude evaluation.",
+     "acceptance": [
+      "Unit and property tests pass for every supported user, group and role assignment condition"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 300,
+     "depends_on": [
+      "C5-S1"
+     ],
+     "questions": [
+      "Which assignment kinds are supported (guests, directory roles, agents/workload identities)?"
+     ]
+    },
+    {
+     "id": "C5-S3",
+     "title": "[C5-S3] Conditions: apps, locations, platforms, client apps, risk, devices",
+     "outcome": "Condition evaluation.",
+     "acceptance": [
+      "Unit and property tests pass for every supported condition"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 380,
+     "depends_on": [
+      "C5-S1"
+     ],
+     "questions": [
+      "The supported condition list is not defined in the sources. The plan must list it; how should an unsupported condition be reported (error, RISK)?"
+     ]
+    },
+    {
+     "id": "C5-S4",
+     "title": "[C5-S4] Grant controls",
+     "outcome": "Grant control and operator evaluation.",
+     "acceptance": [
+      "Unit and property tests pass for every supported grant type"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 300,
+     "depends_on": [
+      "C5-S2",
+      "C5-S3"
+     ],
+     "questions": [
+      "Are session controls in scope for S0?"
+     ]
+    },
+    {
+     "id": "C5-S5",
+     "title": "[C5-S5] Golden CA scenarios and property suite",
+     "outcome": "Shared scenarios used by evaluator and harness.",
+     "acceptance": [
+      "Golden CA scenarios on synthetic data exist for each supported condition and grant type",
+      "Hypothesis property tests run in CI"
+     ],
+     "agent": "qa",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C1-S3",
+      "C5-S1"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "name": "C6 Accuracy harness",
+   "milestone": "M1 Proof",
+   "plane": "python",
+   "stories": [
+    {
+     "id": "C6-S1",
+     "title": "[C6-S1] Map sign-in logs to evaluator inputs",
+     "outcome": "Real sign-in records become evaluation requests.",
+     "acceptance": [
+      "Each sign-in log record maps to an evaluator input",
+      "Records that cannot be mapped are counted and reported, not dropped silently"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 300,
+     "depends_on": [
+      "C3-S5",
+      "C5-S1"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C6-S2",
+     "title": "[C6-S2] Replay runner",
+     "outcome": "Replays sign-ins through the C5 evaluator.",
+     "acceptance": [
+      "Sign-ins are replayed through the C5 evaluator and a result per sign-in is produced"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 250,
+     "depends_on": [
+      "C6-S1",
+      "C5-S4"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C6-S3",
+     "title": "[C6-S3] Compare with Entra's logged decisions and score",
+     "outcome": "Accuracy score against appliedConditionalAccessPolicies and result.",
+     "acceptance": [
+      "The harness compares C5 output with the logged appliedConditionalAccessPolicies and result",
+      "An accuracy score is produced"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 300,
+     "depends_on": [
+      "C6-S2"
+     ],
+     "questions": [
+      "The M1 headline says 'X%'. What is the target accuracy for M1?"
+     ]
+    },
+    {
+     "id": "C6-S4",
+     "title": "[C6-S4] Mismatch report",
+     "outcome": "Every mismatch is a reported model bug.",
+     "acceptance": [
+      "Every mismatch is listed in a report as a model bug"
+     ],
+     "agent": "python-dev",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 200,
+     "depends_on": [
+      "C6-S3"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C6-S5",
+     "title": "[C6-S5] Accuracy score in CI",
+     "outcome": "The score runs in CI.",
+     "acceptance": [
+      "An accuracy score runs in CI"
+     ],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 100,
+     "depends_on": [
+      "C6-S3"
+     ],
+     "questions": [
+      "CI cannot hold real sign-ins (fixtures are synthetic, no PII). Does CI run on a synthetic corpus and the real-tenant run stay local? Also check the 2,000 free Actions minutes budget."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "UI",
+   "name": "UI Basic console",
+   "milestone": "Pilot",
+   "plane": "typescript",
+   "stories": [
+    {
+     "id": "UI-S1",
+     "title": "[UI-S1] Console skeleton (React + TypeScript, Vite)",
+     "outcome": "A runnable console shell with a generated API client.",
+     "acceptance": [
+      "The console builds and runs locally with one command",
+      "The API client is generated from the OpenAPI contract"
+     ],
+     "agent": "ui-dev",
+     "lights": "Dark",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [],
+     "questions": [
+      "No UI agent is active before C15 (delivery plan). Activate the UI/UX developer for the basic console, and who owns the designer role?",
+      "What exactly is the 'basic console' (read-only verdict viewer only)? The sources do not define it."
+     ]
+    },
+    {
+     "id": "UI-S2",
+     "title": "[UI-S2] Verdict list and detail",
+     "outcome": "View a verdict with its plain-English diff and proof.",
+     "acceptance": [
+      "A verdict shows PASS, FAIL or RISK with the plain-English diff and proof"
+     ],
+     "agent": "ui-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "UI-S1",
+      "C12-S1",
+      "C12-S3"
+     ],
+     "questions": [
+      "How do users sign in to the console (platform auth model is not yet planned)?"
+     ]
+    },
+    {
+     "id": "UI-S3",
+     "title": "[UI-S3] Who gains or loses what view",
+     "outcome": "Per-user change outcomes from the diff.",
+     "acceptance": [
+      "The per-user outcome diff from C10 is shown for a change"
+     ],
+     "agent": "ui-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "UI-S2",
+      "C10-S3"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "name": "C7 PingOne/PingFederate + federation-trust seam",
+   "milestone": "Pilot",
+   "plane": "both",
+   "stories": [
+    {
+     "id": "C7-S1",
+     "title": "[C7-S1] PingOne connector (read)",
+     "outcome": "Read-only PingOne snapshot.",
+     "acceptance": [
+      "PingOne configuration is read read-only through the broker",
+      "Snapshot normalises to IR"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C2-S1",
+      "C2-S2",
+      "C7-S3"
+     ],
+     "questions": [
+      "PO prerequisite: PingOne trial environment created?"
+     ]
+    },
+    {
+     "id": "C7-S2",
+     "title": "[C7-S2] PingFederate connector (read)",
+     "outcome": "Read-only PingFederate snapshot.",
+     "acceptance": [],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C7-S1"
+     ],
+     "questions": [
+      "Is PingFederate in scope or PingOne only? The client runs PingOne; the delivery plan says 'PingOne / PingFederate'."
+     ]
+    },
+    {
+     "id": "C7-S3",
+     "title": "[C7-S3] IR extension for Ping objects",
+     "outcome": "Contract change so Ping data can be represented.",
+     "acceptance": [
+      "IR schema covers the Ping objects the evaluator needs"
+     ],
+     "agent": "architect",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C1-S2"
+     ],
+     "questions": [
+      "IR v0 lists no Ping objects. Confirm this is an IR v1 contract change reviewed by the PO."
+     ]
+    },
+    {
+     "id": "C7-S4",
+     "title": "[C7-S4] PingOne evaluator",
+     "outcome": "Ping sign-on and MFA semantics over the IR.",
+     "acceptance": [
+      "Unit and property tests pass for every supported PingOne policy type"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 380,
+     "depends_on": [
+      "C7-S3",
+      "C1-S5"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C7-S5",
+     "title": "[C7-S5] Federation-trust seam (Ping MFA claim, external MFA)",
+     "outcome": "Ping to Entra MFA trust evaluated.",
+     "acceptance": [
+      "Ping to Entra MFA trust is evaluated end to end"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 380,
+     "depends_on": [
+      "C7-S4",
+      "C5-S4",
+      "C3-S3"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "name": "C8 Intune + hybrid-join seam",
+   "milestone": "v1.0",
+   "plane": "both",
+   "stories": [
+    {
+     "id": "C8-S1",
+     "title": "[C8-S1] Intune connector (read)",
+     "outcome": "Compliance policies and device state are read.",
+     "acceptance": [
+      "Compliance policies and device state are read read-only"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C3-S1"
+     ],
+     "questions": [
+      "PO prerequisite: Intune-licensed dev tenant available?"
+     ]
+    },
+    {
+     "id": "C8-S2",
+     "title": "[C8-S2] Device compliance evaluation",
+     "outcome": "Device conditions evaluated.",
+     "acceptance": [
+      "Device conditions are evaluated against Intune state"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 380,
+     "depends_on": [
+      "C8-S1",
+      "C5-S4"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C8-S3",
+     "title": "[C8-S3] Hybrid-join and Ping WS-Trust claims seam",
+     "outcome": "Device claims across Ping and Entra.",
+     "acceptance": [
+      "Hybrid-join device claims via Ping WS-Trust are modelled in the seam"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 380,
+     "depends_on": [
+      "C8-S2",
+      "C7-S5"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C8-S4",
+     "title": "[C8-S4] RISK flag for device predictions",
+     "outcome": "Uncertain device predictions are RISK.",
+     "acceptance": [
+      "Device predictions are flagged as RISK"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 150,
+     "depends_on": [
+      "C8-S2"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "name": "C9 Saviynt connector + role to group model",
+   "milestone": "v1.0",
+   "plane": "both",
+   "stories": [
+    {
+     "id": "C9-S1",
+     "title": "[C9-S1] Saviynt connector (read)",
+     "outcome": "Read-only Saviynt snapshot.",
+     "acceptance": [
+      "Saviynt roles and rules are read read-only"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C2-S1",
+      "C2-S2"
+     ],
+     "questions": [
+      "PO prerequisite: Saviynt dev/trial access? Not mentioned in section 4 of the delivery plan."
+     ]
+    },
+    {
+     "id": "C9-S2",
+     "title": "[C9-S2] Role to group model",
+     "outcome": "Saviynt rules predict Entra/Ping group membership.",
+     "acceptance": [
+      "Saviynt rules predict Entra and Ping group membership"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 380,
+     "depends_on": [
+      "C9-S1",
+      "C3-S4"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C9-S3",
+     "title": "[C9-S3] Mark opaque rules as approximated",
+     "outcome": "Opaque rules are explicit.",
+     "acceptance": [
+      "Opaque Saviynt rules are marked as approximated"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 150,
+     "depends_on": [
+      "C9-S2"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "name": "C10 ChangeSet + diff + replay engine",
+   "milestone": "Pilot",
+   "plane": "python",
+   "stories": [
+    {
+     "id": "C10-S1",
+     "title": "[C10-S1] ChangeSet contract",
+     "outcome": "A ChangeSet describes a proposed change.",
+     "acceptance": [
+      "ChangeSet is defined in the contracts"
+     ],
+     "agent": "architect",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 250,
+     "depends_on": [
+      "C1-S2"
+     ],
+     "questions": [
+      "Which change sources must a ChangeSet represent at Pilot (Terraform plan only)?"
+     ]
+    },
+    {
+     "id": "C10-S2",
+     "title": "[C10-S2] Apply ChangeSet to a snapshot (S0 to S1)",
+     "outcome": "Produce the proposed state.",
+     "acceptance": [
+      "Applying a ChangeSet to S0 yields S1"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C10-S1",
+      "C1-S5"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C10-S3",
+     "title": "[C10-S3] Per-user diff and replay",
+     "outcome": "Who gains or loses what.",
+     "acceptance": [
+      "A proposed change shows who gains or loses what, per user, S0 versus S1"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C10-S2",
+      "C5-S4"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "name": "C11 SMT engine (Z3) + invariant library v1",
+   "milestone": "v1.0",
+   "plane": "python",
+   "stories": [
+    {
+     "id": "C11-S1",
+     "title": "[C11-S1] Z3 encoding of IR and CA policy",
+     "outcome": "SMT encoding of the policy model.",
+     "acceptance": [
+      "Golden scenarios give proofs and counterexamples"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 380,
+     "depends_on": [
+      "C1-S5",
+      "C5-S4"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C11-S2",
+     "title": "[C11-S2] Invariant: break-glass",
+     "outcome": "Break-glass accounts remain reachable.",
+     "acceptance": [
+      "Proof or counterexample on golden scenarios"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 250,
+     "depends_on": [
+      "C11-S1"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C11-S3",
+     "title": "[C11-S3] Invariant: admin MFA strength",
+     "outcome": "Admins need the required MFA strength.",
+     "acceptance": [
+      "Proof or counterexample on golden scenarios"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 250,
+     "depends_on": [
+      "C11-S1"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C11-S4",
+     "title": "[C11-S4] Invariant: MFA bypass",
+     "outcome": "No MFA bypass path exists.",
+     "acceptance": [
+      "Proof or counterexample on golden scenarios"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": true,
+     "size_lines": 250,
+     "depends_on": [
+      "C11-S1"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C11-S5",
+     "title": "[C11-S5] Cross-check with the What-If API",
+     "outcome": "Solver results agree with Entra's What-If.",
+     "acceptance": [
+      "Golden scenarios are cross-checked with the What-If API"
+     ],
+     "agent": "qa",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 250,
+     "depends_on": [
+      "C11-S2",
+      "C11-S3",
+      "C11-S4",
+      "C3-S1"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "name": "C12 Verdict engine + evidence store",
+   "milestone": "Pilot",
+   "plane": "both",
+   "stories": [
+    {
+     "id": "C12-S1",
+     "title": "[C12-S1] Verdict rules (PASS / FAIL / RISK)",
+     "outcome": "Deterministic verdict from evaluator output.",
+     "acceptance": [
+      "A verdict is PASS, FAIL or RISK from deterministic rules only"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C10-S3"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C12-S2",
+     "title": "[C12-S2] Plain-English explanations",
+     "outcome": "Explain each verdict.",
+     "acceptance": [
+      "Each verdict has a plain-English explanation"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C12-S1"
+     ],
+     "questions": [
+      "Are C12 explanations deterministic templates, with AI wording only added in C14?"
+     ]
+    },
+    {
+     "id": "C12-S3",
+     "title": "[C12-S3] Evidence store",
+     "outcome": "Verdicts and proof are stored.",
+     "acceptance": [
+      "Verdicts and their evidence are stored and retrievable"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C2-S4"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C12-S4",
+     "title": "[C12-S4] Reproducible, auditable verdicts",
+     "outcome": "Same input gives the same verdict.",
+     "acceptance": [
+      "Verdicts are reproducible",
+      "Verdicts are auditable from stored evidence"
+     ],
+     "agent": "qa",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 250,
+     "depends_on": [
+      "C12-S1",
+      "C12-S2",
+      "C12-S3"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "name": "C13 Intake",
+   "milestone": "Pilot",
+   "plane": "java",
+   "stories": [
+    {
+     "id": "C13-S1",
+     "title": "[C13-S1] CI-gate API",
+     "outcome": "CI can ask for a verdict.",
+     "acceptance": [
+      "A CI job can submit a change and receive a verdict"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C12-S4"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C13-S2",
+     "title": "[C13-S2] Terraform PR verdict comment",
+     "outcome": "A PR gets a verdict comment.",
+     "acceptance": [
+      "A Terraform PR gets a verdict comment"
+     ],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C13-S1"
+     ],
+     "questions": [
+      "Which Terraform providers and IaC tools must be supported at Pilot?"
+     ]
+    },
+    {
+     "id": "C13-S3",
+     "title": "[C13-S3] Verification proxy",
+     "outcome": "Changes verified in line.",
+     "acceptance": [],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C13-S1"
+     ],
+     "questions": [
+      "Is the proxy in the Pilot milestone or later? Delivery plan lists C13 as CI gate, then proxy, then change feed, but the milestone gives C13 as a whole to Pilot."
+     ]
+    },
+    {
+     "id": "C13-S4",
+     "title": "[C13-S4] Change feed",
+     "outcome": "Ingest changes from a feed.",
+     "acceptance": [],
+     "agent": "java-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C13-S3"
+     ],
+     "questions": [
+      "Which change-feed sources (Entra audit log, Ping, Saviynt)?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "name": "C14 AI at the edges",
+   "milestone": "v1.0",
+   "plane": "python",
+   "stories": [
+    {
+     "id": "C14-S1",
+     "title": "[C14-S1] AI explanations",
+     "outcome": "AI-worded explanations over deterministic verdicts.",
+     "acceptance": [
+      "AI output never reaches a verdict without being checked"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C12-S2"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C14-S2",
+     "title": "[C14-S2] English to invariant drafts",
+     "outcome": "AI drafts invariants for the solver.",
+     "acceptance": [
+      "Drafted invariants are checked by the solver before use"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C11-S2"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C14-S3",
+     "title": "[C14-S3] Mapping assist",
+     "outcome": "AI drafts mappings.",
+     "acceptance": [
+      "AI-drafted mappings are checked before use"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 350,
+     "depends_on": [
+      "C9-S2"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C14-S4",
+     "title": "[C14-S4] Guard: AI never decides a verdict",
+     "outcome": "Enforce the boundary.",
+     "acceptance": [
+      "AI output never reaches a verdict without being checked"
+     ],
+     "agent": "python-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 200,
+     "depends_on": [
+      "C12-S1",
+      "C14-S1"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C15",
+   "name": "C15 Web console + design system",
+   "milestone": "v1.0",
+   "plane": "typescript",
+   "stories": [
+    {
+     "id": "C15-S1",
+     "title": "[C15-S1] Design system",
+     "outcome": "Reusable components and tokens.",
+     "acceptance": [],
+     "agent": "ui-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "UI-S2"
+     ],
+     "questions": [
+      "Is the design system built on top of the basic console (UI) or does it replace it? Who owns design (no designer agent exists)?"
+     ]
+    },
+    {
+     "id": "C15-S2",
+     "title": "[C15-S2] Console screens",
+     "outcome": "Full console on the design system.",
+     "acceptance": [],
+     "agent": "ui-dev",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C15-S1",
+      "C12-S3"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C15-S3",
+     "title": "[C15-S3] End-to-end verdict review",
+     "outcome": "A practitioner can review a verdict end to end.",
+     "acceptance": [
+      "A practitioner can review a verdict end to end"
+     ],
+     "agent": "qa",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 250,
+     "depends_on": [
+      "C15-S2"
+     ],
+     "questions": []
+    }
+   ]
+  },
+  {
+   "id": "C16",
+   "name": "C16 Environments",
+   "milestone": "v1.0",
+   "plane": "infra",
+   "stories": [
+    {
+     "id": "C16-S1",
+     "title": "[C16-S1] Non-prod environment",
+     "outcome": "Auto-deploy of main to non-prod.",
+     "acceptance": [
+      "Main auto-deploys to a real non-prod environment"
+     ],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C13-S2"
+     ],
+     "questions": [
+      "Confirm Azure for non-prod (delivery plan section 4 asks the PO to confirm)."
+     ]
+    },
+    {
+     "id": "C16-S2",
+     "title": "[C16-S2] Prod and release gates",
+     "outcome": "Prod is a version tag on a green main commit.",
+     "acceptance": [
+      "Prod deploys from a version tag vX.Y.Z on a green main commit"
+     ],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 380,
+     "depends_on": [
+      "C16-S1"
+     ],
+     "questions": []
+    },
+    {
+     "id": "C16-S3",
+     "title": "[C16-S3] Observability",
+     "outcome": "Environments are observable.",
+     "acceptance": [],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C16-S1"
+     ],
+     "questions": [
+      "What observability scope (logs, metrics, traces, alerts)? Not defined in the sources."
+     ]
+    },
+    {
+     "id": "C16-S4",
+     "title": "[C16-S4] Hardening and pentest",
+     "outcome": "Hardening and a penetration test.",
+     "acceptance": [],
+     "agent": "platform",
+     "lights": "Lit",
+     "model_opus": false,
+     "size_lines": 300,
+     "depends_on": [
+      "C16-S2",
+      "C16-S3"
+     ],
+     "questions": [
+      "Internal or external pentest, and who commissions it?"
+     ]
+    }
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "id": "Q1",
+   "text": "CyberArk is in the product scope but has no component row in the delivery plan. Which component and milestone should cover it, or is it out of scope for v1.0? No stories were invented for it."
+  },
+  {
+   "id": "Q2",
+   "text": "UI vs C15: the delivery plan keeps UI/UX agents inactive until C15 (v1.0), but the Pilot milestone needs a basic console. Activate the UI agent at Pilot, and is C15 built on the basic console or a rewrite? Who owns design?"
+  },
+  {
+   "id": "Q3",
+   "text": "M1 headline says 'matches Entra on X% of real sign-ins'. What is X, and may CI run on real sign-ins or only on a synthetic corpus (fixtures are synthetic, no PII)?"
+  },
+  {
+   "id": "Q4",
+   "text": "Dev environments: is the Entra dev tenant created (PO task, delivery plan section 4)? PingOne trial, an Intune-licensed tenant and Saviynt access are needed by C7, C8 and C9 and are not mentioned anywhere."
+  },
+  {
+   "id": "Q5",
+   "text": "Is PingFederate in scope, or PingOne only (the client runs PingOne)?"
+  },
+  {
+   "id": "Q6",
+   "text": "IR v0 lists Entra objects only. Ping, Intune, Saviynt and ChangeSet need IR extensions (planned as C7-S3 and C10-S1). Confirm these are lit contract changes."
+  },
+  {
+   "id": "Q7",
+   "text": "C13 is assigned wholly to Pilot, but the plan sequences CI gate, then proxy, then change feed. Is Pilot the CI gate only? Which IaC (Terraform only)?"
+  },
+  {
+   "id": "Q8",
+   "text": "C5 'every condition and grant type we support': which are supported, and is an unsupported one an error or RISK? Are session controls in scope?"
+  },
+  {
+   "id": "Q9",
+   "text": "Capacity: M1 has 32 dev stories (41 in total) to finish between 2026-11-24 and 2027-01-15 (about 7 weeks) with at most 2 dev stories in flight, i.e. 16 per lane, over 2 per lane per week. Confirm the date, descope M1, or lift the cap?"
+  },
+  {
+   "id": "Q10",
+   "text": "Sign-in logs are PII: what window, retention and storage rules apply to C3-S5, C6 and the evidence store?"
+  },
+  {
+   "id": "Q11",
+   "text": "C0 open items: e2e port clash (which ports?) and hash-pin uv (CI, Docker or both; by what digest) are not described in the sources, so their acceptance criteria are empty."
+  },
+  {
+   "id": "Q12",
+   "text": "C12 explanations: deterministic templates in C12 with AI wording only in C14?"
+  },
+  {
+   "id": "Q13",
+   "text": "Delta sync (C2-S5), observability scope (C16-S3) and pentest ownership (C16-S4) have no defined behaviour in the sources; they stay at title level until planned."
+  }
+ ]
+}
