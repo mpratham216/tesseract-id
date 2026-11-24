@@ -10,7 +10,7 @@
 
 **"Pilot" is not defined in the delivery plan (UNVERIFIED).** Working definition, for the PO to confirm (P1): *an authenticated user of one pilot organisation reviews real C12 verdicts, read-only, on a same-origin console with no internet access at runtime.*
 
-**In scope:** `web/`, its gates, design system, right-side task navigation, six chart components, mocked review, serving from the platform, API client, BFF login, real verdicts, one small explanatory graph, pilot readiness.
+**In scope:** `web/`, its gates, design system, left-side task navigation, six chart components, mocked review, serving from the platform, API client, BFF login, real verdicts, one small explanatory graph, pilot readiness.
 **Out of scope:** approve/reject or any write (decision workflow), tenant-wide graph exploration, an overview screen on real data (P9), admin screens, multi-organisation switching, localisation, mobile layouts beyond phone-width navigation and charts, AI chat, Chromatic, Figma.
 
 **Change to the delivery plan:** it starts UI work at C15; this plan starts earlier (D9, D10). C15 remains the completion of the console.
@@ -30,6 +30,8 @@
 | D10 | `ui-dev` agent added when UI-2 is approved | No agent may edit `web/` |
 | D11 | Fully offline at runtime | UI-10 loses one check |
 | D12 | 7-day wait for new npm versions, exception for urgent security fixes | One config line |
+
+**Navigation side (PO, 2026-11-24 evening):** navigation goes on the **left**; the earlier "right side" is withdrawn. This does not approve the round 3 screens or UI-3c.
 
 ## 3. Repository layout
 Folders appear only when a story needs them.
@@ -85,9 +87,9 @@ All are tests-first: QA's failing tests are the first commit. Size = changed lin
 - AC1 Table: header cells, caption, sort state exposed to assistive technology, keyboard sorting, empty and error states. AC2 Tabs follow the WAI-ARIA keyboard pattern (arrows, Home, End). AC3 Both densities and themes have visual baselines; all 500 rows of a test table render without paging (TanStack Virtual only if measurably slow). AC4 The runtime package tree is recorded; growth beyond the research's 89 needs an ADR line.
 - **QA tests first:** Table sort and Tabs keyboard specs; compact target-size check; story axe run; visual baselines; 500-row render; dependency count.
 
-**UI-3c Right-side task navigation** · ui-dev · **lit** (screen design) · ~350 lines · depends on UI-3b and PO approval of the round 2 screens (TES-19)
-- App shell: header, main, evidence register at the **bottom** (empty slot; UI-4b fills it), navigation rail on the **right**. Item names come from the approved design; the app links only to routes that exist.
-- AC1 The rail is about 200 px expanded (icon and word) and 56 px collapsed (icon, name on hover **and** focus); collapsed by default below 1180 px. AC2 At 720 px and below the rail is a labelled Menu button in the header that opens the same list; Escape closes it and returns focus to the button. AC3 Items keep one fixed order on every page; the current page has `aria-current`, weight and a bar, not colour alone. AC4 Focus order is skip links, header, main, evidence register, rail (on a phone the Menu follows the header). AC5 The evidence register never sits on the right; opening it from an evidence id moves focus to that record, Escape returns focus to the id, and it never hides the focused element. AC6 No sideways page scroll at 320 CSS px; targets are at least 24 x 24 CSS px; 0 axe and 0 CSP violations in both themes.
+**UI-3c Left-side task navigation** · ui-dev · **lit** (screen design) · ~350 lines · depends on UI-3b and PO approval of the round 3 screens (TES-19, `tes-19-console-designs` 3bfcfd1)
+- App shell: header, main, evidence register as a **bottom** dock (designer's recommendation, PO not yet asked; empty slot, UI-4b fills it), full-height navigation rail on the **left**. Item names come from the approved design; the app links only to routes that exist.
+- AC1 The rail is 200 px expanded (icon and word) and 56 px collapsed (icon, name on hover **and** focus); collapsed by default below 1180 px. AC2 At 720 px and below the rail is a labelled Menu button in the header that opens the same list; Escape closes it and returns focus to the button. AC3 Items keep one fixed order on every page; the current page has `aria-current`, weight and a bar, not colour alone. AC4 Focus order is skip links, header, navigation, main, evidence register. AC5 The evidence register stays a bottom dock; opening it from an evidence id moves focus to that record, Escape returns focus to the id, and it never hides the focused element. AC6 No sideways page scroll at 320 CSS px; targets are at least 24 x 24 CSS px; 0 axe and 0 CSP violations in both themes.
 - **QA tests first:** `nav.spec.ts` (widths, collapse, hover and focus names, order, `aria-current`, no dead links); `nav-phone.spec.ts` (Menu, Escape, focus return); `evidence-dock.spec.ts` (position, focus, Escape, no obscured focus); 320 px reflow; axe, CSP and visual baselines at 1440, 1024 and 390 px.
 
 **Rules for both chart stories.** Synthetic data in Storybook, labelled "Sample data", on a **provisional** prop shape, not a contract. No chart library: HTML tables and SVG (Recharts would need an ADR line). Every value, total, percentage, age band and order is supplied. **The browser counts nothing:** it only scales supplied values to lengths, on a zero-based axis. Missing as-of time, run id or evidence link, or missing data, shows an error state, never zero or PASS.
@@ -177,7 +179,7 @@ Weeks start Monday. Dates assume every section 4 item is done by Sat 28 Nov 2026
 |---|---|---|
 | W1 · 30 Nov | UI-2a, UI-2b | Empty page, both themes, gates red on control cases |
 | W2 · 7 Dec | UI-3a, UI-3b | Storybook |
-| W3 · 14 Dec | UI-3c, UI-3d | Right navigation; three charts in Storybook |
+| W3 · 14 Dec | UI-3c, UI-3d | Left navigation; three charts in Storybook |
 | W4 · 21 Dec | UI-3e, UI-4a (hold UI-4 if the C1 draft is close but not there; do UI-5 first) | All six charts; verdict header |
 | W5 · 28 Dec | UI-4b, UI-5 | Three mocked verdicts; 10-second check; console on the local stack |
 | W6 · 4 Jan | UI-6 | Generated client |
@@ -203,7 +205,6 @@ Between W6 and L, and between L+2 and V, **no UI work is planned**; PO time goes
 | Login story over size or wrong | Split 7a/7b, opus, negative tests first; split again if over 400 |
 | In-memory sessions end on restart and allow one instance | Accepted for the Pilot (P4); revisit at C16 |
 | A pretty screen hides uncertainty | `risk-honesty` and unknown-value tests; RISK reasons above the fold |
-| Right-side navigation is noticed less than left (research; our users untested) | Fixed order, app-chrome style; try it with 3 to 5 engineers before the Pilot |
 | No data source for the charts yet (weekly history, replay totals) | Storybook only until a contract supplies every number (P9) |
 
 ## 10. What the PO must decide
