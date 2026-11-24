@@ -10,6 +10,30 @@ Evidence ids and field names are **provisional**: `contracts/` does not exist ye
 | `change-list.html` | Home: queue of changes, direction B |
 | `impact-graph.html` | Identity graph and the same graph as a table, direction B |
 
+**Round 2** (direction B chosen). Add `?nav=collapsed` or `?nav=expanded` to force the navigation.
+
+| File | What |
+|---|---|
+| `overview.html` | Home: what needs a look first, four graphs, coverage by vendor |
+| `verdict-fail-v2.html` | Direction B with right navigation and graphs |
+| `verdict-risk.html`, `verdict-pass.html` | The two verdicts not drawn in round 1 |
+| `change-list-v2.html` | The queue with right navigation; no graphs, they are on the overview |
+| `logo.html`, `logo/` | Three logo concepts; each as mark, name and 16 px, in light, dark and one colour |
+
+`png/overview-collapsed.png` and `png/overview-menu.png` show the navigation collapsed and at phone width; `png/evidence-dock.png` shows the evidence register open. Round 1 pages keep the old top navigation.
+
+## Round 2 decisions
+- **Right navigation:** four items in one fixed order. 200 px with words, 56 px with icons (name on hover and focus), collapsed by default below 1180 px. At 720 px and below it is a Menu button. Tab order follows what is seen: last when at the right edge, after the header on a phone.
+- **Evidence register** is a dock at the bottom of the page. Selecting an id opens it on that record; Escape returns to the id. On very short windows it sits at the end of the page.
+- **Each graph is titled with its question** and shows its time, run and evidence id. Horizontal bars are drawn inside a real table, so the table is the equivalent; the weekly chart has one under it. Zero draws no bar.
+- **FAIL is solid, RISK is hatched, PASS is pale with an outline**, always with numbers in text.
+- **RISK splits into both possible outcomes** and hatches the step we could not model. PASS outlines the intended change in blue and says what PASS does not cover.
+- **Phone:** every table becomes a labelled list; nothing scrolls sideways.
+- **Logo:** Overlap is recommended. The screens use plain text until the Product Owner chooses. New colours, logo only: `#4a3fa8` on light, `#b3a9ff` on dark.
+
+Checked in headless Chrome, every screen: both themes at 1440, 1024, 768, 390 and 320 px (no sideways scroll, lowest text contrast 5.75:1, no target under 24 px except links in a sentence), Tab order, focus never hidden by the dock, dock and menu with Escape, 320 x 256 px.
+UNVERIFIED: screen readers, Firefox, Safari, forced colours, text spacing, real touch, users' reaction to right navigation, logo likeness and trademark, vendor details in the synthetic data.
+
 ## The two directions
 
 **A, written opinion.** Reads like a signed audit finding. The headline is the consequence, in serif type. Sections are questions, and each has its evidence in the right margin. Good for sharing, printing and people outside IAM. Weak for daily work: about a quarter longer at 1440 px, and before and after are only compared in a table.
@@ -60,3 +84,8 @@ Computed contrast: text at least 4.5:1 on the surfaces it uses (lowest 5.6), con
 5. Is the plain-English summary **AI-drafted and labelled** (as drawn), or template text only?
 6. How should a change with **no verdict yet** (running, engine error, stale snapshot) look? Not drawn.
 7. When no vendor simulator exists for a step (the trusted claim here), is FAIL still right? Drawn as FAIL, following "confirmed where one exists".
+8. Is the name spelled **Tesseract ID**, and which logo concept goes forward?
+9. Is **Overview** the home page, or the change list? (Round 1 question 4 decides the order inside the list.)
+10. Are the **weekly, rule and gap graphs** a promise? They need stored verdict history and one deciding rule or gap per verdict.
+11. Is **PASS limited to the rules checked**, stated on the page as drawn?
+12. When **both outcomes are possible** (device state), is the verdict RISK, as drawn, or FAIL for the worst case?
