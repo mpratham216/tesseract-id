@@ -13,12 +13,14 @@ Everything runs in a throw-away clone; this repo's hooks and git config are neve
 Standard library + pytest only. Needs Docker (gitleaks image) and uv (engine checks).
 """
 
+import os
 import re
 import secrets
 import shutil
 import string
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -171,3 +173,210 @@ def test_ci_pinned_gitleaks_image_catches_the_fake_secret(tmp_path: Path) -> Non
     )  # fmt: skip
     assert done.returncode == 1, f"gitleaks exit {done.returncode}:\n{done.stderr}"
     assert secret not in done.stdout + done.stderr, "gitleaks printed the secret"
+
+
+# ---- TES-11 review round 1: bypass cases (PO decision 2026-11-24: Java IS checked) ----------
+
+
+def _java_ok() -> bool:
+    home = os.environ.get("JAVA_HOME")
+    java = str(Path(home) / "bin" / "java") if home else shutil.which("java")
+    if not java:
+        return False
+    done = subprocess.run([java, "-version"], capture_output=True, text=True, check=False)
+    return 'version "25' in done.stderr + done.stdout
+
+
+needs_java = pytest.mark.skipif(
+    not _java_ok(), reason="JDK 25 absent (set JAVA_HOME, docs/dev-setup-windows.md)"
+)
+
+
+def _attempt(
+    repo: Path, stage: Callable[[Path], None], keep: Path | None = None
+) -> tuple[subprocess.CompletedProcess[str], str]:
+    """Prepare the index with stage(repo), commit, return (result, text of `keep` on disk).
+
+    The clone is restored afterwards so cases stay independent.
+    """
+    head = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    try:
+        stage(repo)
+        done = _git(repo, "commit", "-m", "test: hook probe")
+        disk = (repo / keep).read_text(encoding="utf-8") if keep else ""
+        return done, disk
+    finally:
+        _git(repo, "config", "--unset", "diff.external")
+        _git(repo, "reset", "--hard", "--quiet", head)
+        _git(repo, "clean", "-fdq")
+
+
+def _put(repo: Path, rel: str, content: str, add: bool = True) -> None:
+    path = repo / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8", newline="\n")
+    if add:
+        assert _git(repo, "add", "--", rel).returncode == 0
+
+
+def _blocked(done: subprocess.CompletedProcess[str], why: str) -> None:
+    assert done.returncode != 0, f"commit was allowed: {why}"
+
+
+def test_secret_blocked_when_diff_external_prints_nothing(installed: Path) -> None:
+    secret = _fake_secret()
+
+    def stage(r: Path) -> None:
+        assert _git(r, "config", "diff.external", "true").returncode == 0
+        _put(r, "notes/ext.txt", f"token = {secret}\n")
+
+    done, _ = _attempt(installed, stage)
+    _blocked(done, "diff.external hid the secret from gitleaks")
+    assert secret not in done.stdout + done.stderr
+
+
+def test_secret_blocked_when_gitattributes_marks_file_minus_diff(installed: Path) -> None:
+    secret = _fake_secret()
+
+    def stage(r: Path) -> None:
+        _put(r, ".gitattributes", "*.txt -diff\n")
+        _put(r, "notes/attr.txt", f"token = {secret}\n")
+
+    done, _ = _attempt(installed, stage)
+    _blocked(done, "-diff attribute hid the secret from gitleaks")
+    assert secret not in done.stdout + done.stderr
+
+
+def test_unreadable_staged_diff_fails_closed(installed: Path) -> None:
+    """Clean content, but `git diff` itself fails (external diff command missing): block."""
+
+    def stage(r: Path) -> None:
+        assert _git(r, "config", "diff.external", "tesseract-no-such-diff-tool").returncode == 0
+        _put(r, "notes/clean.txt", "nothing secret here\n")
+
+    done, _ = _attempt(installed, stage)
+    _blocked(done, "diff could not be read yet the commit went through")
+
+
+def test_bad_python_staged_good_copy_on_disk_is_blocked(installed: Path) -> None:
+    rel = "engine/src/tesseract_engine/probe_stale.py"
+
+    def stage(r: Path) -> None:
+        _put(r, rel, '"""Probe."""\n\nANSWER=42;OTHER  =  1\n')
+        _put(r, rel, CLEAN_PY, add=False)  # disk is good, index is bad
+
+    done, _ = _attempt(installed, stage)
+    _blocked(done, "hook checked the disk copy, not the staged one")
+
+
+def test_rename_that_gains_lint_error_is_blocked(installed: Path) -> None:
+    old = "engine/src/tesseract_engine/config.py"
+    new = "engine/src/tesseract_engine/config_renamed.py"
+
+    def stage(r: Path) -> None:
+        assert _git(r, "mv", old, new).returncode == 0
+        _put(r, new, (r / new).read_text(encoding="utf-8") + "\nimport os\n")
+
+    done, _ = _attempt(installed, stage)
+    _blocked(done, "renamed file with a lint error skipped the checks")
+
+
+def test_deleting_imported_engine_module_is_blocked(installed: Path) -> None:
+    def stage(r: Path) -> None:
+        assert _git(r, "rm", "--quiet", "engine/src/tesseract_engine/main.py").returncode == 0
+
+    done, _ = _attempt(installed, stage)
+    _blocked(done, "tests import tesseract_engine.main, which was deleted")
+
+
+def test_pyproject_out_of_sync_with_lock_is_blocked(installed: Path) -> None:
+    def stage(r: Path) -> None:
+        text = (r / "engine/pyproject.toml").read_text(encoding="utf-8")
+        new = text.replace('"uvicorn~=0.54.0",', '"uvicorn~=0.54.0",\n    "six~=1.17",')
+        assert new != text
+        _put(r, "engine/pyproject.toml", new)
+
+    done, _ = _attempt(installed, stage)
+    _blocked(done, "pyproject.toml no longer matches uv.lock")
+
+
+JAVA_MAIN = "platform/src/main/java/com/tesseractid/platform/"
+JAVA_TEST = "platform/src/test/java/com/tesseractid/platform/"
+
+
+@needs_java
+def test_badly_formatted_java_is_blocked(installed: Path) -> None:
+    bad = "package com.tesseractid.platform;\n\nclass ProbeFmt {   int x=1 ;   }\n"
+    done, _ = _attempt(installed, lambda r: _put(r, JAVA_MAIN + "ProbeFmt.java", bad))
+    _blocked(done, "badly formatted Java was committed")
+
+
+@needs_java
+def test_java_that_does_not_compile_is_blocked(installed: Path) -> None:
+    bad = 'package com.tesseractid.platform;\n\nclass ProbeBroken {\n  int x = "text";\n}\n'
+    done, _ = _attempt(installed, lambda r: _put(r, JAVA_MAIN + "ProbeBroken.java", bad))
+    _blocked(done, "Java that does not compile was committed")
+
+
+@needs_java
+def test_failing_java_unit_test_is_blocked(installed: Path) -> None:
+    bad = (
+        "package com.tesseractid.platform;\n\n"
+        "import static org.junit.jupiter.api.Assertions.assertEquals;\n\n"
+        "import org.junit.jupiter.api.Test;\n\n"
+        "class ProbeFailingTest {\n"
+        "  @Test\n  void alwaysFails() {\n    assertEquals(1, 2);\n  }\n}\n"
+    )
+    done, _ = _attempt(installed, lambda r: _put(r, JAVA_TEST + "ProbeFailingTest.java", bad))
+    _blocked(done, "failing Java unit test was committed")
+
+
+# ---- Must PASS -------------------------------------------------------------------------------
+
+
+def test_good_staged_bad_unstaged_commits_and_keeps_unstaged_edit(installed: Path) -> None:
+    rel = "engine/src/tesseract_engine/probe_partial.py"
+    bad = '"""Probe."""\n\nANSWER=42;OTHER  =  1\n'
+
+    def stage(r: Path) -> None:
+        _put(r, rel, CLEAN_PY)
+        _put(r, rel, bad, add=False)
+
+    done, disk = _attempt(installed, stage, keep=Path(rel))
+    assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
+    assert disk == bad, "hook destroyed the unstaged edit"
+
+
+def test_commit_that_only_removes_a_secret_line_passes(installed: Path) -> None:
+    secret = _fake_secret()
+    rel = "notes/old.txt"
+
+    def stage(r: Path) -> None:
+        _put(r, rel, f"keep\ntoken = {secret}\n")
+        seeded = _git(r, "commit", "--no-verify", "-m", "seed")  # clone only
+        assert seeded.returncode == 0, seeded.stderr
+        _put(r, rel, "keep\n")
+
+    done, _ = _attempt(installed, stage)
+    assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
+
+
+def test_clean_python_file_with_space_in_name_passes(installed: Path) -> None:
+    done, _ = _attempt(
+        installed, lambda r: _put(r, "engine/src/tesseract_engine/probe space.py", CLEAN_PY)
+    )
+    assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
+
+
+def test_reinstall_does_not_stage_users_hook_edit(installed: Path) -> None:
+    staged: list[str] = []
+
+    def stage(r: Path) -> None:
+        hook = r / "scripts/hooks/pre-commit"
+        hook.write_text(hook.read_text(encoding="utf-8") + "# user edit\n", encoding="utf-8")
+        assert _install(r).returncode == 0
+        staged.append(_git(r, "diff", "--cached", "--name-only").stdout.strip())
+        _git(r, "reset", "--quiet")  # nothing to commit; _attempt's commit fails harmlessly
+
+    _attempt(installed, stage)
+    assert staged == [""], f"installer staged: {staged}"
