@@ -1,6 +1,6 @@
 # Agent skills (TES-24)
 
-Third-party guidance, copied in at fixed commits. Agents **read these files by path** when their role file says so; no agent gets the Skill tool. `disable-model-invocation: true` keeps the text out of every session's skill list. **`CLAUDE.md`, the approved plan and Product Owner decisions win over any skill.** Adding or updating a skill is lit.
+Third-party guidance, copied in at fixed commits. Agents **read these files by path** when their role file says so; this story grants no agent the Skill tool. `disable-model-invocation: true` keeps the text out of every session's skill list. **`CLAUDE.md`, the approved plan and Product Owner decisions win over any skill.** Adding or updating a skill is lit.
 
 | Skill | Upstream commit | Licence | Used by | When |
 |---|---|---|---|---|
@@ -15,7 +15,8 @@ Third-party guidance, copied in at fixed commits. Agents **read these files by p
 - **Not adopted:** Pocock `tdd` (forbids writing all tests first, which is our QA step) and `domain-modeling` (its own ADR format); Superpowers debugging (same job as `diagnosing-bugs`) and verification (repeats our gates). Taste is a trial, outside the repo.
 
 ## Limits
-- `diagnosing-bugs`: QA owns acceptance tests. A dev adds a regression test in its own area or reports the gap; it never edits QA's.
+- `diagnosing-bugs`: local stack and synthetic data only: no vendor credentials in env vars, no captured tenant traffic or logs (even redacted), no live tenant. Tests belong to QA: a dev reports a missing regression test to QA and never edits QA's.
+- `codebase-design`: `DEEPENING.md` says to delete old tests; here nobody but QA deletes or changes a test.
 - `security-audit`: the two `.cjs` checkers refuse to run on Windows (no no-follow file open); running them on Linux is UNVERIFIED, so a full audit needs Node in WSL first. Source review only. Its rules allow running target code only in an OS sandbox with no network; we have not built one, so unproven items stay `needs_validation`. Reports go outside the repo. Never against a live tenant.
 
 ## When the security audit runs
