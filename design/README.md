@@ -15,24 +15,30 @@ Evidence ids and field names are **provisional**: `contracts/` does not exist ye
 | File | What |
 |---|---|
 | `overview.html` | Home: what needs a look first, four graphs, coverage by vendor |
-| `verdict-fail-v2.html` | Direction B with right navigation and graphs |
+| `verdict-fail-v2.html` | Direction B with graphs; `?evidence=panel` shows the rejected right panel |
 | `verdict-risk.html`, `verdict-pass.html` | The two verdicts not drawn in round 1 |
-| `change-list-v2.html` | The queue with right navigation; no graphs, they are on the overview |
-| `logo.html`, `logo/` | Three logo concepts; each as mark, name and 16 px, in light, dark and one colour |
+| `change-list-v2.html` | The queue; no graphs, they are on the overview |
+| `impact-graph-v2.html` | The impact graph in the same shell (round 3) |
+| `logo.html`, `logo/` | Sketches, five logo concepts and scores (round 3); each as mark, with name and stacked, in light, dark and one colour |
 
-`png/overview-collapsed.png` and `png/overview-menu.png` show the navigation collapsed and at phone width; `png/evidence-dock.png` shows the evidence register open. Round 1 pages keep the old top navigation.
+`png/overview-collapsed.png` and `png/overview-menu.png` show the navigation collapsed and at phone width; `png/evidence-dock.png` and `png/evidence-panel.png` compare the evidence register at the bottom and on the right. Round 1 pages keep the old top navigation.
+
+## Round 3 decisions
+- **Navigation is on the left**, full height, mark and name at its top. The order is fixed: 200 px with words, 56 px with icons (name on hover and focus), collapsed by default below 1180 px, a Menu button at 720 px and below. Tab order: skip links, header, navigation, main, evidence.
+- **Evidence stays a bottom dock (recommended).** On the FAIL screen at 1440 x 900, both show all 10 records, and Escape returns from both. The right panel narrows the content from 1240 to 920 px, makes the lanes 17% taller (48% at 1280 px) and moves the selected id 62 px as it opens. It falls back to the dock below 1181 px, so it is two patterns to learn. Its advantage: it covers no page height, where the open dock covers 270 of 900 px. Reconsider it for wide screens if records get long.
+- **Logo: Overlap II recommended, Fit runner-up.** Overlap II is on the screens as a placeholder. The test scores are the designer's own judgement.
+- **Impact graph on a phone** scrolls sideways inside its own box; the table below has the same content.
 
 ## Round 2 decisions
-- **Right navigation:** four items in one fixed order. 200 px with words, 56 px with icons (name on hover and focus), collapsed by default below 1180 px. At 720 px and below it is a Menu button. Tab order follows what is seen: last when at the right edge, after the header on a phone.
 - **Evidence register** is a dock at the bottom of the page. Selecting an id opens it on that record; Escape returns to the id. On very short windows it sits at the end of the page.
 - **Each graph is titled with its question** and shows its time, run and evidence id. Horizontal bars are drawn inside a real table, so the table is the equivalent; the weekly chart has one under it. Zero draws no bar.
 - **FAIL is solid, RISK is hatched, PASS is pale with an outline**, always with numbers in text.
 - **RISK splits into both possible outcomes** and hatches the step we could not model. PASS outlines the intended change in blue and says what PASS does not cover.
-- **Phone:** every table becomes a labelled list; nothing scrolls sideways.
-- **Logo:** Overlap is recommended. The screens use plain text until the Product Owner chooses. New colours, logo only: `#4a3fa8` on light, `#b3a9ff` on dark.
+- **Phone:** every table becomes a labelled list; nothing scrolls sideways except the graph drawing.
+- **Logo colours**, logo only: `#4a3fa8` on light, `#b3a9ff` on dark.
 
-Checked in headless Chrome, every screen: both themes at 1440, 1024, 768, 390 and 320 px (no sideways scroll, lowest text contrast 5.75:1, no target under 24 px except links in a sentence), Tab order, focus never hidden by the dock, dock and menu with Escape, 320 x 256 px.
-UNVERIFIED: screen readers, Firefox, Safari, forced colours, text spacing, real touch, users' reaction to right navigation, logo likeness and trademark, vendor details in the synthetic data.
+Checked in headless Chrome, every screen: both themes at 1440, 1024, 768, 390 and 320 px (no sideways scroll, text contrast at least 4.5:1 on flat backgrounds, no target under 24 px except three inline text links), Tab order, focus never hidden by the dock at 1440 and 390 px, dock and menu with Escape, 320 x 256 px. `logo.html`: no sideways scroll at 1440, 390 and 320 px.
+UNVERIFIED: screen readers, Firefox, Safari, forced colours, text spacing, real touch, users' reaction to the navigation, logo recall and meaning with other people, logo likeness and trademark, vendor details in the synthetic data.
 
 ## The two directions
 
@@ -84,7 +90,7 @@ Computed contrast: text at least 4.5:1 on the surfaces it uses (lowest 5.6), con
 5. Is the plain-English summary **AI-drafted and labelled** (as drawn), or template text only?
 6. How should a change with **no verdict yet** (running, engine error, stale snapshot) look? Not drawn.
 7. When no vendor simulator exists for a step (the trusted claim here), is FAIL still right? Drawn as FAIL, following "confirmed where one exists".
-8. Is the name spelled **Tesseract ID**, and which logo concept goes forward?
+8. Which logo concept goes forward, and who clears the name and mark? (Spelling **Tesseract ID** is confirmed.)
 9. Is **Overview** the home page, or the change list? (Round 1 question 4 decides the order inside the list.)
 10. Are the **weekly, rule and gap graphs** a promise? They need stored verdict history and one deciding rule or gap per verdict.
 11. Is **PASS limited to the rules checked**, stated on the page as drawn?
