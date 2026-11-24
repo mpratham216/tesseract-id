@@ -13,6 +13,7 @@ Everything runs in a throw-away clone; this repo's hooks and git config are neve
 Standard library + pytest only. Needs Docker (gitleaks image) and uv (engine checks).
 """
 
+import re
 import secrets
 import shutil
 import string
@@ -76,9 +77,7 @@ def _install(clone: Path) -> subprocess.CompletedProcess[str]:
         ]
     else:
         cmd = ["sh", "scripts/install-hooks.sh"]
-    return subprocess.run(
-        cmd, cwd=clone, capture_output=True, text=True, check=False, timeout=300
-    )
+    return subprocess.run(cmd, cwd=clone, capture_output=True, text=True, check=False, timeout=300)
 
 
 @pytest.fixture(scope="module")
@@ -132,11 +131,43 @@ def test_lint_error_is_blocked(installed: Path) -> None:
     assert done.returncode != 0, "file with a lint error was committed"
 
 
-def test_fake_secret_is_blocked_and_not_printed(installed: Path) -> None:
-    """Criterion: gitleaks blocks a fake secret and never echoes it."""
+def _fake_secret() -> str:
     alphabet = string.ascii_letters + string.digits
     # Built at runtime from parts so this repo stays gitleaks-clean. GitHub PAT shape.
-    secret = "gh" + "p_" + "".join(secrets.choice(alphabet) for _ in range(36))
+    return "gh" + "p_" + "".join(secrets.choice(alphabet) for _ in range(36))
+
+
+def test_fake_secret_is_blocked_and_not_printed(installed: Path) -> None:
+    """Criterion: gitleaks blocks a fake secret and never echoes it."""
+    secret = _fake_secret()
     done = _try_commit(installed, "notes/probe.txt", f"token = {secret}\n")
     assert done.returncode != 0, "commit containing a secret was allowed"
     assert secret not in done.stdout + done.stderr, "hook printed the secret"
+
+
+FAILING_TEST = (
+    '"""Probe test."""\n\n\ndef test_always_fails() -> None:\n    """Fails on purpose."""\n'
+    "    assert 1 == 2\n"
+)
+
+
+def test_failing_unit_test_blocks_commit(installed: Path) -> None:
+    """Criterion: a failing fast unit test blocks the commit (formatted, lint-clean file)."""
+    done = _try_commit(installed, "engine/tests/test_probe_failing.py", FAILING_TEST)
+    assert done.returncode != 0, "commit with a failing unit test was allowed"
+
+
+def test_ci_pinned_gitleaks_image_catches_the_fake_secret(tmp_path: Path) -> None:
+    """The fake-secret shape is detected by the exact digest-pinned image used in ci.yml."""
+    ci = (REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    found = re.search(r"ghcr\.io/gitleaks/gitleaks:\S+@sha256:[0-9a-f]{64}", ci)
+    assert found, "ci.yml has no digest-pinned gitleaks image"
+    secret = _fake_secret()
+    (tmp_path / "probe.txt").write_text(f"token = {secret}\n", encoding="utf-8")
+    done = subprocess.run(
+        ["docker", "run", "--rm", "-v", f"{tmp_path}:/repo", found.group(0),
+         "dir", "/repo", "--redact", "-v"],
+        capture_output=True, text=True, check=False, timeout=600,
+    )  # fmt: skip
+    assert done.returncode == 1, f"gitleaks exit {done.returncode}:\n{done.stderr}"
+    assert secret not in done.stdout + done.stderr, "gitleaks printed the secret"
