@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tesseract.example/spike/common.json",
+  "$defs": {
+    "Approximated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "approximated", "basis"],
+      "properties": {
+        "value": {"type": "number"},
+        "approximated": {"const": true},
+        "basis": {"type": "string", "minLength": 1}
+      }
+    },
+    "Slug": {"type": "string", "pattern": "^[a-z0-9-]+$", "minLength": 3, "maxLength": 32}
+  }
+}

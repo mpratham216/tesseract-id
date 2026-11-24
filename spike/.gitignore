@@ -1,0 +1,7 @@
+java/tools/
+java/lib/
+java/qt/
+java/qt-out/
+java/*/out/
+__pycache__/
+.venv/

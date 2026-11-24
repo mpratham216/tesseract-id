@@ -1,0 +1,8 @@
+{
+  "id": "alice-01",
+  "observedAt": "2026-11-24T10:15:30Z",
+  "managerId": null,
+  "status": "quarantined-in-future",
+  "riskScore": {"value": 0.7, "approximated": true, "basis": "sampled 10% of sign-ins"},
+  "principal": {"kind": "user", "email": "alice@example.com"}
+}

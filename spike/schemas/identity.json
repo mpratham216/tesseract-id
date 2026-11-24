@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tesseract.example/spike/identity.json",
+  "title": "IdentityDoc",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "observedAt", "managerId", "principal", "status"],
+  "properties": {
+    "id": {"$ref": "common.json#/$defs/Slug"},
+    "observedAt": {"type": "string", "format": "date-time"},
+    "nickname": {"type": "string"},
+    "managerId": {"type": ["string", "null"]},
+    "middleName": {"type": ["string", "null"]},
+    "status": {"anyOf": [{"enum": ["active", "disabled"]}, {"type": "string"}]},
+    "riskScore": {"$ref": "common.json#/$defs/Approximated"},
+    "principal": {
+      "oneOf": [{"$ref": "#/$defs/User"}, {"$ref": "#/$defs/ServiceAccount"}],
+      "discriminator": {"propertyName": "kind", "mapping": {"user": "#/$defs/User", "service": "#/$defs/ServiceAccount"}}
+    }
+  },
+  "$defs": {
+    "User": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "email"],
+      "properties": {"kind": {"const": "user"}, "email": {"type": "string", "pattern": "^[^@]+@[^@]+$"}}
+    },
+    "ServiceAccount": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "ownerId"],
+      "properties": {"kind": {"const": "service"}, "ownerId": {"$ref": "common.json#/$defs/Slug"}}
+    }
+  }
+}
