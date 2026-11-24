@@ -1,13 +1,13 @@
 # ADR-0005: Web console stack (React SPA, platform as BFF)
 
-- **Status:** Proposed
+- **Status:** Accepted by the PO in chat, 2026-11-24
 - **Date:** 2026-11-24
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** TES-20 (Linear) · [UI plan](../plans/UI-frontend.md) · [research](../research/ui-stack.md) (TES-17, PR #21)
 - **Lit:** yes (every ADR is read by the Product Owner)
 
 ## Context
-The delivery plan names React + TypeScript (Vite) for the console and places it at C15. TES-17 compared options and recommends a stack; its decisions D1 to D12 are **PENDING PO**. Constraints: only the platform holds credentials, customers may run with no internet access (D11, assumed), vendor and AI text is untrusted, and npm is the riskiest ecosystem we will use. Without a decision, each UI story would choose its own libraries and the login boundary would be chosen late.
+The delivery plan names React + TypeScript (Vite) for the console and places it at C15. TES-17 compared options and recommends a stack; the PO accepted its decisions D1 to D12 as recommended on 2026-11-24. Constraints: only the platform holds credentials, customers may run with no internet access (D11), vendor and AI text is untrusted, and npm is the riskiest ecosystem we will use. Without a decision, each UI story would choose its own libraries and the login boundary would be chosen late.
 
 ## Decision
 We will build the console as a **static React + TypeScript + Vite single-page app in `web/`, served by the Java platform from the same origin, with the platform as the backend-for-frontend (BFF)**.
@@ -18,21 +18,21 @@ We will build the console as a **static React + TypeScript + Vite single-page ap
 | Components | shadcn/ui on **Base UI**, Tailwind 4, official registry only; source copied into `web/`. Semantic tokens, light/dark, two densities | D2 |
 | Login | Platform does OIDC (Spring Security OAuth2 client role, added to the resource-server role). Browser holds one `Secure`, `HttpOnly`, `SameSite` cookie and no token. CSRF protection on | D3 |
 | API client | Generated from `contracts/api` with **Hey API**, exact pin, committed, never hand-edited. Fallback: openapi-typescript | D4 |
-| Data views | TanStack Table 9; our own semantic diff drawn from engine output; React Flow 12.12.x + dagre only when the graph story starts | (section 4) |
-| Design | Code + Storybook is the source of truth. No Figma. Mobbin for reference if the PO approves. AI generators: ideas only, synthetic content | D5, D6, D7 |
+| Data views | TanStack Table 9; our own semantic diff drawn from engine output; React Flow 12.12.x + dagre only when the graph story starts. Charts (UI-3d, UI-3e) are HTML tables and SVG, no chart library | (section 4) |
+| Design | Code + Storybook is the source of truth. No Figma. Mobbin for reference, unpaid until the PO reads its terms. AI generators: ideas only, synthetic content | D5, D6, D7 |
 | Quality | Storybook 10.6 + Vitest, Playwright 1.65 + axe, visual baselines in our CI from one pinned Linux image, owned by QA | D8 |
 | Supply chain | pnpm, frozen lockfile, exact pins, `minimumReleaseAge` 7 days with an exception for urgent security fixes, `trustPolicy: no-downgrade`, OSV scan, no secrets in the CI job, runtime tree budget 89 packages | D12 |
 | Runtime | No CDN, remote fonts, telemetry or third-party calls | D11 |
 
-D9 (start UI-2 and UI-3 now) and D10 (add `ui-dev` now) are sequencing decisions in the plan.
+D9 (start UI-2 and UI-3 now) and D10 (add `ui-dev` now) are sequencing decisions in the plan. Accepting this ADR approves the stack, not the stories: only the UI-2a start is approved.
 
 Rules:
 1. The browser talks only to the platform. It never computes a verdict, diff or count.
 2. CSP header on the production build: `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'self'`. No `unsafe-inline` or `unsafe-eval` for scripts; any style exception is lit.
 3. Untrusted text renders as text; `dangerouslySetInnerHTML` is a lint error.
-4. Verdicts show icon + word + colour; unknown or incomplete data never looks like PASS. Every graph has an equivalent list.
+4. Verdicts show icon + word + colour; unknown or incomplete data never looks like PASS. Every graph has an equivalent list, and every chart an equivalent table.
 5. No secret in `web/` or `VITE_*`. Proposed (P3): the OIDC client secret is a Vault value read only through the platform's `credentials` module.
-6. Versions live in `web/pnpm-lock.yaml`; lines are recorded in ADR-0004 when UI-2a starts.
+6. Versions live in `web/pnpm-lock.yaml`; lines, and the exact Node and pnpm versions, are recorded in [ADR-0004](0004-baseline-versions.md#web-plane-ui-2a).
 
 ## Consequences
 - **Positive:** one origin and no second production server; tokens stay server-side; components are local code agents can read, test and change; the generator and the primitives (Radix) have named fallbacks.
@@ -54,8 +54,8 @@ Rules:
 
 ## Verification
 - **Enforced by machine (planned):** CSP, offline and axe specs (UI-2a); lint control cases; pin and pnpm-settings check; OSV and CI-workflow tests (UI-2b); generator drift check (UI-6); login negative tests, storage scan and ArchUnit on `credentials` (UI-7); `ApplicationModules.verify()` (UI-5).
-- **Facts:** all version, licence, advisory and package-count facts are the research's (npm and OSV, read 2026-11-23, with sources there); **not re-checked in this ADR**.
-- **UNVERIFIED:** Base UI, Tailwind and React Flow under our CSP; bundle size and graph speed; library accessibility by hand; Mobbin terms for AI use; Node and pnpm versions; `SameSite=Lax` with the OIDC redirect; Vite build served from the platform image.
+- **Facts:** all version, licence, advisory and package-count facts are the research's (npm and OSV, read 2026-11-23, with sources there); **not re-checked in this ADR** (Node, pnpm, Vite and Playwright: see ADR-0004).
+- **UNVERIFIED:** Base UI, Tailwind and React Flow under our CSP; bundle size and graph speed; library accessibility by hand; Mobbin terms for AI use; `SameSite=Lax` with the OIDC redirect; Vite build served from the platform image.
 
 ## Revisit when
 A library cannot run under the CSP, Hey API breaks or stays without a release when UI-6 starts, typescript-eslint supports TypeScript 7, the PO chooses Carbon, or a deployment needs more than one platform instance.

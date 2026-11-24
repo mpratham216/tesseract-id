@@ -1,35 +1,35 @@
 # Plan: web console (UI-2 to Pilot)
 
 - **Issue:** TES-20 · **Date:** 2026-11-24 · **Author:** Architect (Claude Opus 5.5)
-- **Status:** Proposed. Lit: needs PO approval before any story starts.
-- **Inputs:** [UI stack research](../research/ui-stack.md) (TES-17, PR #21, awaiting PO review; the link works once it merges) · [ADR-0005](../adr/0005-ui-stack.md) (Proposed) · [delivery plan](../01-delivery-plan.md)
-- **Evidence:** versions and product facts come from the research (read 2026-11-23); nothing was re-checked here. Everything else is a design choice or marked **UNVERIFIED**.
+- **Status:** **Only the start of UI-2a (TES-23) is approved** (PO in chat, 2026-11-24). Every other story is Proposed and needs its own PO approval before it starts. D1-D12 and P6 are decided; P1-P5, P7 and P8 are open, and P9 is new (section 10).
+- **Inputs:** [UI stack research](../research/ui-stack.md) (TES-17, PR #21; the link works once it merges) · [ADR-0005](../adr/0005-ui-stack.md) (Accepted) · [ADR-0004](../adr/0004-baseline-versions.md) web lines · round 2 design, direction B (TES-19) · [delivery plan](../01-delivery-plan.md)
+- **Evidence:** versions and product facts come from the research (read 2026-11-23), except Node, pnpm, Vite and Playwright, re-checked in ADR-0004. Everything else is a design choice or marked **UNVERIFIED**.
 
 ## 1. Goal and scope
 **Goal:** a practitioner opens a verdict and can say in 10 seconds what changes, who is affected and why. First with synthetic data, then with real verdicts at the Pilot.
 
 **"Pilot" is not defined in the delivery plan (UNVERIFIED).** Working definition, for the PO to confirm (P1): *an authenticated user of one pilot organisation reviews real C12 verdicts, read-only, on a same-origin console with no internet access at runtime.*
 
-**In scope:** `web/`, its gates, design system, mocked review, serving from the platform, API client, BFF login, real verdicts, one small explanatory graph, pilot readiness.
-**Out of scope:** approve/reject or any write (decision workflow), tenant-wide graph exploration, charts, admin screens, multi-organisation switching, localisation, mobile layouts, AI chat, Chromatic, Figma.
+**In scope:** `web/`, its gates, design system, right-side task navigation, six chart components, mocked review, serving from the platform, API client, BFF login, real verdicts, one small explanatory graph, pilot readiness.
+**Out of scope:** approve/reject or any write (decision workflow), tenant-wide graph exploration, an overview screen on real data (P9), admin screens, multi-organisation switching, localisation, mobile layouts beyond phone-width navigation and charts, AI chat, Chromatic, Figma.
 
 **Change to the delivery plan:** it starts UI work at C15; this plan starts earlier (D9, D10). C15 remains the completion of the console.
 
-## 2. Assumptions (research decisions, all as recommended)
-| # | Assumption | Status | If the PO says no |
-|---|---|---|---|
-| D1 | React 19 + Vite 8 SPA served by the platform | PENDING PO | Re-plan everything |
-| D2 | shadcn/ui on Base UI + Tailwind 4 | PENDING PO | Carbon: UI-3 is rewritten |
-| D3 | BFF login in the platform (OAuth2 client role) | PENDING PO | UI-7 is rewritten |
-| D4 | Hey API, exact pin; fallback openapi-typescript | PENDING PO | Only UI-6 changes |
-| D5 | Code + Storybook is the design source of truth; no Figma | PENDING PO | UI-3 adds a design step |
-| D6 | Mobbin Pro ($120/year) when UI-3 starts, after the PO reads its terms | PENDING PO | No impact: UI-3 does not depend on it |
-| D7 | AI UI generators: ideas only, synthetic content | PENDING PO | None |
-| D8 | Visual tests in our CI, not Chromatic | PENDING PO | UI-2b changes |
-| D9 | UI-2 and UI-3 now; UI-4 after the C1 draft if it is close | PENDING PO | The sequence shifts |
-| D10 | `ui-dev` agent added when UI-2 is approved | PENDING PO | No agent may edit `web/`; nothing starts |
-| D11 | Fully offline at runtime | PENDING PO | UI-10 loses one check |
-| D12 | 7-day wait for new npm versions, exception for urgent security fixes | PENDING PO | One config line |
+## 2. Decisions (accepted as recommended by the PO in chat, 2026-11-24)
+| # | Decision | If it is reversed later |
+|---|---|---|
+| D1 | React 19 + Vite 8 SPA served by the platform | Re-plan everything |
+| D2 | shadcn/ui on Base UI + Tailwind 4 | Carbon: UI-3 is rewritten |
+| D3 | BFF login in the platform (OAuth2 client role) | UI-7 is rewritten |
+| D4 | Hey API, exact pin; fallback openapi-typescript | Only UI-6 changes |
+| D5 | Code + Storybook is the design source of truth; no Figma | UI-3 adds a design step |
+| D6 | Mobbin Pro ($120/year) when UI-3 starts. **Stays unpaid until the PO reads its terms** | No impact: UI-3 does not depend on it |
+| D7 | AI UI generators: ideas only, synthetic content | None |
+| D8 | Visual tests in our CI, not Chromatic | UI-2b changes |
+| D9 | UI-2 and UI-3 now; UI-4 after the C1 draft if it is close (sequence only; each story still needs approval) | The sequence shifts |
+| D10 | `ui-dev` agent added when UI-2 is approved | No agent may edit `web/` |
+| D11 | Fully offline at runtime | UI-10 loses one check |
+| D12 | 7-day wait for new npm versions, exception for urgent security fixes | One config line |
 
 ## 3. Repository layout
 Folders appear only when a story needs them.
@@ -51,11 +51,11 @@ Folders appear only when a story needs them.
 **Boundaries:** the browser calls only the platform, same origin, never the engine or a vendor. No verdict, diff or count is computed in the browser. Nothing in `web/` is a secret (Vite inlines `VITE_*`). Vendor and AI text is untrusted and renders as text only.
 
 ## 4. Prerequisites (lit, before UI-2a)
-1. PO decides D1-D12 and P1-P8 (section 10); PR #21 merges; ADR-0005 becomes Accepted.
-2. Orchestrator adds `.claude/agents/ui-dev.md` (draft: research section 10).
-3. Architect updates `CLAUDE.md`: `web/` layout, `ui-dev` in the roster, web gates, QA may edit `web/tests/`, **QA owns visual baselines**. Orchestrator updates the QA and reviewer agent files.
-4. Architect records the web lines in ADR-0004 (Node and pnpm versions are **UNVERIFIED**; check against Vite 8 and Playwright first).
-5. PM creates one Linear issue per story below.
+1. **Done:** D1-D12, P6 and the UI-2a start decided; ADR-0005 Accepted. **Open:** PR #21 merges. The other P items block only the story named in section 10.
+2. Orchestrator adds `.claude/agents/ui-dev.md` and `ui-designer.md`.
+3. **Done on this branch** (Architect): `CLAUDE.md` has the `web/` layout, `ui-dev` and `ui-designer` in the roster, web gates, QA may edit `web/tests/`, **QA owns visual baselines**. Orchestrator updates the QA and reviewer agent files.
+4. **Done on this branch:** ADR-0004 web lines. Node 24.22.3 and pnpm 11.28.13 must be installed first: the local Node 22.17.1 is too old for Playwright's "latest 22.x" requirement.
+5. PM creates one Linear issue per story below (UI-2a is TES-23).
 
 ## 5. Gates for `web/` (added in UI-2, run separately, from `web/`)
 `pnpm install --frozen-lockfile` · `pnpm format:check` · `pnpm lint` · `pnpm typecheck` · `pnpm build` · `pnpm test:stories` (Vitest + axe, from UI-3a) · `pnpm test:e2e` (Playwright, axe, CSP). `pnpm test:visual` runs only in the pinned Linux image.
@@ -66,7 +66,7 @@ CSP (response header, production build; `frame-ancestors` is not valid in a meta
 All are tests-first: QA's failing tests are the first commit. Size = changed lines excluding lockfiles, generated code and PNG baselines; **copied shadcn code counts** because it is reviewed. One UI story in flight. QA writes tests, Code Reviewer (opus) reviews; "agent" is the implementer.
 
 ### UI-2 Skeleton and gates
-**UI-2a Skeleton** · ui-dev · **lit** (first dependencies, security config) · ~300 lines · depends on section 4
+**UI-2a Skeleton** (TES-23, **start approved 2026-11-24**) · ui-dev · **lit** (first dependencies, security config) · ~300 lines · depends on section 4
 - AC1 All section 5 gates that exist yet pass on an empty "Tesseract" page; TypeScript 6.0.x strict (TS 7 is incompatible with typescript-eslint today). AC2 Light and dark themes render with 0 axe and 0 CSP violations. AC3 Lint fails on `dangerouslySetInnerHTML` and on any remote URL import. AC4 All dependencies are exact pins; build scripts stay blocked unless listed; install settings match D12. AC5 No off-origin request; Storybook builds with telemetry off.
 - **QA tests first:** `e2e/shell.spec.ts` (title, `main` landmark, themes, axe); `e2e/csp.spec.ts` (exact header; fails on any violation; a control page with an inline script **must** be blocked); `e2e/offline.spec.ts` (fails on any off-origin request); `config/` (lint control file must error; pin and pnpm-settings check). All under `web/tests/`. The runner does not exist at QA's commit, so "`web/` cannot install" is the accepted red state for this story only.
 
@@ -85,8 +85,25 @@ All are tests-first: QA's failing tests are the first commit. Size = changed lin
 - AC1 Table: header cells, caption, sort state exposed to assistive technology, keyboard sorting, empty and error states. AC2 Tabs follow the WAI-ARIA keyboard pattern (arrows, Home, End). AC3 Both densities and themes have visual baselines; all 500 rows of a test table render without paging (TanStack Virtual only if measurably slow). AC4 The runtime package tree is recorded; growth beyond the research's 89 needs an ADR line.
 - **QA tests first:** Table sort and Tabs keyboard specs; compact target-size check; story axe run; visual baselines; 500-row render; dependency count.
 
+**UI-3c Right-side task navigation** · ui-dev · **lit** (screen design) · ~350 lines · depends on UI-3b and PO approval of the round 2 screens (TES-19)
+- App shell: header, main, evidence register at the **bottom** (empty slot; UI-4b fills it), navigation rail on the **right**. Item names come from the approved design; the app links only to routes that exist.
+- AC1 The rail is about 200 px expanded (icon and word) and 56 px collapsed (icon, name on hover **and** focus); collapsed by default below 1180 px. AC2 At 720 px and below the rail is a labelled Menu button in the header that opens the same list; Escape closes it and returns focus to the button. AC3 Items keep one fixed order on every page; the current page has `aria-current`, weight and a bar, not colour alone. AC4 Focus order is skip links, header, main, evidence register, rail (on a phone the Menu follows the header). AC5 The evidence register never sits on the right; opening it from an evidence id moves focus to that record, Escape returns focus to the id, and it never hides the focused element. AC6 No sideways page scroll at 320 CSS px; targets are at least 24 x 24 CSS px; 0 axe and 0 CSP violations in both themes.
+- **QA tests first:** `nav.spec.ts` (widths, collapse, hover and focus names, order, `aria-current`, no dead links); `nav-phone.spec.ts` (Menu, Escape, focus return); `evidence-dock.spec.ts` (position, focus, Escape, no obscured focus); 320 px reflow; axe, CSP and visual baselines at 1440, 1024 and 390 px.
+
+**Rules for both chart stories.** Synthetic data in Storybook, labelled "Sample data", on a **provisional** prop shape, not a contract. No chart library: HTML tables and SVG (Recharts would need an ADR line). Every value, total, percentage, age band and order is supplied. **The browser counts nothing:** it only scales supplied values to lengths, on a zero-based axis. Missing as-of time, run id or evidence link, or missing data, shows an error state, never zero or PASS.
+
+**UI-3d Queue charts** · ui-dev · **lit** (design) · ~380 lines · depends on UI-3b; UI-3c for the evidence link target
+- ChartFrame (question as title, short description, as-of time, run id, evidence link, equivalent table); **stacked verdicts per week**; **waiting by age**; **failures by check**.
+- AC1 Each chart shows its as-of time, run id and evidence link, and an equivalent table with the same values in the same order, visible to everyone. AC2 Every printed value equals the supplied value, even when supplied totals do not match their parts. AC3 Verdict segments use word and pattern as well as colour (FAIL on the baseline); zero draws no bar; an unknown verdict is "UNKNOWN", never PASS. AC4 Age bands and checks link to the supplied filtered list; order is as supplied. AC5 Empty, error and long-label states exist; no sideways page scroll at 320 px; keyboard reachable; 0 axe and 0 CSP violations in both themes.
+- **QA tests first:** chart/table equivalence property test; value-pass-through test (inconsistent totals shown unchanged); missing-metadata and zero-versus-missing specs; unknown verdict; text injection; keyboard, axe, CSP, reflow, visual baselines.
+
+**UI-3e Verdict charts** · ui-dev · **lit** (design) · ~350 lines · depends on UI-3d
+- **Vendor coverage matrix**; **before/after sign-ins**; **RISK step strip**.
+- AC1 UI-3d AC1, AC2 and AC5 hold for all three. AC2 The matrix says exact, approximated or not modelled **in words**; a missing cell is "Unknown", never exact. AC3 Before and after bars share one scale and one supplied unit; the difference is shown only if supplied. AC4 The step strip is an ordered list that names every approximated step and its supplied reason, with hatching as well as text; a RISK with no approximated step shows an error state.
+- **QA tests first:** the UI-3d set for each chart; missing-cell spec; shared-scale spec; no-derived-difference spec; step order and missing-reason specs.
+
 ### UI-4 Verdict review (mocked)
-**Depends on:** UI-3b; **C1 draft if close (D9)** for names. Not blocked by C2 or C12. The data below is **provisional and not a contract**.
+**Depends on:** UI-3c (not on the charts, UI-3d and UI-3e); **C1 draft if close (D9)** for names. Not blocked by C2 or C12. The data below is **provisional and not a contract**.
 
 Provisional shape: `verdict`, `title`, `source`, `checkedAt`; `summary` (untrusted AI text); `impactCounts` (gains, loses; supplied); `gains[]`, `loses[]` (subject, resource, effect); `diff[]` (field, before, after, effect; supplied, never computed); `proof` (kind, ordered steps); `evidence[]` (id, time, user, app, outcome before and after); `approximations[]` (what, why); `completeness`.
 
@@ -97,7 +114,7 @@ Three synthetic fixtures: PingID skip on the corporate network (**FAIL**), Intun
 - **QA tests first:** `verdict-header.spec.ts` x3 (viewport check); `untrusted-text.spec.ts` (script, HTML, long and bidi text in every string field); `risk-honesty.spec.ts` (missing limits never look clean); `bundle.spec.ts` (no fixture marker in the normal build; control: present in the mock build).
 
 **UI-4b Diff, proof, evidence, limits** · ui-dev · **lit** · ~380 lines · depends on UI-4a
-- AC1 Semantic diff shows field, before, after and effect without relying on colour. AC2 Proof or counterexample is an ordered list; each evidence row shows its id. AC3 "What we could not model exactly" is always present and says "Nothing reported" for an empty list. AC4 All three screens can be fully reviewed by keyboard only; 0 axe and 0 CSP violations in both themes. AC5 **PO 10-second check:** for each fixture the PO states what changes, who and why; recorded in the PR.
+- AC1 Semantic diff shows field, before, after and effect without relying on colour. AC2 Proof or counterexample is an ordered list; each evidence row shows its id and sits in UI-3c's bottom register. AC3 "What we could not model exactly" is always present and says "Nothing reported" for an empty list. AC4 All three screens can be fully reviewed by keyboard only; 0 axe and 0 CSP violations in both themes. AC5 **PO 10-second check:** for each fixture the PO states what changes, who and why; recorded in the PR.
 - **QA tests first:** `verdict-review.spec.ts` (section content, keyboard-only walk x3, axe, CSP, visual baselines, empty limits list).
 
 ### UI-5 Serve the console from the platform
@@ -145,31 +162,33 @@ QA and Platform, fixes by ui-dev · **lit** (release) · ~200 lines · depends o
 ## 7. Dependency summary
 | Story | UI before | C1 | C2 | C12 |
 |---|---|---|---|---|
-| UI-2a/b, UI-3a/b | section 4, then in order | no | no | no |
-| UI-4a/b | UI-3b | draft preferred (D9) | no | no |
+| UI-2a/b, UI-3a/b (only UI-2a approved) | section 4, then in order | no | no | no |
+| UI-3c · UI-3d · UI-3e | UI-3b · UI-3b, UI-3c · UI-3d | no | no | no |
+| UI-4a/b | UI-3c | draft preferred (D9) | no | no |
 | UI-5 · UI-6 | UI-2b · UI-4b | no | no | no |
 | UI-7a/b | UI-5, UI-6 | no | **yes** (`credentials`) | no |
 | UI-8a/b | UI-7b | **yes** | **yes** | **yes** |
 | UI-9 · UI-10 | UI-8b | yes | yes | **yes** (UI-9 needs the path) |
 
 ## 8. Sequence
-Weeks start Monday. Dates assume every section 4 item is done by Sat 28 Nov 2026; otherwise all shift. C1, C2 and C12 have **no dates** in the delivery plan, so later weeks count from an event. Estimates are judgement, about two small stories a week.
+Weeks start Monday. Dates assume every section 4 item is done by Sat 28 Nov 2026 and each later story is approved in time; otherwise all shift. The new stories move UI-4 and later by about one week. C1, C2 and C12 have **no dates** in the delivery plan, so later weeks count from an event. Estimates are judgement, about two small stories a week.
 
 | Week | Work | Saturday demo |
 |---|---|---|
 | W1 · 30 Nov | UI-2a, UI-2b | Empty page, both themes, gates red on control cases |
 | W2 · 7 Dec | UI-3a, UI-3b | Storybook |
-| W3 · 14 Dec | UI-4a, UI-4b (hold UI-4 if the C1 draft is close but not there; do UI-5 first) | Three mocked verdicts; 10-second check |
-| W4 · 21 Dec | UI-5 | Console on the local stack |
-| W5 · 28 Dec | UI-6 | Generated client |
-| L+1 (L = W5 and C2 `credentials` done) | UI-7a | Login on the local stack |
+| W3 · 14 Dec | UI-3c, UI-3d | Right navigation; three charts in Storybook |
+| W4 · 21 Dec | UI-3e, UI-4a (hold UI-4 if the C1 draft is close but not there; do UI-5 first) | All six charts; verdict header |
+| W5 · 28 Dec | UI-4b, UI-5 | Three mocked verdicts; 10-second check; console on the local stack |
+| W6 · 4 Jan | UI-6 | Generated client |
+| L+1 (L = W6 and C2 `credentials` done) | UI-7a | Login on the local stack |
 | L+2 | UI-7b | Full session journey |
 | V+1 (V = L+2, C1, C2, C12 done) | UI-8a | Real verdict through the API |
 | V+2 | UI-8b | Real verdict on screen |
 | V+3 | UI-9 (may be dropped) | Finding graph |
 | V+4 | UI-10 | **Pilot milestone** |
 
-Between W5 and L, and between L+2 and V, **no UI work is planned**; PO time goes to C1-C12.
+Between W6 and L, and between L+2 and V, **no UI work is planned**; PO time goes to C1-C12.
 
 ## 9. Risks
 | Risk | Response |
@@ -184,9 +203,11 @@ Between W5 and L, and between L+2 and V, **no UI work is planned**; PO time goes
 | Login story over size or wrong | Split 7a/7b, opus, negative tests first; split again if over 400 |
 | In-memory sessions end on restart and allow one instance | Accepted for the Pilot (P4); revisit at C16 |
 | A pretty screen hides uncertainty | `risk-honesty` and unknown-value tests; RISK reasons above the fold |
+| Right-side navigation is noticed less than left (research; our users untested) | Fixed order, app-chrome style; try it with 3 to 5 engineers before the Pilot |
+| No data source for the charts yet (weekly history, replay totals) | Storybook only until a contract supplies every number (P9) |
 
 ## 10. What the PO must decide
-Decide D1-D12 (section 2), plus:
+D1-D12 are decided (section 2). Open unless marked:
 
 | # | Decision | Recommendation | Needed by |
 |---|---|---|---|
@@ -195,6 +216,7 @@ Decide D1-D12 (section 2), plus:
 | P3 | Is the console's OIDC client secret a Vault value read through `credentials`? | Yes, same rule as vendor credentials | UI-7a |
 | P4 | Session store: server memory or Postgres | Memory, single instance; no tokens at rest | UI-7a |
 | P5 | Pilot console is read-only (no approve/reject) | Yes | UI-8a |
-| P6 | Start UI before C15, and is UI-4 on provisional data acceptable | Yes; PO may stop after UI-4 | UI-2a |
+| P6 | Start UI before C15, and is UI-4 on provisional data acceptable | **Decided: yes** (PO, 2026-11-24); PO may stop after UI-4 | Done |
 | P7 | May the Pilot ship without the graph | Yes, list version is enough | UI-9 |
 | P8 | Verdict evidence shows user names (PII): who may see them, and retention | PO decision; no recommendation yet | UI-8a |
+| P9 | New: which real screens show the charts, and is stored verdict history promised? | Decide with the C12 contract; add a story after UI-8b | Before any chart uses real data |

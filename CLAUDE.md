@@ -9,6 +9,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 |---|---|
 | `platform/` | Java 25, Spring Boot 4, Spring Modulith, Gradle (Kotlin DSL, wrapper committed). Package `com.tesseractid.platform`, main class `TesseractPlatformApplication`. Control plane: credentials, Wormhole connectors, snapshots, intake, evidence. |
 | `engine/` | Python 3.13, FastAPI, Pydantic v2, uv. Package `tesseract_engine`, app `tesseract_engine.main:app`. Reasoning plane: IR, evaluators, replay, Z3, verdicts, code-mode runner. |
+| `web/` | Web console: React 19, TypeScript, Vite 8, pnpm ([ADR-0005](docs/adr/0005-ui-stack.md)). `src/app/` shell and routes, `src/components/ui/` components with stories, `src/features/` screens, `src/styles/` tokens, `src/api/generated/` (never hand-edited), `.storybook/`, `tests/` (QA). The browser calls only the platform and never computes a verdict, diff or count. |
 | `contracts/` | `ir/` JSON Schema (Identity IR), `api/` OpenAPI. Source of truth; Java records and Pydantic models are generated from it. |
 | `deploy/local/` | Docker Compose: Postgres 17, Vault (dev mode only), both services. |
 | `.github/` | `workflows/` (CI), PR template, issue templates. |
@@ -57,6 +58,7 @@ Back pressure: a loop only gets as much autonomy as we can cheaply and reliably 
 
 ## Test ownership
 - QA owns acceptance and property tests. **Devs never change QA's assertions** and never skip, weaken or delete a QA test.
+- **QA owns visual baselines** (`web/tests/`): they are assertions. Only QA updates them, from the pinned Linux image.
 - **Only allowed edit: an `import` line** when a framework API moved (e.g. Spring Boot 4 relocations, ADR-0004). The imported simple name must stay identical; only its package changes. The dev lists every edit in the hand-back and PR as `old.FQN -> new.FQN`; the reviewer verifies the diff is exactly that.
 - A wrong test is reported, not fixed. If a requirement changes, the plan changes first, then QA updates the test.
 
@@ -83,7 +85,9 @@ Trunk-based (PO decision 2026-11-23, TES-16):
 | Architect | `opus` | `docs/`, `contracts/`, `CLAUDE.md`, `diagrams/`, `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/` |
 | Java dev | `sonnet` | `platform/` (non-test) in its own worktree |
 | Python dev | `sonnet`; `opus` when the issue has label `model:opus` | `engine/` (non-test) in its own worktree |
-| QA | `sonnet` | `platform/src/test/`, `engine/tests/`, `tests/e2e/` |
+| UI dev (`ui-dev`) | `sonnet` | `web/` except `web/tests/`, in its own worktree |
+| UI designer (`ui-designer`) | `opus` | `design/` (static mock-ups, synthetic data) |
+| QA | `sonnet` | `platform/src/test/`, `engine/tests/`, `tests/e2e/`, `web/tests/` |
 | Code Reviewer | `opus` | Nothing (read-only; may run tests and linters) |
 | Greptile (GitHub App, not an agent) | Greptile's own | Nothing (PR comments only) |
 | Platform | `sonnet` | `.github/workflows/`, `deploy/`, `scripts/`, git hooks, CI tooling |
@@ -102,6 +106,7 @@ draw.io only, generated from Python in `diagrams/_src/` using `drawio_lib.py`; c
 ## Gates (run each command separately; any failure fails the gate)
 - Platform, from `platform/`: `.\gradlew.bat spotlessCheck build` (CI: `./gradlew spotlessCheck build`).
 - Engine, from `engine/`: `uv lock --check` · `uv run --locked ruff format --check .` · `uv run --locked ruff check .` · `uv run --locked pyright` · `uv run --locked pytest`.
+- Web, from `web/` (each applies once the story that adds it merges): `pnpm install --frozen-lockfile` · `pnpm format:check` · `pnpm lint` · `pnpm typecheck` · `pnpm build` · `pnpm test:stories` (from UI-3a) · `pnpm test:e2e`. `pnpm test:visual` runs only in the pinned Linux image.
 - Never chain gate commands with `;` (it hides failures). Hand-backs give exact commands plus output tail; anything unchecked is **UNVERIFIED**.
 
 ## Environment
