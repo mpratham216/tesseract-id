@@ -401,3 +401,33 @@ def test_reinstall_does_not_stage_users_hook_edit(installed: Path) -> None:
 
     _attempt(installed, stage)
     assert staged == [""], f"installer staged: {staged}"
+
+
+def test_secret_after_mz_signature_line_is_blocked(installed: Path) -> None:
+    secret = _fake_secret()
+    done = _try_commit(installed, "notes/mz.txt", f"MZ_header\ntoken = {secret}\n")
+    _blocked(done, "gitleaks skipped the stream because the text starts with MZ")
+    assert secret not in done.stdout + done.stderr
+
+
+def test_secret_in_file_starting_with_pdf_signature_is_blocked(installed: Path) -> None:
+    secret = _fake_secret()
+    done = _try_commit(installed, "notes/doc.txt", f"%PDF-1.7\ntoken = {secret}\n")
+    _blocked(done, "gitleaks skipped the stream because the text starts with %PDF-")
+    assert secret not in done.stdout + done.stderr
+
+
+def test_lint_error_in_pyi_stub_is_blocked(installed: Path) -> None:
+    bad = "import os\n\nANSWER: int\n"
+    done = _try_commit(installed, "engine/src/tesseract_engine/probe_stub.pyi", bad)
+    _blocked(done, ".pyi file with a lint error skipped the checks")
+
+
+def test_intent_to_add_file_does_not_break_the_hook(installed: Path) -> None:
+    def stage(r: Path) -> None:
+        _put(r, "engine/src/tesseract_engine/probe_ok.py", CLEAN_PY)
+        _put(r, "notes/later.txt", "placeholder\n", add=False)
+        assert _git(r, "add", "-N", "--", "notes/later.txt").returncode == 0
+
+    done, _ = _attempt(installed, stage)
+    assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
