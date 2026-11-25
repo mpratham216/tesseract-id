@@ -1,8 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 // Run from web/ (playwright's cwd).
+// A killed run can leave this behind; it is inside tsconfig's include, so remove it before anything else.
+const probe = "tests/config/zz-type-error-probe.spec.ts";
+rmSync(probe, { force: true });
 const read = (p: string) => readFileSync(p, "utf8");
 const pkg = () => JSON.parse(read("package.json"));
 const EXACT = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -30,7 +33,22 @@ test("pnpm settings: 7-day release age, no-downgrade, build scripts blocked", ()
   expect(y).toMatch(/^trustPolicy:\s*no-downgrade\s*$/m);
   expect(y).not.toMatch(/dangerouslyAllowAllBuilds:\s*true/);
   expect(y).toMatch(/^allowBuilds:/m);
-  expect(y).not.toMatch(/^\s+[^\s:#]+:\s*true\s*$/m); // no allowBuilds entry set to true
+  expect(allowsABuild(y), "an allowBuilds entry is true").toBe(false);
+});
+
+// True when allowBuilds enables any package, in block or flow (inline map) style.
+const allowsABuild = (yaml: string) => {
+  const y = yaml.replace(/#.*$/gm, "");
+  return (
+    /^\s+["']?[^\s:"']+["']?\s*:\s*true\s*$/m.test(y) || /allowBuilds\s*:\s*\{[^}]*:\s*["']?true\b/.test(y)
+  );
+};
+test("allowBuilds check catches block and flow style true", () => {
+  expect(allowsABuild("allowBuilds:\n  x: true\n")).toBe(true);
+  expect(allowsABuild("allowBuilds: {x: true}\n")).toBe(true);
+  expect(allowsABuild("allowBuilds: { esbuild: false, x: true }\n")).toBe(true);
+  expect(allowsABuild("allowBuilds:\n  esbuild: false\n")).toBe(false);
+  expect(allowsABuild("allowBuilds: {esbuild: false}\n")).toBe(false);
 });
 
 test("tsconfig is strict", () => {
@@ -51,72 +69,66 @@ test("storybook builds", () => {
 });
 
 type Msg = { severity: number; ruleId: string | null };
-const lint = (file: string) => {
-  const r = spawnSync("pnpm", ["exec", "eslint", "--no-ignore", "-f", "json", file], {
-    shell: true,
-    encoding: "utf8",
-  });
-  let out: { messages: Msg[] }[] = [];
+const dir = "tests/config/controls";
+const controls = readdirSync(dir)
+  .filter((f) => f.startsWith("control-"))
+  .sort();
+const isClean = (f: string) => f.startsWith("control-clean");
+let status: number | null = null;
+const errorsBy = new Map<string, Msg[]>();
+
+// One ESLint spawn over every control (JSON output); each control is asserted per file below.
+test.beforeAll(() => {
+  const r = spawnSync(
+    "pnpm",
+    ["exec", "eslint", "--no-ignore", "-f", "json", ...controls.map((f) => `${dir}/${f}`)],
+    {
+      shell: true,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  );
+  status = r.status;
+  let out: { filePath: string; messages: Msg[] }[] = [];
   try {
     out = JSON.parse(r.stdout || "[]");
   } catch {
-    /* lint tool missing: status is non-zero and errors stays empty */
+    /* lint tool missing: no entries, every control test fails */
   }
-  const errors = out.flatMap((f) => f.messages).filter((m) => m.severity === 2);
-  return { status: r.status, errors };
-};
-
-test("lint control: dangerouslySetInnerHTML is an error", () => {
-  const r = lint("tests/config/controls/control-dangerous-html.tsx");
-  expect(r.errors.length).toBeGreaterThan(0);
-  expect(r.status).not.toBe(0);
+  for (const f of out) {
+    const name = f.filePath.replace(/\\/g, "/").split("/").pop()!;
+    errorsBy.set(
+      name,
+      f.messages.filter((m) => m.severity === 2),
+    );
+  }
 });
 
-test("lint control: remote URL import is an error", () => {
-  const r = lint("tests/config/controls/control-remote-import.ts");
-  expect(r.errors.length).toBeGreaterThan(0);
-  expect(r.status).not.toBe(0);
+test("lint controls cover every needed case", () => {
+  expect(controls.length).toBeGreaterThanOrEqual(60);
+  for (const ext of ["cts", "cjs"])
+    expect(
+      controls.some((f) => f.endsWith(`.${ext}`)),
+      ext,
+    ).toBe(true);
 });
 
-test("lint control: clean file has 0 errors", () => {
-  const r = lint("tests/config/controls/control-clean.tsx");
-  expect(r.status).toBe(0);
-  expect(r.errors).toEqual([]);
-});
-
-// Bypass controls: each must be rejected by the restricted-syntax rule itself (not by a parse error).
-const dir = "tests/config/controls";
-const REMOTE = [
-  "control-remote-reexport-named.ts",
-  "control-remote-reexport-all.ts",
-  "control-remote-protocol-relative.ts",
-  "control-remote-upper.ts",
-  "control-remote-dynamic-template.ts",
-  ...["js", "jsx", "mjs", "mts"].flatMap((e) => [
-    `control-remote-import-ext.${e}`,
-    `control-remote-reexport-ext.${e}`,
-  ]),
-];
-const HTML = [
-  "control-dangerous-html-ext.jsx",
-  ...["js", "mjs", "ts", "mts", "tsx", "jsx"].flatMap((e) => [
-    `control-createelement-ident.${e}`,
-    `control-createelement-string.${e}`,
-  ]),
-  ...["tsx", "jsx"].flatMap((e) => [`control-spread-ident.${e}`, `control-spread-string.${e}`]),
-];
-for (const f of [...REMOTE, ...HTML]) {
-  test(`lint bypass control is an error: ${f}`, () => {
-    const r = lint(`${dir}/${f}`);
-    expect(r.errors.filter((m) => m.ruleId === "no-restricted-syntax").length).toBeGreaterThan(0);
-    expect(r.status).not.toBe(0);
+for (const f of controls) {
+  test(`lint control: ${f}`, () => {
+    const errors = errorsBy.get(f);
+    expect(errors, `eslint produced no result for ${f}`).toBeDefined();
+    if (isClean(f)) {
+      expect(errors).toEqual([]);
+    } else {
+      expect(errors!.filter((m) => m.ruleId === "no-restricted-syntax").length).toBeGreaterThan(0);
+      expect(status).not.toBe(0);
+    }
   });
 }
 
 test("pnpm typecheck covers web/tests (a type error in a spec fails it); controls are excluded", () => {
   test.setTimeout(300_000);
   const tsc = () => spawnSync("pnpm", ["typecheck"], { shell: true, encoding: "utf8", timeout: 120_000 });
-  const probe = "tests/config/zz-type-error-probe.spec.ts";
   try {
     writeFileSync(probe, 'export const n: number = "not a number";\n');
     const bad = tsc();
