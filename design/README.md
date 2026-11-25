@@ -24,6 +24,19 @@ Evidence ids and field names are **provisional**: `contracts/` does not exist ye
 
 `png/overview-collapsed.png` and `png/overview-menu.png` show the navigation collapsed and at phone width; `png/evidence-dock.png` and `png/evidence-panel.png` compare the evidence register at the bottom and on the right. Round 1 pages keep the old top navigation.
 
+**Round 4** (25 Nov 2026). `verdict-fail-v3.html` (add `?tune=open` for the dials) and `logo-round-4.html`.
+
+## Round 4 decisions
+- **One flat sheet, no cards.** Hairlines, four type sizes, one family. Verdict, reason and main action come first, then Proof, Reach, Cause, Limits. "Why it fails" leads.
+- **Ink is the default accent,** so only a verdict has colour. Blue and petrol are on the dial.
+- **Main action copies the verdict text for the ticket.** It records no decision (question 1 stays open).
+- **Folded:** the step list and the sign-in rows; printing opens them. Policy diff and Limits never fold.
+- **State element:** upper line is today, lower line is the change, a rung means they agree. Proven is ink, not green: it is not PASS.
+- **Logo:** Moved cell is the pick, One bar the runner-up; True shadow and Rungs are crossed out.
+
+Checked in headless Chrome: FAIL v3 at 1440, 1100, 1024, 768, 390 and 320 px, logo page at 1440 and 390 px, both themes, no sideways scroll; dial extremes; Tab order and Escape; reduced motion.
+UNVERIFIED: printed pages by eye, a successful clipboard copy, screen readers, other browsers, touch, trademark, likeness, other people's reactions.
+
 ## Round 3 decisions
 - **Navigation is on the left**, full height, mark and name at its top. The order is fixed: 200 px with words, 56 px with icons (name on hover and focus), collapsed by default below 1180 px, a Menu button at 720 px and below. Tab order: skip links, header, navigation, main, evidence.
 - **Evidence stays a bottom dock (recommended).** On the FAIL screen at 1440 x 900, both show all 10 records, and Escape returns from both. The right panel narrows the content from 1240 to 920 px, makes the lanes 17% taller (48% at 1280 px) and moves the selected id 62 px as it opens. It falls back to the dock below 1181 px, so it is two patterns to learn. Its advantage: it covers no page height, where the open dock covers 270 of 900 px. Reconsider it for wide screens if records get long.
