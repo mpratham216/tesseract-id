@@ -51,7 +51,7 @@ a{color:var(--accent)}:focus-visible{outline:3px solid var(--focus);outline-offs
  [data-nav=collapsed] .nav .t{position:absolute;left:100%;top:0;height:100%;display:flex;align-items:center;padding:0 14px;background:var(--surface);border:max(1px,var(--lw)) solid var(--control);white-space:nowrap;clip-path:inset(50%);z-index:5}
  [data-nav=collapsed] .nav:not([data-tip=off]) a:is(:hover,:focus-visible) .t{clip-path:none}
  [data-nav=collapsed] .nav h2{padding:0;height:calc(var(--u)*4)}[data-nav=collapsed] .nav button{padding:0;font-size:0;text-align:center}[data-nav=collapsed] .nav button::before{content:"\203A" / "";font-size:20px}}
-@media(min-width:721px) and (max-height:600px){.brand,.nav{position:absolute}.nav{bottom:auto;min-height:calc(100% - 48px)}}
+@media(min-width:721px) and (max-height:800px){.brand,.nav{position:absolute}.nav{bottom:auto;min-height:calc(100% - 48px)}}
 @media(max-width:720px){.nav button{display:none}.nav[data-open=no]{display:none}}
 /* page: one flat sheet, hairlines, no cards */
 main{flex:1;width:100%;max-width:1600px;container-type:inline-size}
@@ -137,7 +137,7 @@ main tbody tr:is(:hover,:focus-within):not(.trace tr){background:var(--surface-s
 @media print{.re{display:none}.b i,.wk i::before,.trace td,.graph path,.graph a,details>*{animation:none!important;transform:none!important;opacity:1!important;stroke-dashoffset:0!important}.graph .dot{display:none}}
 /* start page */
 .start{list-style:none;padding:0}.start li{border-bottom:var(--rule)}.start a{display:block;padding:calc(var(--u)*3) calc(var(--u)*5);color:var(--text)}.start a:focus-visible{outline-offset:-3px}.start b{font-size:var(--t2);font-weight:600;display:block}.start span{color:var(--text-muted)}
-.note a:not(.ev),td a:not(.ev){display:inline-flex;align-items:center;min-height:24px}
+:is(.note,.src,td,tbody th) a:not(.ev){display:inline-flex;align-items:center;min-height:24px}
 /* evidence dock */
 .dock{position:sticky;bottom:0;background:var(--surface);border-top:calc(var(--lw)*2) solid var(--text);z-index:2}
 .dock summary{min-height:40px;padding:9px 20px;cursor:pointer;font-weight:700}.dock summary span{font-weight:400;color:var(--text-muted);margin-left:8px}
