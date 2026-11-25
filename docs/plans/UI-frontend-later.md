@@ -1,6 +1,20 @@
-# Plan: web console, later stories (UI-5 to UI-10)
+# Plan: web console, later stories (UI-3d, UI-3e, UI-5 to UI-10)
 
-**Status: Proposed. Nothing in this file is approved to start.** Moved unchanged from [UI-frontend.md](UI-frontend.md) on 2026-11-25 to keep that plan within 200 lines. "Section N" and the P and D numbers refer to that plan. The dates below were written before the 2026-11-25 sequence change.
+**Status: Proposed. Nothing in this file is approved to start.** Moved from [UI-frontend.md](UI-frontend.md) on 2026-11-25 to keep that plan within 200 lines; changed since: UI-3d and UI-3e reuse UI-4e's ChartFrame and Bar, and UI-9 has motion. "Section N" and the P and D numbers refer to that plan. The dates below were written before the 2026-11-25 sequence change: UI-4e now fills W6 (4 Jan), so UI-6 is W7 at the earliest.
+
+**Rules for both chart stories (UI-3d, UI-3e: NOT approved to start).** Synthetic data in Storybook, labelled "Sample data", on a **provisional** prop shape, not a contract. No chart library: HTML tables and SVG (Recharts would need an ADR line). Every value, total, percentage, age band and order is supplied. **The browser counts nothing:** it only scales supplied values to lengths, on a zero-based axis. Missing as-of time, run id or evidence link, or missing data, shows an error state, never zero or PASS. UI-4's motion rules and motion QA set apply to both.
+
+### UI-3d Queue charts
+ui-dev · **lit** (design) · ~380 lines before reuse (re-estimate if approved) · depends on UI-3b, UI-4e; UI-3c for the evidence link target
+- **Reuses ChartFrame and Bar from UI-4e** and adds a short description; **stacked verdicts per week**; **waiting by age**; **failures by check**.
+- AC1 Each chart shows its as-of time, run id and evidence link, and an equivalent table with the same values in the same order, visible to everyone. AC2 Every printed value equals the supplied value, even when supplied totals do not match their parts. AC3 Verdict segments use word and pattern as well as colour (FAIL on the baseline); zero draws no bar; an unknown verdict is "UNKNOWN", never PASS. AC4 Age bands and checks link to the supplied filtered list; order is as supplied. AC5 Empty, error and long-label states exist; no sideways page scroll at 320 px; keyboard reachable; 0 axe and 0 CSP violations in both themes.
+- **QA tests first:** chart/table equivalence property test; value-pass-through test (inconsistent totals shown unchanged); missing-metadata and zero-versus-missing specs; unknown verdict; text injection; keyboard, axe, CSP, reflow, visual baselines.
+
+### UI-3e Verdict charts
+ui-dev · **lit** (design) · ~350 lines before reuse · depends on UI-3d
+- **Vendor coverage matrix**; **before/after sign-ins** (already built in UI-4e: reuse); **RISK step strip**.
+- AC1 UI-3d AC1, AC2 and AC5 hold for all three. AC2 The matrix says exact, approximated or not modelled **in words**; a missing cell is "Unknown", never exact. AC3 Before and after bars share one scale and one supplied unit; the difference is shown only if supplied. AC4 The step strip is an ordered list that names every approximated step and its supplied reason, with hatching as well as text; a RISK with no approximated step shows an error state.
+- **QA tests first:** the UI-3d set for each chart; missing-cell spec; shared-scale spec; no-derived-difference spec; step order and missing-reason specs.
 
 ### UI-5 Serve the console from the platform
 Java dev (routes, headers), Platform (image build stage) · **lit** (security headers, Dockerfile) · ~300 lines · depends on UI-2b, C0
@@ -36,13 +50,38 @@ Architect (contract, **lit**, approved first), then ui-dev (generator config; ge
 
 ### UI-9 Finding graph
 ui-dev · **lit** (screen design) · ~350 lines · depends on UI-8b and a path in the C12 format. React Flow 12.12.x (13 only after it settles), dagre 3.1.
-- AC1 Draws the engine's path only; edges are never inferred. AC2 An equivalent list is always present with the same nodes and order. AC3 Keyboard reachable; 0 axe and 0 CSP violations (React Flow under our CSP is **UNVERIFIED**). AC4 200 nodes are usable; above the limit it shows the list only, with a message.
-- **QA tests first:** graph/list equivalence property test, keyboard and axe spec, CSP spec, 200 and 201 node specs. **If CSP fails:** keep the list, drop the graph; do not loosen CSP. The Pilot does not depend on it.
+- AC1 Draws the engine's path only; edges are never inferred. AC2 An equivalent list is always present with the same nodes and order. AC3 Keyboard reachable; 0 axe and 0 CSP violations (React Flow under our CSP is **UNVERIFIED**). AC4 200 nodes are usable; above the limit it shows the list only, with a message. AC5 **Motion (PO, 2026-11-25):** UI-4's M1 to M6; edges draw outwards from the change, then one dot travels the engine's path at most 3 times and stops at the break (FAIL), splits (RISK) or arrives (PASS); an unknown verdict has no dot; hover or focus on a node brings its path forward; nodes never drift.
+- **QA tests first:** UI-4's motion QA set, dot count and end point per verdict, unknown verdict; graph/list equivalence property test, keyboard and axe spec, CSP spec, 200 and 201 node specs. **If CSP fails:** keep the list, drop the graph; do not loosen CSP. The Pilot does not depend on it.
 
 ### UI-10 Pilot readiness
 QA and Platform, fixes by ui-dev · **lit** (release) · ~200 lines · depends on UI-8b (UI-9 optional), P1
 - AC1 Full journey login → list → review → logout passes on the pilot environment (local stack if C16 is not there). AC2 Runs with internet egress blocked. AC3 Manual keyboard and screen-reader pass recorded; blockers fixed. AC4 OSV and gitleaks clean; licences of shipped packages listed. AC5 The PO repeats the 10-second check on real verdicts. AC6 Architecture diagram updated in draw.io.
 - **QA tests first:** `pilot-journey.spec.ts`, egress-blocked stack run, licence allow-list check.
+
+## Layout rows (from section 3)
+| Path | Content | Owner | First story |
+|---|---|---|---|
+| `web/src/api/generated/` | Generated client, committed, never hand-edited | generated (dark) | UI-6 |
+| `contracts/api/console-v1.yaml` | Console API; its C12 schemas reference C1/C12 contracts | Architect (lit) | UI-6 |
+| `platform/.../console/` | New Modulith module: login, session, SPA serving, read API (name indicative) | Java dev (lit) | UI-5 |
+
+## Risks (from section 9)
+| Risk | Response |
+|---|---|
+| C12 slips, so the Pilot slips | UI-2 to UI-6 are independent; we stop rather than invent verdict shapes |
+| Login story over size or wrong | Split 7a/7b, opus, negative tests first; split again if over 400 |
+| In-memory sessions end on restart and allow one instance | Accepted for the Pilot (P4); revisit at C16 |
+| No data source for the charts yet (weekly history, replay totals) | Storybook only until a contract supplies every number (P9) |
+
+## Open PO decisions (from section 10)
+| # | Decision | Recommendation | Needed by |
+|---|---|---|---|
+| P2 | Which IdP signs console users in, and which role may read verdicts | PO names one test IdP; one read-only role for the Pilot | UI-7a |
+| P3 | Confirm: the console's OIDC client secret lives only in Vault, read through `credentials`, with the login registration separate from connector credentials | Yes (PR #21 finding 1; ADR-0005 rule 5) | UI-7a |
+| P4 | Session store: server memory or Postgres | Memory, single instance; no tokens at rest | UI-7a |
+| P5 | Pilot console is read-only (no approve/reject) | Yes | UI-8a |
+| P7 | May the Pilot ship without the graph | Yes, list version is enough | UI-9 |
+| P9 | Which real screens show the charts, and is stored verdict history promised? | Decide with the C12 contract; add a story after UI-8b | Before any chart uses real data |
 
 ## Dependency summary (from section 7)
 | Story | UI before | C1 | C2 | C12 |
