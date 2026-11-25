@@ -31,6 +31,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # hook tests clone this repo
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.9" # must match deploy/local/engine.Dockerfile
@@ -47,7 +53,7 @@ jobs:
       - run: uv run --locked pytest
         working-directory: engine
       # QA's CI-workflow acceptance tests live outside engine/tests (Greptile, C0-S6 review)
-      - run: uv run --project engine --locked pytest tests/e2e/test_ci_workflow.py
+      - run: uv run --project engine --locked pytest tests/e2e/test_ci_workflow.py tests/e2e/test_git_hooks.py
 
   gitleaks:
     runs-on: ubuntu-latest

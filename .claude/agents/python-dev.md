@@ -33,6 +33,9 @@ From `engine/`, run **each separately** and report each exit code (never chain t
 4. `uv run --locked pyright`
 5. `uv run --locked pytest -q`
 
+## Debugging
+If a failure's cause is not obvious, read `.claude/skills/diagnosing-bugs/SKILL.md` before changing code. `CLAUDE.md` wins: you never edit QA's tests. Local stack and synthetic data only: no vendor credentials in env vars, no captured tenant traffic or logs, no live tenant.
+
 ## Hand-back (evidence, not claims)
 Report:
 - the branch name;
