@@ -44,3 +44,54 @@ d.open=true;if(o)o.className='';li.className='on';li.focus({preventScroll:true})
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;
 if(d&&d.open&&k.contains(document.activeElement)){d.open=false;(from||d.firstChild).focus();from=null;return}
 if(narrow.matches&&n.dataset.open==='yes'){menu(false);m.focus();return}n.dataset.tip='off'})})})();
+/* graph motion: draws what the page already holds. Cancelling an animation leaves the plain final state. One graph moves at a time. */
+(function(){var r=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)'),list=[],wait=[],now=null,EASE='cubic-bezier(.2,.7,.3,1)';
+function still(){return calm.matches||r.hasAttribute('data-still')}
+function all(q,x){return [].slice.call(x.querySelectorAll(q))}
+/* each builder returns [element, keyframes, delay, duration, pseudo-element] in reading order */
+function bars(t){var o=[];all('.b',t).forEach(function(b,y){all('i',b).forEach(function(i,x){o.push([i,{transform:['scaleX(0)','none']},y*90+x*160,450])})});return o}
+function weeks(w){var o=[];[].forEach.call(w.children,function(d,x){all('i',d).reverse().forEach(function(i,y){o.push([i,{transform:['scaleY(0)','none']},x*60+y*110,420,'::before'])})});return o}
+/* the lanes draw up to the step that breaks; the steps after it follow, and the break lands last */
+function lanes(t){var o=[],rest=[],last=[],at=0,step={opacity:[0,1],transform:['translateX(-6px)','none']};
+all('tbody tr',t).forEach(function(tr){var hit=false;all('td',tr).forEach(function(td){
+if(!hit&&td.matches('.hot.first,.unk')){hit=true;last.push(td)}else if(hit)rest.push(td);else{o.push([td,step,at,240]);at+=160}});at+=120});
+rest.forEach(function(td){o.push([td,step,at,240])});
+last.forEach(function(td){o.push([td,{opacity:[0,1],transform:['translateY(-10px)','none']},at+260,340])});return o}
+function edges(s){var level={},ring=[s.dataset.from],d=0,o=[],left=all('path[data-f]',s);level[ring[0]]=0;
+while(ring.length){var next=[];left=left.filter(function(p){var f=p.dataset.f,t=p.dataset.t,back=ring.indexOf(t)>-1;if(!back&&ring.indexOf(f)<0)return true;
+var far=back?f:t,n=p.getTotalLength();if(!(far in level)){level[far]=d+1;next.push(far)}
+/* a dashed line keeps its dashes, so it fades in instead */
+o.push([p,p.style.strokeDasharray?{opacity:[0,1]}:{strokeDasharray:[n+'px '+n+'px',n+'px '+n+'px'],strokeDashoffset:[(back?-n:n)+'px','0px'],markerEnd:['none','none']},d*380,360]);return false});ring=next;d++}
+return o}
+function dot(s){var path=s.dataset.dot.split(' '),pts=[],len=0,old,c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+path.slice(1).forEach(function(t,i){var p=s.querySelector('path[data-f="'+path[i]+'"][data-t="'+t+'"]'),n=p.getTotalLength()-(i===path.length-2?20:0);/* stops clear of the arrowhead */for(var k=0;k<=12;k++){var q=p.getPointAtLength(n*k/12);if(old)len+=Math.hypot(q.x-old.x,q.y-old.y);pts.push([q.x,q.y,len]);old=q}});
+var kf=pts.map(function(q){return {transform:'translate('+q[0]+'px,'+q[1]+'px)',offset:.05+.65*q[2]/len,opacity:1}}),z=kf[kf.length-1].transform;
+kf.unshift({transform:kf[0].transform,opacity:0,offset:0});kf.push({transform:z,opacity:1,offset:.92},{transform:z,opacity:0,offset:1});
+c.setAttribute('r',7);c.setAttribute('class','dot');s.insertBefore(c,s.querySelector('a'));/* under the nodes */
+return c.animate(kf,{duration:3600,iterations:3,fill:'both'})}
+function arm(g){g.state='armed';g.el.classList.add('grow');g.anims=g.make(g.el).map(function(p){var a=p[0].animate(p[1],{delay:p[2],duration:p[3],easing:EASE,fill:'both',pseudoElement:p[4]});a.pause();return a})}
+function finish(g){g.state='done';g.anims.forEach(function(a){a.cancel()});g.anims=[];all('.dot',g.el).forEach(function(c){c.remove()});g.el.classList.remove('grow');wait=wait.filter(function(x){return x!==g});if(now===g){now=null;run()}}
+function ended(g,then){Promise.all(g.anims.map(function(a){return a.finished})).then(then,function(){})}
+function run(){if(now||!wait.length)return;var g=now=wait.shift();g.state='play';g.anims.forEach(function(a){a.play()});
+ended(g,function(){if(!g.el.dataset.dot||wait.length)return finish(g);g.anims.forEach(function(a){a.cancel()});g.state='dot';g.anims=[dot(g.el)];ended(g,function(){finish(g)})})}
+function queue(g){g.state='wait';wait.push(g);if(now&&now.state==='dot')finish(now);run()}
+function stop(){wait=[];list.forEach(function(g){if(g.state!=='done')finish(g)})}
+/* pointing at or focusing a node keeps its path forward and quiets the rest */
+function trace(s){var over=null,foc=null,E=all('path[data-f]',s),A=all('a[data-n]',s);
+function walk(n,a,b,k){E.forEach(function(p){if(p.dataset[a]===n&&!k.has(p)){k.add(p);k.add(p.dataset[b]);walk(p.dataset[b],a,b,k)}})}
+function show(){var n=over||foc,k=new Set();if(n){k.add(n);walk(n,'f','t',k);var up=new Set();walk(n,'t','f',up);up.forEach(function(x){k.add(x)})}
+E.forEach(function(p){p.classList.toggle('off',!!n&&!k.has(p))});A.forEach(function(a){a.classList.toggle('off',!!n&&!k.has(a.dataset.n))})}
+function node(e){var a=e.target.closest('a[data-n]');return a?a.dataset.n:null}
+s.addEventListener('mouseover',function(e){over=node(e);show()});s.addEventListener('mouseleave',function(){over=null;show()});
+s.addEventListener('focusin',function(e){foc=node(e);show()});s.addEventListener('focusout',function(){foc=null;show()})}
+document.addEventListener('DOMContentLoaded',function(){var io=new IntersectionObserver(function(es){es.forEach(function(e){var g=list.find(function(x){return x.el===e.target});g.vis=e.isIntersecting;
+if(g.vis&&g.state==='armed')queue(g);else if(!g.vis&&g.state!=='armed'&&g.state!=='done')finish(g)})},{rootMargin:'0px 0px -60px 0px'});
+all('section.g',document).forEach(function(sec){var mine=[];all('table,.wk,svg.graph',sec).forEach(function(el){
+var make=el.matches('.trace')?lanes:el.matches('.wk')?weeks:el.matches('svg')?edges:el.querySelector('.b i')?bars:null;if(!make)return;
+var g={el:el,make:make,anims:[],state:'done'};list.push(g);mine.push(g);if(make===edges)trace(el);if(!still())arm(g);
+/* a reader who goes in takes over: show everything at once */
+el.addEventListener('focusin',function(){if(g.state!=='done')finish(g)});io.observe(el)});
+if(!mine.length)return;var h=sec.querySelector('h2'),b=document.createElement('button');b.type='button';b.className='btn re';b.textContent='Replay';b.setAttribute('aria-label','Replay motion: '+h.firstChild.textContent.trim());h.after(b);
+b.onclick=function(){wait=[];list.forEach(function(g){if(/wait|play|dot/.test(g.state))finish(g)});mine.forEach(function(g){if(g.state!=='done')finish(g);arm(g)});mine.forEach(function(g){if(g.vis)queue(g)})}});
+function gate(){if(still())stop();all('.re',document).forEach(function(b){b.hidden=calm.matches;b.disabled=still();b.title=still()?'Motion is paused':''})}
+gate();calm.addEventListener('change',gate);new MutationObserver(gate).observe(r,{attributes:true,attributeFilter:['data-still']});addEventListener('beforeprint',stop)})})();
