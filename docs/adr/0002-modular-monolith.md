@@ -16,7 +16,7 @@ We will ship **exactly two application deployables**, plus infrastructure (Postg
    - Base package `com.tesseractid.platform`; each direct sub-package is an application module (e.g. `credentials`, `wormhole`, `snapshots`, `intake`, `decisions`, `evidence`, `api`). Modules are introduced by the component that needs them; names above are indicative. C2 adds `egress` and `audit` ([ADR-0008](0008-credential-broker-and-egress.md)).
    - Modules talk through their public API package or through Spring application events. No reaching into another module's internals.
    - Each module owns its tables (one Postgres schema per module, decided 2026-11-25, C2 D3, [ADR-0009](0009-data-ownership-and-snapshots.md)), so a later split does not need data untangling.
-   - Boundaries are verified in tests: `ApplicationModules.verify()` plus ArchUnit rules (e.g. only `credentials` touches the secret store).
+   - Boundaries are verified in tests: `ApplicationModules.verify()` plus ArchUnit rules (e.g. only `credentials` reads secrets; `egress` makes the Vault HTTP call for it, ADR-0008).
 2. **`tesseract-engine`:** one FastAPI service (`tesseract_engine.main:app`) with internal packages per concern (IR, evaluators, replay, solver, verdicts, codemode, ai). Pure functions for evaluation logic; I/O at the edges.
 
 The code-mode **sandbox runner** is expected to run as a separate isolated process or container (no network). That is an isolation mechanism for untrusted scripts, decided in the C4 spike with its own ADR; it does not change this two-deployable rule for application code.
@@ -58,7 +58,7 @@ The Modulith and ArchUnit tests are what keep this cheap: a module that reaches 
 
 ## Verification
 - `ApplicationModules.verify()` test in `platform/` (C0-S3 test 2), run in CI on every PR.
-- ArchUnit rule restricting secret-store access to `credentials`.
+- ArchUnit rule: only `credentials` may call `egress`'s Vault client (ADR-0008).
 - Spring Modulith 2.x targets Spring Boot 4: **VERIFIED**, https://spring.io/blog/2025/11/21/spring-modulith-2-0-ga-1-4-5-and-1-3-11-released/ (versions in ADR-0004).
 - Reviewer rubric item 5 (architecture) checks no cross-module internals and no new deployable without an ADR.
 

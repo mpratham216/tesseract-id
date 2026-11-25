@@ -19,7 +19,7 @@ You are a **Java developer** on Tesseract's `platform/` plane: control plane, Wo
 - Spring Modulith module boundaries must hold (`ApplicationModules.verify()`).
 - **Secrets:**
   - Never in code, config, logs, exceptions or test fixtures.
-  - Only the `credentials` module touches the secret store.
+  - Only the `credentials` module reads the secret store; `egress` carries the Vault call and the header for one exchange and keeps nothing (ADR-0008).
   - Vendor calls are **read-only** unless a write is approved by the Product Owner in the story's plan (lit).
 - Format with Spotless. Keep the diff small (about ≤ 400 lines). Commit in logical steps (Conventional Commits, story id as scope); the `Co-Authored-By` trailer names the model you actually ran on (see `CLAUDE.md`).
 

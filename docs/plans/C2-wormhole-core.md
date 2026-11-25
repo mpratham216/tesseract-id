@@ -46,19 +46,19 @@ Why a fifth module: both `credentials` (token endpoint) and `wormhole` (reads) n
 
 ## Credential broker
 - **Who may call:** `wormhole` only. Connectors, the engine and scripts never can.
-- **What never leaves:** Vault token, client secret, Vault payload, token response. `wormhole` receives an opaque `VendorAuthorizer`, not a value; only `origin()` is readable. It adds `Authorization` only when the request origin equals the bound origin, and is the only interceptor (audit is plain code around `get`). The header exists in request memory inside the JVM: accepted, and covered by the leak tests.
+- **What never leaves:** Vault token, client secret, Vault payload, token response. `wormhole` receives an opaque `VendorAuthorizer`, not a value; only `origin()` is readable. `wormhole` asks for one before **every** attempt, outside `egress`; all Vault and token I/O happens there, never inside `intercept` (ADR-0008 rule 1). It adds `Authorization` only when the request origin equals the bound origin, and is the only interceptor (audit is plain code around `get`). The header exists in request memory inside the JVM: accepted, and covered by the leak tests.
 - **Binding in Vault:** KV v2 `secret/tesseract/connections/<uuid>` holds `clientId`, `clientSecret`, `tokenUrl`, `apiOrigin`, `scope`. Where a secret may be sent has the same trust level as the secret, so DB or config edits cannot redirect it. Both hosts must **also** be in `tesseract.egress.allowed-hosts`.
 - **Least privilege:** the platform's Vault policy is `read` on `secret/data/tesseract/connections/*` only. The broker never writes; an operator loads secrets with the Vault CLI.
 - **`Secret`:** final class, private `char[]`, redacted `toString`, not `Serializable`, package-private `reveal()`. No records hold secrets. Short-lived `String` copies in heap are unavoidable (JSON, headers): accepted.
 - **OAuth:** `client_credentials` with client secret in C2. The token is cached in memory only, until expiry minus 60 s. At most one exchange is in flight per connection. The secret is re-read from Vault on each exchange and never cached.
-- **Rotation:** the operator writes a new KV version. It is picked up at the next exchange with no restart. On a vendor 401 the authorizer drops the token it used and `wormhole` retries **once**, audited as its own attempt. Old vendor secrets need an overlap of at least one token lifetime. Removing a secret stops new exchanges; an issued token stays valid until expiry, so emergency revocation happens at the vendor.
+- **Rotation:** the operator writes a new KV version. It is picked up at the next exchange with no restart. On a vendor 401 the authorizer drops the token it used and `wormhole` retries **once** with a new authorizer, audited as its own attempt. Old vendor secrets need an overlap of at least one token lifetime. Removing a secret stops new exchanges; an issued token stays valid until expiry, so emergency revocation happens at the vendor.
 
 | Failure | Behaviour (always fail closed, no fallback credential) |
 |---|---|
 | Vault down, sealed, 403 or timeout | Cached token usable until expiry, then `VAULT_UNAVAILABLE` or `VAULT_DENIED`; the platform still starts |
-| Entry missing, malformed or host not allowed | `NOT_CONFIGURED` / `BINDING_REJECTED`; no vendor call |
+| Entry missing, malformed, host not allowed, or `apiOrigin` differs from the running sync's first | `NOT_CONFIGURED` / `BINDING_REJECTED`; no vendor call |
 | Token endpoint 4xx / 5xx | `REJECTED` (no retry) / retry policy below, then `UNAVAILABLE` |
-| Vendor or Vault response contains the token just sent (any status, body or returned header) | `CREDENTIAL_ECHO`, no status, no retry; nothing of the response is stored, logged or returned; the sync aborts and publishes nothing (Vault: the exchange fails) |
+| Vendor or Vault response contains, verbatim, the token just sent (any status, body or returned header) | `CREDENTIAL_ECHO`, no status, no retry; nothing of the response is stored, logged or returned; the sync aborts and publishes nothing (Vault: the exchange fails) |
 | Any other exception | Rethrown with reason and status only. No body, no cause chain from the HTTP client |
 
 ## Vendor HTTP host
@@ -68,23 +68,23 @@ Why a fifth module: both `credentials` (token endpoint) and `wormhole` (reads) n
 | Egress allow-list | Exact `https` host and port, no wildcards, no userinfo, empty by default. Checked on **every** request, including `nextLink` and delta links, which must keep the bound origin |
 | SSRF | Redirects `NEVER`; no ambient proxy; all resolved addresses must be public (reject loopback, any-local, link-local incl. 169.254.169.254, private, ULA, CGNAT, multicast). The test exception is a test-only bean, never a property |
 | DNS rebinding | The check-then-connect gap remains: accepted because hosts are exact and TLS names are verified. Network-level egress comes in C16 |
-| Timeouts | Connect 5 s; **whole exchange** 30 s including the body; one sync at most 2 h |
+| Timeouts | Connect 5 s; **whole exchange** 30 s including the body, for each HTTP exchange on its own: a vendor exchange starts after the token is in hand. Token retries and waits count only towards the sync's 2 h |
 | Size | Uncompressed responses only (`Content-Encoding` is refused, so the echo guard scans what is parsed); body 32 MB, 10,000 pages, repeated-link detection; a breach fails the sync, never truncates |
 | Paging | Connector supplies the next-link extractor; pages are streamed, not all held in memory |
 | Throttling | One request in flight per connection. Honour `Retry-After` (seconds or date). If it exceeds 120 s, stop with `THROTTLED`; never retry early |
-| Retries | 429, 502, 503, 504 and I/O errors: at most 5 attempts, exponential backoff with jitter. 401 once (see above). Other 4xx, `CREDENTIAL_ECHO` and `UNSUPPORTED_ENCODING` never. No Resilience4j: a loop and a semaphore (D2) |
-| Errors | `VendorCallException`: category, status (none for an echo), operation name. The response body is discarded |
+| Retries | 429, 502, 503, 504 and I/O errors: at most 5 attempts, exponential backoff with jitter. 401 once (see above). Other 4xx, `CREDENTIAL_ECHO`, `UNSUPPORTED_ENCODING`, `BINDING_REJECTED` and `CredentialUnavailableException` (its reason kept) never. No Resilience4j: a loop and a semaphore (D2) |
+| Errors | `VendorCallException`: category, status (none for an echo or an unscanned response), operation name. The response body is discarded |
 
 ## Audit log
 Append-only `audit.vendor_call`, **two rows per attempt**: ATTEMPT before the call, OUTCOME after. Each commits in its own transaction, so a rolled-back sync keeps its trail. If ATTEMPT cannot be written, **the call is not made**. If OUTCOME cannot be written, the result is discarded and the sync fails. ATTEMPT without OUTCOME means "unknown". No DB transaction is open during a vendor call. A trigger rejects UPDATE, DELETE and TRUNCATE. This stops accidents and application bugs, not a DB owner (separate DB roles and tamper evidence: C12/C16).
 
 | Recorded | Never recorded (or logged) |
 |---|---|
-| call id, phase, time, connection id, vendor, sync run id (`READ` only; empty for `VAULT_READ` and `TOKEN`) | `Authorization`, cookies, any other request header |
-| purpose (`VAULT_READ`, `TOKEN`, `READ`), method, host | raw path and query string (hold ids, UPNs, cursors) |
-| operation name (code constant, e.g. `users.list`) | request and response bodies, or hashes of them |
-| attempt number, duration; status, bytes, object count (empty for an echo) | object ids, names, e-mails, IPs, delta tokens |
-| vendor request id (`[A-Za-z0-9-]`, max 64, else dropped; `READ` only; empty for an echo) | exception messages, Vault path, secret version |
+| call id, phase, time, connection id; vendor (connector constant) and sync run id (both required for `READ`, empty for `VAULT_READ` and `TOKEN`) | `Authorization`, cookies, any other request header |
+| purpose (`VAULT_READ`, `TOKEN`, `READ`), method, host (`tokenUrl` host for `TOKEN`; empty for `VAULT_READ`) | raw path and query string (hold ids, UPNs, cursors) |
+| operation name (code constant, e.g. `users.list`, `vault.read`, `token.exchange`) | request and response bodies, or hashes of them |
+| attempt number, duration; status, bytes, object count (`READ` only); all three empty for an echo or an unscanned response | object ids, names, e-mails, IPs, delta tokens |
+| vendor request id (`[A-Za-z0-9-]`, max 64, else dropped; `READ` only; empty for an echo or an unscanned response) | exception messages, Vault path, secret version |
 | error category (enum) | anything free-text from the vendor |
 
 ## Snapshot store
@@ -115,17 +115,17 @@ Assets: vendor credentials, Vault token, customer directory data, audit integrit
 | Over-privileged Vault token | Scoped token (S10) | Static token until AppRole or workload identity (C16) |
 
 ## Stories (QA's failing tests are the first commit of each)
-All estimates are below 400 changed lines and 10 steps, tests included; a story that overruns is split. **All are lit** unless noted. Java dev on `sonnet`, reviewer on `opus`. S4 adds `CredentialBroker`'s signature; S5 completes it. Test scaffolding and fixtures inside a story remain dark; the story diff is still lit.
+All estimates are at most 400 changed lines and 10 steps, tests included; a story that overruns is split (S6 is the tightest). **All are lit** unless noted. Java dev on `sonnet`, reviewer on `opus`. S4 adds `CredentialBroker`'s signature; S5 completes it. Test scaffolding and fixtures inside a story remain dark; the story diff is still lit.
 
 | Story | Agent | Lines | Depends on |
 |---|---|---|---|
 | **S1** ADR-0008 (broker and egress), ADR-0009 (data ownership and snapshots), ADR-0002/0004 notes, draw.io C2 diagram | Architect | docs | plan approval |
 | **S2** `egress` guarded clients and boundary rules | Java | 380 | S1 |
-| **S2b** `egress` echo guard (split: S2 is full) | Java | 150 | S2 |
+| **S2b** `egress` echo guard (split: S2 is full) | Java | 190 | S2 |
 | **S3** `audit` append-only log | Java | 250 | S1 |
 | **S4** `credentials`: Vault read, `Secret`, binding checks | Java | 350 | S2b, S3 |
 | **S5** `credentials`: token exchange, cache, rotation, authorizer | Java | 350 | S4 |
-| **S6** `wormhole` `VendorClient`: paging, throttling, retries, audit (stub authorizer in tests) | Java | 390 | S2b, S3, S4 |
+| **S6** `wormhole` `VendorClient`: paging, throttling, retries, audit (stub broker and authorizer in tests) | Java | 400 | S2b, S3, S4 |
 | **S7** `snapshots`: canonical hash, full publish, read | Java | 390 | S1 |
 | **S8** `snapshots`: delta, cursors, leases | Java | 300 | S7 |
 | **S9** `SyncService`, mock-vendor end-to-end, leak sweep | Java | 350 | S5, S6, S8 |
@@ -137,20 +137,20 @@ All estimates are below 400 changed lines and 10 steps, tests included; a story 
 2. Rejected before connecting: `http`, other host or port, userinfo, sub-domain and suffix lookalikes, trailing-dot and encoded hosts, empty allow-list, every blocked address class in IPv4 and IPv6, a host with one public and one private address.
 3. A 302 is not followed; an ambient proxy is ignored; a TLS name mismatch fails.
 4. Slow headers **and** slow-drip body end at the exchange timeout; a 32 MB + 1 byte body fails.
-5. `tokenEndpoint` accepts POST to that exact URI only. Startup fails if JDK HTTP logging is set. Boundary rules 1-5 with bad fixtures.
-6. **S2b (echo guard):** the three S2b rows of ADR-0008's test table ("keeps nothing", "echoes the sent token", "cannot be blinded").
+5. `tokenEndpoint` accepts POST to that exact URI only. Startup fails if JDK HTTP logging is set. Boundary rules 1-5 with bad fixtures. Every S2 authorizer stub sets one valid Bearer header (S2b refuses to send without it).
+6. **S2b (echo guard):** the four S2b rows of ADR-0008's test table ("keeps nothing", "echoes the sent token", "cannot be blinded", "unscanned response").
 
 **S3 (audit)**
-1. ATTEMPT and OUTCOME survive rollback of a surrounding transaction. 2. UPDATE, DELETE and TRUNCATE fail. 3. A hostile vendor request id is dropped. 4. The API has no free-text parameter, and the columns equal the approved list exactly. 5. A failed write throws to the caller. 6. `VAULT_READ` and `TOKEN` rows are accepted only without a sync run id, `READ` only with one; an echo OUTCOME with a status, bytes, object count or request id is rejected.
+1. ATTEMPT and OUTCOME survive rollback of a surrounding transaction. 2. UPDATE, DELETE and TRUNCATE fail. 3. A hostile vendor request id is dropped. 4. The API has no free-text parameter, and the columns equal the approved list exactly. 5. A failed write throws to the caller. 6. `VAULT_READ` and `TOKEN` rows are accepted only without sync run id, vendor, object count and vendor request id, `READ` only with sync run id and vendor; `host` is refused for `VAULT_READ` and required for the others; OUTCOME repeats the ATTEMPT's identity columns; an echo OUTCOME with a status, bytes, object count or request id is rejected.
 
 **S4 (Vault; Testcontainers, the pinned image, a read-only policy)**
 1. Reads a KV v2 entry; a write, or a read of another path, with that token gets 403. 2. Each failure-table row gives its reason; a sentinel echoed in Vault's error body never appears in the message, causes or logs. 3. A binding to a host not on the allow-list makes no vendor call. 4. `Secret` is clean in `toString`, format, exception, Jackson and Java serialisation. 5. Every Vault read is audited. 6. The platform context starts with Vault down.
 
 **S5 (tokens)**
-1. 20 parallel callers cause one exchange. 2. A KV change is used at the next exchange without restart. 3. A 401 drops only the token that was used; the next call makes exactly one exchange. 4. With Vault down, a valid token works; an expired one fails. 5. The authorizer refuses a different origin and adds no header. 6. The token 4xx body never leaks; every exchange is audited. 7. Missing, zero, negative or huge `expires_in` is not cached.
+1. 20 parallel callers cause one exchange. 2. A KV change is used at the next exchange without restart; if it changes secret and `apiOrigin`, an issued authorizer keeps the old pair and a new one has the new pair. 3. A 401 drops only the token that was used; the next call makes exactly one exchange. 4. With Vault down, a valid token works; an expired one fails. 5. The authorizer refuses a different origin and adds no header. 6. The token 4xx body never leaks; every exchange is audited. 7. Missing, zero, negative or huge `expires_in` is not cached. 8. Token endpoint 503 with `Retry-After: 60`, then 200 (fake clock): `authorizer` waits and succeeds for every waiting caller. 9. An issued authorizer does no I/O: with Vault and the token endpoint down it still sets its header.
 
 **S6 (vendor client)**
-1. Three pages arrive in order; a foreign-origin or repeated link and the page cap fail. 2. `Retry-After` in seconds, date, malformed and above-cap form behaves as specified (fake clock, no sleeping tests). 3. Each retryable status stops at 5 attempts; 400, 403, 404, `CREDENTIAL_ECHO` and `UNSUPPORTED_ENCODING` are tried once; a second 401 fails. 4. N attempts give N ATTEMPT + N OUTCOME rows; a failed ATTEMPT write means zero vendor calls; a failed OUTCOME write discards the page. 5. A sentinel in the body, query or header is absent from audit rows, logs and exceptions. 6. Concurrent calls on one connection never overlap. 7. The authorizer is the only interceptor. 8. An echo gives one ATTEMPT and one OUTCOME with category and duration only; the page never reaches the caller.
+1. Three pages arrive in order; a foreign-origin or repeated link and the page cap fail. 2. `Retry-After` in seconds, date, malformed and above-cap form behaves as specified (fake clock, no sleeping tests). 3. Each retryable status stops at 5 attempts; 400, 403, 404, `CREDENTIAL_ECHO` and `UNSUPPORTED_ENCODING` are tried once; a second 401 fails. 4. N attempts give N ATTEMPT + N OUTCOME rows; a failed ATTEMPT write means zero vendor calls; a failed OUTCOME write discards the page. 5. A sentinel in the body, query or header is absent from audit rows, logs and exceptions. 6. Concurrent calls on one connection never overlap. 7. The authorizer is the only interceptor. 8. An echo gives one ATTEMPT and one OUTCOME with category and duration only; the page never reaches the caller. 9. The broker fails before page 2, once per reason: zero further vendor sends, no READ ATTEMPT, one broker call, reason kept. 10. The broker waits 60 s (fake clock): the vendor GET still has its full deadline. 11. A later authorizer with another origin gives `BINDING_REJECTED` and neither origin receives a request. 12. Each attempt, retries included, asks the broker exactly once.
 
 **S7 (store)**
 1. Property (seeded generator): key order and whitespace never change the hash; any value change does; the hash recomputed from the stored `jsonb` matches. 2. Number edge cases (`1`, `1.0`, `1e0`, large integers); duplicate keys, `\u0000` and lone surrogates rejected; 1,000 digits and exponents ±1,000 accepted, 1,001 digits and ±1,001 rejected without expanding the number. 3. Unchanged re-sync adds no `object_version` rows; snapshot N stays readable and identical after N+1. 4. A crash before publish leaves readers unchanged. 5. Types not fully paged are never deleted. 6. Connection A never reads B's objects.
