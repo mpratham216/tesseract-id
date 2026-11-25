@@ -29,8 +29,8 @@ Evidence ids and field names are **provisional**: `contracts/` does not exist ye
 **Round 5** (25 Nov 2026). `logo-motion.html`; the moving logo is also in `verdict-fail-v3.html`. Still files: `logo/moved-cell-still.svg`, `logo/moved-cell-favicon.svg`.
 
 ## Round 5 decisions
-- **Breathe is recommended,** 5 s moving and 0.6 s still. Every frame is the logo. Inside out shows a faint X, then nested squares (target-like at 24 px), and briefly shrinks.
-- **Depth, not resizing:** the frame stays; the cell scales towards one off-centre point. Only CSS `transform` (and `opacity` in Inside out).
+- **The Product Owner chose Inside out** (25 Nov 2026; Breathe was the designer's pick and stays for reference): 5 s moving, 1 s still. Four joins grow from the corners and never cross, the outer size is constant, and the loop does not jump. At 32 px and below a simpler timeline closes the old gap before the new cell opens. Weak at 16 px: around 54% it is nearly a plain square.
+- **Depth, not resizing:** the frame stays; the cell scales towards one off-centre point. Only CSS `transform`.
 - **The bar sits on the mark's top edge but does not join it.** Joined, the mark cannot stand alone.
 - **Pause** is in the header, remembered, and holds the frame. Reduced motion and print show the still. A hidden tab pauses.
 - **Build under CSP:** external styles and scripts, a favicon file, no `style` attributes; set `--paper` to the colour behind the mark.
