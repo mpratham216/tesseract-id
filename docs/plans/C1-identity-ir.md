@@ -1,5 +1,5 @@
 # C1 · Identity IR v0: Plan
-*Status: **Approved (PO, 2026-11-25)** · Linear: TES-21 · Owner: Architect · 24 Nov 2026* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval.
+*Status: **Approved (PO, 2026-11-25)** · Linear: TES-21 · Owner: Architect · 24 Nov 2026* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval. **Amended after code review (PR 25); re-approval pending** for sections 4, 6.4, 7, 9, 10 (S2a/b, S3) and 11.
 
 **Evidence rule.** Every vendor field name, enum value and behaviour in this plan is **UNVERIFIED** unless marked otherwise: no web research was done. Two names are attested by our own docs only (`federatedIdpMfaBehavior`, `appliedConditionalAccessPolicies`), which is not official evidence. C1-S1 verifies each against official docs before a schema uses it. Tool claims cite the TES-21 spike (`spike/REPORT.md` in the throwaway `spike-py` worktree), read in full.
 
@@ -38,15 +38,18 @@ Every entity also has `id`, `provenance` and `fidelity` (sections 4-6). `Fact<X>
 **Data minimisation (D4):** no display names, UPNs or email addresses in the IR. `domainId` covers what evaluation needs. `ip` is needed for locations and is PII: never logged. Fixtures use documentation IP ranges and invented ids.
 
 ## 4. Identifiers, provenance, snapshots
-- **Entity id:** string `<vendor>/<tenant>/<type>/<vendorId>`, each segment percent-encoded, e.g. `entra/<tenant-uuid>/user/<object-id>`. Built from the vendor's immutable id, never from a display name. Equality is exact; lower-case the segments only where C1-S1 proves the vendor id case-insensitive.
+- **Entity id:** string `<vendor>/<tenant>/<type>/<vendorId>`, each segment percent-encoded (UTF-8, upper-case hex, only RFC 3986 unreserved characters left as is), e.g. `entra/<tenant-uuid>/user/<object-id>`. Built from the vendor's immutable id, never from a display name. Equality is exact; lower-case the segments only where C1-S1 proves the vendor id case-insensitive.
+- **Composite id:** where the vendor gives no id, the last segment is the key references, each a full entity id percent-encoded once more, joined by a literal `:` and not encoded again: `GroupMembership` = `groupId:memberId`, `UserAuthMethods` = `userId`. Vendor and tenant are those of the first reference. One `GroupMembership` per pair; `direct` is true if any direct membership exists. C1-S1 confirms that every other entity has an immutable vendor id; one that has none needs its key approved in C1-S1.
 - **References** are ids. A reference that resolves to nothing in the snapshot is an approximation, never "empty set" and never an error that drops the policy.
-- **`provenance`** (required, per entity): `connector`, `connectorVersion`, `operation` (path template, no query string, no identifiers), `retrievedAt`, `rawHash` (hash of the vendor payload). No tokens, headers or URLs with parameters.
+- **`provenance`** (required, per entity): `connector`, `connectorVersion`, `operation` (path template, no query string, no identifiers), `retrievedAt`, `rawHash` (hash of the native object; can be C2's `v1:` content hash, ADR-0009 rule 7). No tokens, headers or URLs with parameters.
 - **`Snapshot`:** `irVersion`, `tenants[]`, `startedAt`, `finishedAt`, `coverage[]`, and one sorted array per state entity type. A read is not atomic, hence the start/finish pair; C3 marks coverage incomplete if it detects a change in between.
 - **`coverage[]`** holds exactly one item per entity type per tenant: `complete`, or `incomplete` {`reason`}. **Absence counts as a fact only when coverage is complete**: "user is not in group G" needs complete `GroupMembership`. A missing coverage item reads as incomplete.
-- **`SnapshotRef`:** `snapshotId`, `irVersion`, `contentHash` (`sha256:` + 64 hex). The hash is not part of the hashed document. C2 computes and stores it; C1 only fixes the form.
+- **`SnapshotRef`:** `snapshotId`, `irVersion`, `contentHash` (`sha256:` + 64 hex). The hash is not part of the hashed document. It identifies **one document, not a state**: `startedAt` and `retrievedAt` are inside the document, so two reads of an unchanged tenant hash differently. **Owner:** whatever produces the IR document, which the C3 plan names together with the exact hashed bytes and where it is stored. It is not a C2 hash: C2 hashes native objects (`v1:`, ADR-0009 rule 7, proposed in TES-36). C1 fixes only the string form and no C1 story computes it.
 - **Sign-ins** are log data, not state: a `SignInBatch` {`irVersion`, `tenant`, `from`, `to`, `coverage`, `signIns[]`, `stateRef: SnapshotRef`}. Today's snapshot may differ from policy at `occurredAt`; C6 must exclude or report those, not count them as matches.
 
-**Canonical form** (makes hashes and round trips stable): UTF-8; no `null` anywhere; optional means omitted; integers only (no floats), within ±2^53; timestamps are strings `YYYY-MM-DDTHH:MM:SS.mmmZ`, enforced by `pattern`; arrays that mean sets are sorted by id and have no duplicates; duplicate JSON keys rejected. The string timestamp is deliberate: the spike left offsets and fractional seconds untested, and fixed width sorts chronologically. Whether vendors send finer precision is UNVERIFIED (C1-S1).
+**Canonical form** (makes round trips comparable as JSON trees; it does **not** fix bytes, so key order, escaping and whitespace are free and no hash stability is claimed): UTF-8; no `null` anywhere; optional means omitted; integers only (no float tokens, so `1.0` and `1e2` are rejected), within ±2^53; timestamps are strings `YYYY-MM-DDTHH:MM:SS.mmmZ`, enforced by `pattern`; arrays sorted as below; duplicate JSON keys rejected. The string timestamp is deliberate: the spike left offsets and fractional seconds untested, and fixed width sorts chronologically. Whether vendors send finer precision is UNVERIFIED (C1-S1).
+
+**Sort keys.** Every array in v0 is a set: sorted, no duplicates. Arrays of entities sort by `id`, which is unique in the array. All others (`named`, `opaque`, `all`, `none`, `cidrs`, `codes`, `conditions`, `coverage`, ...) sort by value, innermost arrays first; equal values are duplicates. Value order: boolean < integer < string < array < object; `false` < `true`; integers by value; strings by Unicode code point (not UTF-16 units, no normalisation); arrays element by element, a prefix first; objects as the array of their [name, value] pairs sorted by name.
 
 ## 5. Approximation: only RISK is reachable
 Principle: **exactness is claimed explicitly, everything else is approximated.** Five layers, each fail-closed:
@@ -73,7 +76,7 @@ The schema alone cannot know what a computation read, so **C1-S6 adds the one co
 1. `irVersion` is `0.<minor>`, required on `Snapshot`, `SignInBatch` and `Verdict`. The directory is `contracts/ir/v0/`.
 2. Before 1.0, **any** schema change bumps the minor, including additive ones: schemas are closed, so an old reader rejects a new field, and a new field may carry meaning that must not be ignored. A narrower text change (`title`, `description`) does not.
 3. A reader accepts exactly its own `irVersion` and rejects others with a typed error. No silent upgrade. Both planes ship from one commit, so lock-step costs nothing.
-4. Stored snapshots of older versions are evidence: never rewritten. To compare, re-normalise from raw payloads. **Whether C2 keeps raw payloads is a C2 decision this plan depends on;** without it, recollect.
+4. Stored snapshots of older versions are evidence: never rewritten. To compare, re-normalise from the native objects C2 keeps (parsed `jsonb`, not raw bytes; ADR-0009, proposed). Where they are gone (retention is undecided), recollect.
 5. Adding a vendor (C7-C9) adds entity types and bumps the minor. An unmodelled entity type must never be inferred as "does not exist".
 6. 1.0 and its compatibility promise are a later ADR. Each change: plan, PO review (contracts are always lit), golden update, changelog line in `contracts/ir/README.md`.
 
@@ -87,9 +90,9 @@ Dialect: JSON Schema 2020-12, restricted to what the spike exercised: `$defs`, c
 | `contracts/ir/v0/{directory,policy,device,domain,auth}.json` | Entities of section 3, by area |
 | `contracts/ir/v0/{snapshot,signin,verdict}.json` | Root documents |
 | `contracts/ir/v0/golden/*.json` | Valid documents |
-| `contracts/ir/v0/invalid/*.json` + `invalid/index.json` | Hand-written negatives; index gives root schema and expected reason |
+| `contracts/ir/v0/invalid/*.json` + `invalid/index.json` | Hand-written negatives; index gives root schema, stage (`parser`, `schema` or `contract`, section 9) and expected reason |
 | `engine/src/tesseract_engine/ir/generated/` | Committed Pydantic output; never edited; excluded from ruff |
-| `engine/src/tesseract_engine/ir/{base,verdict}.py` | Null-rejecting base model; `build_verdict` |
+| `engine/src/tesseract_engine/ir/{base,verdict}.py` | Null-rejecting base model and strict JSON loader; `build_verdict` |
 | `platform/src/main/java/com/tesseractid/platform/ir/` | Java records (new Modulith module, no dependencies on others) |
 
 ## 8. Codegen
@@ -121,10 +124,13 @@ Goldens (synthetic, hand-written from the plan, not captured):
 
 Tests on **both** planes, same fixtures:
 1. **Round trip:** parse to types, serialise, compare as a JSON tree with the golden. Equality is type-strict (`1` ≠ `1.0` ≠ `true`).
-2. **Hand-written negatives** are rejected: extra property, bad id, unknown discriminator, null optional, offset timestamp, float, duplicate key, wrong `irVersion`, PASS carrying `approximations`, approximated Fact carrying `value`.
+2. **Hand-written negatives**, each with the first stage that rejects it. Both planes reject the first two stages on reading:
+   - `parser` (strict JSON reading): duplicate key, float token (`1.0`, which JSON Schema accepts as an integer).
+   - `schema`: extra property, bad id, unknown discriminator, null optional, offset timestamp, wrong `irVersion`, PASS carrying `approximations`, approximated Fact carrying `value`.
+   - `contract` (Python contract tests only; valid against the schema): unsorted set, duplicate set member.
 3. **Mutations derived from goldens:** remove each required property, add an unknown one to each object, set each property to null; every mutant is rejected.
 
-Python only: goldens validate against the schemas; each mutant and negative also fails the schema; every `$def` and union arm appears in some golden (so coverage cannot rot); schemas use only section 7 keywords; canonical-order check. Hypothesis: generated models survive a round trip.
+Python only: goldens validate against the schemas; each mutant and each `schema` negative fails the schema; each `parser` negative fails a strict parse; each `contract` negative passes the schema and fails the contract check; every `$def` and union arm appears in some golden (so coverage cannot rot); schemas use only section 7 keywords; canonical-order check. Hypothesis: generated models survive a round trip.
 
 ## 10. Stories
 Flow per story: QA commits failing tests first, then the dev. Guide: ≤ 400 changed lines excluding generated code; **goldens count**, so fixtures are split across S2a/S2b.
@@ -144,9 +150,9 @@ S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the 
 
 **C1-S1**: AC: every vendor name/value in section 3 has an official URL and is VERIFIED, or is removed or mapped to `opaque`; unresolved items listed; tool licences checked. Tests: none (document review).
 
-**C1-S2a/b**: AC: each schema compiles under the 2020-12 meta-schema; keywords limited to section 7; goldens valid; negatives invalid for the reason in `index.json`; no real data. Tests first: meta-schema check, keyword allow-list, golden validity, negative rejection, arm coverage, canonical order, id pattern. These need `jsonschema`, so the dependency lands here in QA's test group if S3 has not merged; the Orchestrator picks one place.
+**C1-S2a/b**: AC: each schema compiles under the 2020-12 meta-schema; keywords limited to section 7; goldens valid; negatives rejected at the stage and for the reason in `index.json`; no real data. Tests first: meta-schema check, keyword allow-list, golden validity, negative rejection, arm coverage, canonical order, id pattern. These need `jsonschema`, so the dependency lands here in QA's test group if S3 has not merged; the Orchestrator picks one place.
 
-**C1-S3**: AC: one documented command regenerates; second run is byte-identical on Windows and Linux; pyright strict clean; goldens round-trip; all mutants rejected. Tests first: freshness, round trip, negatives, mutations, Hypothesis round trip, null on every optional field.
+**C1-S3**: AC: one documented command regenerates; second run is byte-identical on Windows and Linux; pyright strict clean; goldens round-trip; all mutants rejected; the strict loader rejects `parser` negatives before Pydantic sees them. Tests first: freshness, round trip, negatives, mutations, Hypothesis round trip, null on every optional field.
 
 **C1-S4/S5**: AC: the same goldens round-trip on the Boot-managed Jackson; all mutants rejected; structural test fails when a component is renamed, added or removed (shown with a deliberately wrong test record); Modulith `verify()` green; editing a golden re-runs Gradle `test`. Tests first: round trip, negatives, mutations, structural comparison.
 
@@ -163,7 +169,7 @@ S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the 
 | Evaluator ignores `used` | Single constructor + AST test here; C5's plan must repeat the property test. **C1 cannot enforce what C5 reports** |
 | Hand-written Java drifts | Structural test and mutations; both run in CI |
 | Jackson 3 null/absent or duplicate-key behaviour differs from the spike | Proved in S4 before S5 starts; stop and report if it fails |
-| Large snapshots (membership) as one JSON document | Not measured. C2 owns storage and streaming; revisit the document boundary there |
+| Large snapshots (membership) as one JSON document | Not measured. C2 stores native objects, not IR; the C3 plan revisits the document boundary |
 | Null-rejecting base class not pluggable in the generator | S3 stops and reports; fallback is validating input with `jsonschema` at the boundary |
 
 ## 12. Product Owner decisions
