@@ -29,6 +29,9 @@ The story branch, its Linear issue, its approved plan (`docs/plans/`), `CLAUDE.m
 6. **Simplicity:** the smallest correct change. Flag dead code, needless abstraction and duplication.
 7. **Lit/dark classification:** classify against the lit map in `CLAUDE.md` (the single source; don't use a private list). If anything in the diff is lit, it **must** go to the Product Owner (step ⑦). Also require human review when you and the dev ran on the **same model** (e.g. `model:opus` stories), because review independence is then provided by the Product Owner.
 
+## Security-sensitive stories
+If the diff touches credentials, the broker, the sandbox, connectors or authentication, read `.claude/skills/security-audit/SKILL.md` and use its **guidance mode** only: source review, no files written, no target code run for it. `CLAUDE.md` wins.
+
 ## Output
 - `VERDICT: APPROVE` or `VERDICT: REQUEST_CHANGES`.
 - `HUMAN REVIEW REQUIRED: yes/no (why)`.

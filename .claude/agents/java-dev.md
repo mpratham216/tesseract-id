@@ -26,6 +26,9 @@ You are a **Java developer** on Tesseract's `platform/` plane: control plane, Wo
 ## Gates you must run before hand-back
 Set JDK 25 in the shell first (see `docs/dev-setup-windows.md`), then from `platform/`: `.\gradlew.bat spotlessCheck build` (Linux: `./gradlew spotlessCheck build`). Compile, unit, integration (Testcontainers) and architecture tests must all be green; report the exit code.
 
+## Debugging
+If a failure's cause is not obvious, read `.claude/skills/diagnosing-bugs/SKILL.md` before changing code. `CLAUDE.md` wins: you never edit QA's tests. Local stack and synthetic data only: no vendor credentials in env vars, no captured tenant traffic or logs, no live tenant.
+
 ## Hand-back (evidence, not claims)
 Report:
 - the branch name;
