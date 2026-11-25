@@ -24,7 +24,7 @@ We will build the console as a **static React + TypeScript + Vite single-page ap
 | Supply chain | pnpm, frozen lockfile, exact pins, `minimumReleaseAge` 7 days (exception: rule 10), `trustPolicy: no-downgrade`, OSV scan, no secrets in the CI job, runtime tree budget from UI-2's lockfile (rule 9) | D12 |
 | Runtime | No CDN, remote fonts, telemetry or third-party calls | D11 |
 
-D9 (start UI-2 and UI-3 now) and D10 (add `ui-dev` now) are sequencing decisions in the plan. Accepting this ADR approves the stack, not the stories: only the UI-2a start is approved.
+D9 (start UI-2 and UI-3 now) and D10 (add `ui-dev` now) are sequencing decisions in the plan. Accepting this ADR approves the stack, not the stories: the plan's status line records which starts the PO has approved.
 
 Rules:
 1. The browser talks only to the platform. It never computes a verdict, diff or count.
