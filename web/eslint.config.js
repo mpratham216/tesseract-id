@@ -2,9 +2,10 @@ import js from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
-// esquery regexes cannot contain "/", so protocol-relative URLs are matched as \x2f\x2f.
-const remote = String.raw`/^(https?:|\x2f\x2f)/i`;
-const html = "Property[key.%s='dangerouslySetInnerHTML']";
+// esquery regexes cannot contain "/" or "\", so they are written \x2f and \x5c.
+// Remote: leading blank, http(s):, data:, protocol-relative, or backslash (UNC).
+const remote = String.raw`/^(\s|https?:|data:|\x2f\x2f|\x5c)/i`;
+const sink = String.raw`/^(innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|srcDoc)$/`;
 
 export default tseslint.config(
   { ignores: ["dist", "storybook-static", "tests/config/controls"] },
@@ -14,24 +15,35 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
   {
-    files: ["**/*.{js,jsx,mjs,ts,tsx,mts}"],
+    // One rule list for every script extension.
+    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     rules: {
       "no-restricted-syntax": [
         "error",
-        // JSX attribute, spread objects and createElement props (identifier or string key).
+        // HTML sinks: JSX attribute, object key (name, string, template), member access (dot, ["x"], [`x`]).
         ...[
-          "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          html.replace("%s", "name"),
-          html.replace("%s", "value"),
-        ].map((selector) => ({ selector, message: "Untrusted text renders as text only." })),
-        // import, export ... from, export * and import(), plain or template literal.
+          `JSXAttribute[name.name=${sink}]`,
+          `Property[key.name=${sink}]`,
+          `Property[key.value=${sink}]`,
+          `Property[key.quasis.0.value.raw=${sink}]`,
+          `MemberExpression[property.name=${sink}]`,
+          `MemberExpression[property.value=${sink}]`,
+          `MemberExpression[property.quasis.0.value.raw=${sink}]`,
+        ].map((selector) => ({
+          selector,
+          message: "HTML sinks are banned: untrusted text renders as text only.",
+        })),
+        // Static import / re-export of a remote source; import() only of a plain, non-remote string literal.
         ...[
           `ImportDeclaration[source.value=${remote}]`,
           `ExportAllDeclaration[source.value=${remote}]`,
           `ExportNamedDeclaration[source.value=${remote}]`,
-          `ImportExpression[source.value=${remote}]`,
-          `ImportExpression[source.quasis.0.value.raw=${remote}]`,
-        ].map((selector) => ({ selector, message: "No remote imports." })),
+          `ImportExpression[source.type='Literal'][source.value=${remote}]`,
+          `ImportExpression:not([source.type='Literal'])`,
+        ].map((selector) => ({
+          selector,
+          message: "Imports must be local; import() takes a plain string literal only.",
+        })),
       ],
     },
   },
