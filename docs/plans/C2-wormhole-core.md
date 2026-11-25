@@ -1,5 +1,5 @@
 # C2 · Wormhole core: Plan
-*Linear TES-22 · 2026-11-24 · status: proposed, awaiting Product Owner approval · Lit*
+*Linear TES-22 · 2026-11-24 · status: **Approved (PO, 2026-11-25)** · Lit* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval.
 
 ## Goal
 The platform can read a vendor safely: fetch a credential from Vault, make read-only calls to an allow-listed host, audit every call, and store the result as a versioned, hashed snapshot.
@@ -121,7 +121,7 @@ All estimates are below 400 changed lines and 10 steps, tests included; a story 
 
 | Story | Agent | Lines | Depends on |
 |---|---|---|---|
-| **S1** ADRs (broker and egress; data ownership and snapshots), ADR-0002/0004 notes, draw.io C2 diagram | Architect | docs | plan approval |
+| **S1** ADR-0008 (broker and egress), ADR-0009 (data ownership and snapshots), ADR-0002/0004 notes, draw.io C2 diagram | Architect | docs | plan approval |
 | **S2** `egress` guarded clients and boundary rules | Java | 380 | S1 |
 | **S3** `audit` append-only log | Java | 250 | S1 |
 | **S4** `credentials`: Vault read, `Secret`, binding checks | Java | 350 | S2, S3 |
@@ -170,7 +170,7 @@ S4 adds `CredentialBroker`'s signature; S5 completes it. Test scaffolding and fi
 - No C2 story consumes C1 output, so **all can overlap C1**. Best first: **S1, S2, S3, S7** (no dependencies between S2, S3 and S7), and S8 after S7.
 - Limits: 2 dev stories in flight across C1 + C2, and **one** Java dev. While C1 has a Java codegen story running, C2 Java work waits; C1 contract and Python stories overlap freely.
 - Suggested order: S1 → S2 → S3 → S4 → S7 → S5 → S6 → S8 → S9; S10 (Platform) beside S5. Do S2 to S5 serially because each defines the next security boundary.
-- Conflict points: `platform/build.gradle.kts` (C1 codegen; C2 should not need it), `application.yml`, `ArchitectureRulesTest`, and ADR numbers (take the next free ones at merge).
+- Conflict points: `platform/build.gradle.kts` (C1 codegen; C2 should not need it), `application.yml`, `ArchitectureRulesTest`, and ADR numbers (fixed: C1 has 0006 and 0007, C2 has 0008 and 0009; 0005 is the UI stack).
 
 ## Dependencies and ADR-0004
 - **New runtime dependencies: none expected.** `RestClient` (spring-web), `JdbcClient` (Boot JDBC starter) and Jackson 3 should already be on the platform classpath; the platform classpath itself is **UNVERIFIED** and S2 and S7 record what resolves. If Jackson is only transitive, the Boot-managed starter is declared and recorded.
@@ -188,13 +188,13 @@ S4 adds `CredentialBroker`'s signature; S5 completes it. Test scaffolding and fi
 | Delivery plan puts IR normalisation in both C3 (Java) and the engine | Not C2's to fix; D6 |
 
 ## PO decisions
-| # | Decision | Recommendation |
+| # | Decision | Answer (PO, 2026-11-25) |
 |---|---|---|
-| D1 | Vault client | Plain `RestClient`, no spring-vault (spike agrees) |
-| D2 | Retries without Resilience4j and data access without Spring Data JDBC (delivery plan names both) | Yes; revisit on a measured need |
-| D3 | Data ownership | One Postgres schema per module |
-| D4 | Extra `egress` module | Yes |
-| D5 | Scoped Vault token locally (S10) | Yes; today the platform holds the root token |
-| D6 | Snapshots store vendor-native JSON; where normalisation to IR lives | Store native now; decide the place in the C3 plan |
-| D7 | Retention of snapshots and audit | Keep everything on synthetic data; **must** be set before C3 reads a real tenant |
-| D8 | Property tests | Seeded generators in JUnit now; jqwik only once verified on JUnit 6 |
+| D1 | Vault client | **Decided:** plain `RestClient`, no spring-vault (spike agrees) |
+| D2 | Retries without Resilience4j and data access without Spring Data JDBC (delivery plan names both) | **Decided:** yes, use neither; revisit on a measured need |
+| D3 | Data ownership | **Decided:** one Postgres schema per module |
+| D4 | Extra `egress` module | **Decided:** yes, add it |
+| D5 | Scoped Vault token locally (S10) | **Decided:** yes, replace the root token the platform holds today |
+| D6 | Snapshots store vendor-native JSON; where normalisation to IR lives | **Decided:** store native now; the C3 plan decides the place |
+| D7 | Retention of snapshots and audit | **Decided for synthetic data only:** keep everything. **Open condition:** the PO must set retention before C3 reads a real tenant |
+| D8 | Property tests | **Decided:** seeded generators in JUnit now; jqwik only once verified on JUnit 6 |
