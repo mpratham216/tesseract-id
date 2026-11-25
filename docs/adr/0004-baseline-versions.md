@@ -1,6 +1,6 @@
 # ADR-0004: Baseline versions for C0 and Spring Boot 4 test APIs
 
-- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn. **2026-11-23 (C0-S6, TES-10):** CI actions and rule 8. **2026-11-24 (TES-20):** web plane (lit: the PO reads it with the UI plan).
+- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn. **2026-11-23 (C0-S6, TES-10):** CI actions and rule 8. **2026-11-24 (TES-20):** web plane (lit: the PO reads it with the UI plan). **2026-11-25 (TES-23, PR #24 review):** web lint, format and type lines, Proposed until the PO reads them.
 - **Date:** 2026-11-22
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C0-S1] https://github.com/mpratham216/tesseract-id/issues/1 · [C0 plan](../plans/C0-foundations.md)
@@ -60,7 +60,7 @@ The exact constraint strings are in `pyproject.toml`; the column below shows the
 | uvicorn | 0.54.0 (C0-S5) | `uvicorn~=0.54.0` = `>=0.54.0, <0.55` | ASGI server for the engine container (`deploy/local/engine.Dockerfile` CMD); 0.55 is a lit line change |
 
 ## Web plane (UI-2a)
-Checked by web search on 2026-11-24: official pages read through search summaries, nothing installed or built yet. Exact library versions live in `web/pnpm-lock.yaml`; UI-2a's hand-back lists them and this table is updated (decision 6). Later stories add their own lines.
+Checked by web search on 2026-11-24 (official pages read through search summaries); lockfile rows added 2026-11-25. No build output has been seen here. Exact library versions live in `web/pnpm-lock.yaml`; UI-2a's hand-back lists them and this table is updated (decision 6). Later stories add their own lines.
 
 | Item | Use | Status | Source |
 |---|---|---|---|
@@ -69,7 +69,16 @@ Checked by web search on 2026-11-24: official pages read through search summarie
 | pnpm 11 on Node 24 | yes: needs Node 22 or newer | **VERIFIED**; the exact 22.13 floor is **UNVERIFIED** (third-party) | https://pnpm.io/blog/releases/11.0 |
 | Vite | 8.3.x (8.3.8 is npm `latest`). Vite 8 needs Node 20.19+ or 22.12+ | Node floor **VERIFIED**; the `engines` field of 8.3.8 was not read | https://vite.dev/blog/announcing-vite8 · https://github.com/vitejs/vite/releases |
 | Playwright | 1.65.x. Needs the **latest** 22.x, 24.x or 26.x; Windows 11 supported | **VERIFIED** (the page's date is unclear; 1.65 notes agree on 22, 24, 26) | https://playwright.dev/docs/intro · https://playwright.dev/docs/release-notes |
-| TypeScript, React, Storybook | 6.0.x · 19.3.x · 10.6.x | From the TES-17 research, **not re-checked**; Storybook and typescript-eslint on Node 24: **UNVERIFIED** until UI-2a builds | [ADR-0005](0005-ui-stack.md) |
+| TypeScript, React, Storybook | 6.0.x · 19.3.x · 10.6.x; resolved **6.0.3 · 19.3.1 · 10.6.7** | Resolved versions **VERIFIED** (draft lockfile) | lockfile |
+| ESLint | 10.x; resolved **10.15.0** | **VERIFIED** (draft lockfile). Declares Node `^20.19.0 \|\| ^22.13.0 \|\| >=24` | lockfile |
+| @eslint/js | 10.x; resolved **10.0.1** | **VERIFIED** (draft lockfile) | lockfile |
+| typescript-eslint | 8.x; resolved **8.73.0** | **VERIFIED** (draft lockfile). Declares Node `>=21.1.0` among others, ESLint `^10.0.0`, TypeScript `<6.1.0`: so TypeScript 6.1 and 7 are blocked | lockfile |
+| eslint-plugin-react-hooks | 7.x; resolved **7.1.1** | **VERIFIED** (draft lockfile); accepts ESLint `^10.0.0` | lockfile |
+| Prettier | 3.x; resolved **3.10.1** | **VERIFIED** (draft lockfile). A minor can change formatting; `format:check` catches it | lockfile |
+| @types/node | **24.x** (must match Node 24.22.3); a 25 or 26 major is a lit change | **Mismatch:** the draft `package.json` and lockfile resolve **26.6.6**. ui-dev must repin to a 24.x before UI-2a merges; exact 24.x version **UNVERIFIED** (read it from npm) | lockfile |
+| Storybook and typescript-eslint on Node 24 | n/a | Declared support: typescript-eslint **VERIFIED** (row above); Storybook: its lockfile entry declares no Node range, and a search summary of the Storybook 10 launch post says 24+ (page not read). **Actually running both on Node 24.22.3: UNVERIFIED** until UI-2a's hand-back shows `pnpm lint` and `pnpm storybook:build` output | lockfile · https://storybook.js.org/blog/storybook-10/ |
+
+"Lockfile" = `web/pnpm-lock.yaml` in the UI-2a working tree (`qa-web` worktree), read on 2026-11-25; it is a draft until UI-2a merges. Lint and format tools are semver libraries: line = major (decision 4).
 
 - **Local Node 22.17.1:** meets Vite's floor and pnpm's "22 or newer", but not Playwright's "latest 22.x" (22.23.5 on 2026-11-11), and it misses later security releases. Install 24.22.3 before UI-2a.
 - **UI-2b:** Playwright 1.65 Docker images ship Node 26, so that image must be given Node 24.22.3, or the difference recorded here.

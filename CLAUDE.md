@@ -53,6 +53,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 | Refactors fully covered by property and contract tests | Credential broker, code-mode sandbox, anything that holds secrets |
 | Docs regenerated from code | Architecture and ADRs; `CLAUDE.md`; `.claude/agents/`; `.claude/settings.json` and model changes |
 | | CI config (`.github/workflows/`), git hooks, anything that writes to a customer system |
+| | Console login code; any `web/` code that renders a verdict or evidence, even in an otherwise dark story; D12 exceptions (OSV/GHSA id + PO approval); adding an MCP server |
 
 Back pressure: a loop only gets as much autonomy as we can cheaply and reliably verify. When unsure, it is lit.
 

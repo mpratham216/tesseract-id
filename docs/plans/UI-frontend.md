@@ -1,7 +1,7 @@
 # Plan: web console (UI-2 to Pilot)
 
 - **Issue:** TES-20 · **Date:** 2026-11-24 · **Author:** Architect (Claude Opus 5.5)
-- **Status:** **Only the start of UI-2a (TES-23) is approved** (PO in chat, 2026-11-24). Every other story is Proposed and needs its own PO approval before it starts. D1-D12 and P6 are decided; P1-P5, P7 and P8 are open, and P9 is new (section 10).
+- **Status:** **Only the start of UI-2a (TES-23) is approved** (PO in chat, 2026-11-24). Every other story is Proposed and needs its own PO approval before it starts. D1-D12 and P6 are decided; P1-P5, P7 and P8 are open, and P9 is new (section 10). **2026-11-25:** the PO asked to carry 7 findings from PR #21's review; they are in this plan and ADR-0005, **wording Proposed until the PO reads it**.
 - **Inputs:** [UI stack research](../research/ui-stack.md) (TES-17, PR #21; the link works once it merges) · [ADR-0005](../adr/0005-ui-stack.md) (Accepted) · [ADR-0004](../adr/0004-baseline-versions.md) web lines · round 2 design, direction B (TES-19) · [delivery plan](../01-delivery-plan.md)
 - **Evidence:** versions and product facts come from the research (read 2026-11-23), except Node, pnpm, Vite and Playwright, re-checked in ADR-0004. Everything else is a design choice or marked **UNVERIFIED**.
 
@@ -13,14 +13,14 @@
 **In scope:** `web/`, its gates, design system, left-side task navigation, six chart components, mocked review, serving from the platform, API client, BFF login, real verdicts, one small explanatory graph, pilot readiness.
 **Out of scope:** approve/reject or any write (decision workflow), tenant-wide graph exploration, an overview screen on real data (P9), admin screens, multi-organisation switching, localisation, mobile layouts beyond phone-width navigation and charts, AI chat, Chromatic, Figma.
 
-**Change to the delivery plan:** it starts UI work at C15; this plan starts earlier (D9, D10). C15 remains the completion of the console.
+**Change to the delivery plan:** it starts UI work at C15; this plan starts earlier (D9, D10). C15 remains the completion of the console. The delivery plan is updated on this branch (2026-11-25).
 
 ## 2. Decisions (accepted as recommended by the PO in chat, 2026-11-24)
 | # | Decision | If it is reversed later |
 |---|---|---|
 | D1 | React 19 + Vite 8 SPA served by the platform | Re-plan everything |
 | D2 | shadcn/ui on Base UI + Tailwind 4 | Carbon: UI-3 is rewritten |
-| D3 | BFF login in the platform (OAuth2 client role) | UI-7 is rewritten |
+| D3 | BFF login in the platform (OAuth2 client role). Secret, registration and token rules: ADR-0005 rules 5 and 7; login code lit | UI-7 is rewritten |
 | D4 | Hey API, exact pin; fallback openapi-typescript | Only UI-6 changes |
 | D5 | Code + Storybook is the design source of truth; no Figma | UI-3 adds a design step |
 | D6 | Mobbin Pro ($120/year) when UI-3 starts. **Stays unpaid until the PO reads its terms** | No impact: UI-3 does not depend on it |
@@ -29,7 +29,7 @@
 | D9 | UI-2 and UI-3 now; UI-4 after the C1 draft if it is close (sequence only; each story still needs approval) | The sequence shifts |
 | D10 | `ui-dev` agent added when UI-2 is approved | No agent may edit `web/` |
 | D11 | Fully offline at runtime | UI-10 loses one check |
-| D12 | 7-day wait for new npm versions, exception for urgent security fixes | One config line |
+| D12 | 7-day wait for new npm versions, exception for urgent security fixes only with an OSV/GHSA id and PO approval (ADR-0005 rule 10) | One config line |
 
 **Navigation side (PO, 2026-11-24 evening):** navigation goes on the **left**; the earlier "right side" is withdrawn. This does not approve the round 3 screens or UI-3c.
 
@@ -53,8 +53,8 @@ Folders appear only when a story needs them.
 **Boundaries:** the browser calls only the platform, same origin, never the engine or a vendor. No verdict, diff or count is computed in the browser. Nothing in `web/` is a secret (Vite inlines `VITE_*`). Vendor and AI text is untrusted and renders as text only.
 
 ## 4. Prerequisites (lit, before UI-2a)
-1. **Done:** D1-D12, P6 and the UI-2a start decided; ADR-0005 Accepted. **Open:** PR #21 merges. The other P items block only the story named in section 10.
-2. Orchestrator adds `.claude/agents/ui-dev.md` and `ui-designer.md`.
+1. **Done:** D1-D12, P6 and the UI-2a start decided; ADR-0005 Accepted. PR #21: the PO decided on 2026-11-25 to merge it (the merge itself was not checked here). The other P items block only the story named in section 10.
+2. Orchestrator adds `.claude/agents/ui-dev.md` and `ui-designer.md`. `ui-dev`'s tools list has no MCP tools and no shadcn or Storybook MCP is added; adopting one is lit with an exact pin (ADR-0005 rule 11).
 3. **Done on this branch** (Architect): `CLAUDE.md` has the `web/` layout, `ui-dev` and `ui-designer` in the roster, web gates, QA may edit `web/tests/`, **QA owns visual baselines**. Orchestrator updates the QA and reviewer agent files.
 4. **Done on this branch:** ADR-0004 web lines. Node 24.22.3 and pnpm 11.28.13 must be installed first: the local Node 22.17.1 is too old for Playwright's "latest 22.x" requirement.
 5. PM creates one Linear issue per story below (UI-2a is TES-23).
@@ -67,14 +67,29 @@ CSP (response header, production build; `frame-ancestors` is not valid in a meta
 ## 6. Stories
 All are tests-first: QA's failing tests are the first commit. Size = changed lines excluding lockfiles, generated code and PNG baselines; **copied shadcn code counts** because it is reviewed. One UI story in flight. QA writes tests, Code Reviewer (opus) reviews; "agent" is the implementer.
 
+**Lit rule:** code that renders a verdict or evidence is lit in every story, whatever its label; QA tests that an unknown, missing or misspelt verdict value never shows PASS wherever one is rendered.
+
+**Required Storybook stories.** QA asserts each exists in the built Storybook's `index.json` and fails on a missing one. "Themes" = every story runs in light and dark.
+
+| Component (plan story) | Required stories (all in both themes) |
+|---|---|
+| Button (3a) | default, disabled, focus, compact, long text |
+| Badge, Panel (3a) | default, empty, long text |
+| VerdictBadge (3a) | PASS, FAIL, RISK, UNKNOWN |
+| Table (3b) | default, sorted, empty, error, long text, compact, 500 rows |
+| Tabs, EmptyState (3b) | default, long text |
+| Navigation rail (3c) | expanded, collapsed, phone menu open |
+| Each chart (3d, 3e) | default, empty, error, long labels, unknown value |
+| Verdict sections (4a, 4b) | FAIL, RISK, PASS, unknown verdict, missing data |
+
 ### UI-2 Skeleton and gates
 **UI-2a Skeleton** (TES-23, **start approved 2026-11-24**) · ui-dev · **lit** (first dependencies, security config) · ~300 lines · depends on section 4
 - AC1 All section 5 gates that exist yet pass on an empty "Tesseract" page; TypeScript 6.0.x strict (TS 7 is incompatible with typescript-eslint today). AC2 Light and dark themes render with 0 axe and 0 CSP violations. AC3 Lint fails on `dangerouslySetInnerHTML` and on any remote URL import. AC4 All dependencies are exact pins; build scripts stay blocked unless listed; install settings match D12. AC5 No off-origin request; Storybook builds with telemetry off.
 - **QA tests first:** `e2e/shell.spec.ts` (title, `main` landmark, themes, axe); `e2e/csp.spec.ts` (exact header; fails on any violation; a control page with an inline script **must** be blocked); `e2e/offline.spec.ts` (fails on any off-origin request); `config/` (lint control file must error; pin and pnpm-settings check). All under `web/tests/`. The runner does not exist at QA's commit, so "`web/` cannot install" is the accepted red state for this story only.
 
 **UI-2b CI job** · Platform · **lit** (`.github/workflows/`) · ~120 lines · depends on UI-2a
-- AC1 A `web` job runs every gate as its own step, holds no secrets, uses SHA-pinned actions and read-only permissions. AC2 OSV-Scanner also scans `web/pnpm-lock.yaml` (gitleaks already scans the whole repository). AC3 Visual tests run in one digest-pinned Linux Playwright image; a deliberate visible control change fails. AC4 ADR-0004 lists the new actions and image.
-- **QA tests first:** new cases in `tests/e2e/test_ci_workflow.py` (each gate its own step; lockfile in scan args; image digest; no `secrets.` in the job); `web/tests/visual/shell.spec.ts`.
+- AC1 A `web` job runs every gate as its own step, holds no secrets, uses SHA-pinned actions and read-only permissions. AC2 OSV-Scanner also scans `web/pnpm-lock.yaml` (gitleaks already scans the whole repository). AC3 Visual tests run in one digest-pinned Linux Playwright image; a deliberate visible control change fails. AC4 ADR-0004 lists the new actions and image. AC5 A budget check fails when the production package count in `web/pnpm-lock.yaml` exceeds the baseline, which is the count in UI-2a's merged lockfile and is written into ADR-0005.
+- **QA tests first:** new cases in `tests/e2e/test_ci_workflow.py` (each gate its own step; lockfile in scan args; image digest; no `secrets.` in the job); budget check with a control (one extra package fails); `web/tests/visual/shell.spec.ts`.
 
 ### UI-3 Design system
 **UI-3a Tokens and status** · ui-dev · **lit** (token design) · ~380 lines · depends on UI-2b, D6 optional
@@ -84,7 +99,7 @@ All are tests-first: QA's failing tests are the first commit. Size = changed lin
 
 **UI-3b Data components** · ui-dev · **dark** with green stories, axe and visual tests (PO may look) · ~380 lines · depends on UI-3a
 - Table (TanStack Table 9), Tabs, EmptyState; density switch.
-- AC1 Table: header cells, caption, sort state exposed to assistive technology, keyboard sorting, empty and error states. AC2 Tabs follow the WAI-ARIA keyboard pattern (arrows, Home, End). AC3 Both densities and themes have visual baselines; all 500 rows of a test table render without paging (TanStack Virtual only if measurably slow). AC4 The runtime package tree is recorded; growth beyond the research's 89 needs an ADR line.
+- AC1 Table: header cells, caption, sort state exposed to assistive technology, keyboard sorting, empty and error states. AC2 Tabs follow the WAI-ARIA keyboard pattern (arrows, Home, End). AC3 Both densities and themes have visual baselines; all 500 rows of a test table render without paging (TanStack Virtual only if measurably slow). AC4 The runtime package tree is recorded; growth beyond UI-2's baseline needs an ADR-0005 line. If Table or Tabs comes to render a verdict or evidence, that code is lit.
 - **QA tests first:** Table sort and Tabs keyboard specs; compact target-size check; story axe run; visual baselines; 500-row render; dependency count.
 
 **UI-3c Left-side task navigation** · ui-dev · **lit** (screen design) · ~350 lines · depends on UI-3b and PO approval of the round 3 screens (TES-19, `tes-19-console-designs` 3bfcfd1)
@@ -135,11 +150,11 @@ Architect (contract, **lit**, approved first), then ui-dev (generator config; ge
 **UI-7a Platform login** · Java dev, label `model:opus` (dev and reviewer then share a model, so PO review is mandatory; it is lit anyway) · **lit** · ~380 lines
 - AC1 OIDC authorisation code login with PKCE on Spring Security's OAuth2 client; unauthenticated `/api/**` returns 401 (no redirect); the resource-server role is untouched.
 - AC2 The browser receives only a `Secure`, `HttpOnly`, `SameSite` session cookie; no token appears in any response, storage or log. (`Lax`, because the IdP redirects back cross-site: **UNVERIFIED**, prove in test.) AC3 CSRF enforced for unsafe methods (Spring's SPA setup); session id changes at login; logout and idle timeout end the session server-side. AC4 Wrong issuer, audience, nonce, state or an expired token is refused. A user without the pilot role gets 403. No open redirect after login.
-- AC5 Only `credentials` reads the client secret (ArchUnit); the engine receives nothing.
+- AC5 Only `credentials` reads the client secret, from Vault (ArchUnit); it is in no env var, config or compose file, and the engine receives nothing. The login registration has its own Vault path, policy and type: login code cannot obtain a connector credential, nor a connector the login secret. AC6 Tokens stay in the server-side session, never at rest unless P4 chooses persistence, and then encrypted with a Vault key (ADR-0005 rule 7).
 
 **UI-7b Web session** · ui-dev · **lit** · ~200 lines · depends on UI-7a
 - AC1 Signed-out, loading, signed-in, forbidden and expired states; AC2 `localStorage`, `sessionStorage` and IndexedDB hold no token; AC3 logout clears cached queries, so Back shows no data.
-- **QA tests first (7a):** `ConsoleLoginIT` with a stub OIDC provider (each bad-token case, cookie flags, CSRF, fixation, logout, timeout, redirect), log-capture test for tokens, ArchUnit rule. **(7b):** `session.spec.ts` for all states, storage scan, Back after logout.
+- **QA tests first (7a):** `ConsoleLoginIT` with a stub OIDC provider (each bad-token case, cookie flags, CSRF, fixation, logout, timeout, redirect), log-capture test for tokens, ArchUnit rules (secret access, login/connector separation), no-`offline_access` check, token-at-rest test if P4 persists sessions. **(7b):** `session.spec.ts` for all states, storage scan, Back after logout.
 
 ### UI-8 Real verdicts
 **Depends on:** UI-7b, **C1** (IR names), **C2** (snapshots, audit), **C12** (verdict format, evidence store; C12 itself needs C5, C10 and C11).
@@ -214,7 +229,7 @@ D1-D12 are decided (section 2). Open unless marked:
 |---|---|---|---|
 | P1 | What "Pilot" means | Working definition in section 1 | UI-10 (scope check now) |
 | P2 | Which IdP signs console users in, and which role may read verdicts | PO names one test IdP; one read-only role for the Pilot | UI-7a |
-| P3 | Is the console's OIDC client secret a Vault value read through `credentials`? | Yes, same rule as vendor credentials | UI-7a |
+| P3 | Confirm: the console's OIDC client secret lives only in Vault, read through `credentials`, with the login registration separate from connector credentials | Yes (PR #21 finding 1; ADR-0005 rule 5) | UI-7a |
 | P4 | Session store: server memory or Postgres | Memory, single instance; no tokens at rest | UI-7a |
 | P5 | Pilot console is read-only (no approve/reject) | Yes | UI-8a |
 | P6 | Start UI before C15, and is UI-4 on provisional data acceptable | **Decided: yes** (PO, 2026-11-24); PO may stop after UI-4 | Done |
