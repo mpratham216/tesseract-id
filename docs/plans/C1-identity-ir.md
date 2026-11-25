@@ -1,5 +1,5 @@
 # C1 · Identity IR v0: Plan
-*Status: **draft, awaiting Product Owner approval** · Linear: TES-21 · Owner: Architect · 24 Nov 2026*
+*Status: **Approved (PO, 2026-11-25)** · Linear: TES-21 · Owner: Architect · 24 Nov 2026* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval.
 
 **Evidence rule.** Every vendor field name, enum value and behaviour in this plan is **UNVERIFIED** unless marked otherwise: no web research was done. Two names are attested by our own docs only (`federatedIdpMfaBehavior`, `appliedConditionalAccessPolicies`), which is not official evidence. C1-S1 verifies each against official docs before a schema uses it. Tool claims cite the TES-21 spike (`spike/REPORT.md` in the throwaway `spike-py` worktree), read in full.
 
@@ -93,7 +93,7 @@ Dialect: JSON Schema 2020-12, restricted to what the spike exercised: `$defs`, c
 | `platform/src/main/java/com/tesseractid/platform/ir/` | Java records (new Modulith module, no dependencies on others) |
 
 ## 8. Codegen
-**Evidence is in** (spike report present), so these are proposals for D1, to be recorded in ADR-0005 at C1-S1.
+**Evidence is in** (spike report present), so these are proposals for D1, to be recorded in ADR-0006 at C1-S1.
 
 | Plane | Proposal | Evidence | Gap to close |
 |---|---|---|---|
@@ -131,7 +131,7 @@ Flow per story: QA commits failing tests first, then the dev. Guide: ≤ 400 cha
 
 | Id | Story | Agent | Lit/dark | Size | Depends on |
 |---|---|---|---|---|---|
-| C1-S1 | Vendor-evidence table, ADR-0005 (codegen) and ADR-0006 (IR model) | Architect | **Lit** | ~300 | PO approval |
+| C1-S1 | Vendor-evidence table, ADR-0006 (codegen) and ADR-0007 (IR model) | Architect | **Lit** | ~300 | PO approval |
 | C1-S2a | Schemas: common, directory, snapshot; minimal golden | Architect (schema), QA (goldens, tests) | **Lit** | ~400 | S1 |
 | C1-S2b | Schemas: policy, auth, domain, device, sign-in, verdict; remaining goldens and negatives | Architect, QA | **Lit** | ~700, **exception**: one reviewable contract; split again if the PO prefers | S2a |
 | C1-S3 | Pydantic codegen, null-rejecting base, freshness and schema-validation tests | Python dev | Generated dark; base and dependencies **lit** | ~200 | S2b |
@@ -167,12 +167,12 @@ S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the 
 | Null-rejecting base class not pluggable in the generator | S3 stops and reports; fallback is validating input with `jsonschema` at the boundary |
 
 ## 12. Product Owner decisions
-| # | Decision | Recommendation |
+| # | Decision | Answer (PO, 2026-11-25) |
 |---|---|---|
-| D1 | Codegen: Pydantic generated, Java records hand-written and guarded (changes a rule in `CLAUDE.md`) | Accept. Alternative: our own small generator for the section 7 subset; more code to own |
-| D2 | Add `SignIn` and `Verdict` to C1 (the C1 row does not list them) | Accept: C6 needs the first; approximation needs the second |
-| D3 | Add role assignments and per-user auth methods to C3's reads (extra read permissions, scopes UNVERIFIED) | Accept. If refused, role-targeted policies and method registration are approximated, so RISK |
-| D4 | No names or UPNs in the IR | Accept; names for reports are resolved in the platform |
-| D5 | "Used" = consulted (strict), refined later only with proof | Accept |
-| D6 | No null, no floats, closed enums, lock-step `0.x` versions | Accept |
-| D7 | Size exception for C1-S2b | Accept, or ask for a split |
+| D1 | Codegen: Pydantic generated, Java records hand-written and guarded (changes a rule in `CLAUDE.md`) | **Decided:** accepted. The alternative (our own small generator for the section 7 subset) is not taken; more code to own |
+| D2 | Add `SignIn` and `Verdict` to C1 (the C1 row does not list them) | **Decided:** add both. C6 needs the first; approximation needs the second |
+| D3 | Add role assignments and per-user auth methods to C3's reads (extra read permissions, scopes UNVERIFIED) | **Decided:** add both to C3's planned reads. This does not approve reading a real tenant |
+| D4 | No names or UPNs in the IR | **Decided:** none; names for reports are resolved in the platform |
+| D5 | "Used" = consulted (strict), refined later only with proof | **Decided:** strict; refine only with proof and PO approval |
+| D6 | No null, no floats, closed enums, lock-step `0.x` versions | **Decided:** accepted, all four |
+| D7 | Size exception for C1-S2b | **Decided:** exception granted; no split |
