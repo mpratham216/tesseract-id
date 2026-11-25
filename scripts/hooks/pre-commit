@@ -1,0 +1,41 @@
+#!/bin/sh
+# Pre-commit gate (TES-11). Checks the STAGED content (a temp tree from the index), never the disk.
+# Staged engine/ -> uv lock --check, ruff, pytest. Staged platform/ -> spotlessCheck + unit tests (JDK 25).
+# Always -> gitleaks on the added lines. Any failure, or a missing tool, blocks the commit.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+w=$(mktemp -d)
+trap 'rm -rf "$w"' EXIT
+t=$w/tree
+
+# Ask git everything first (it needs GIT_INDEX_FILE), into files, so a git failure stops the hook (set -e).
+git diff --cached --no-ext-diff --no-textconv --no-color --text --no-renames -U0 >"$w/diff"
+git diff --cached --name-only -z -- engine/ >"$w/engine"
+git diff --cached --name-only -z -- platform/ >"$w/platform"
+mkdir "$t"
+git checkout-index -a -q --prefix="$t/"
+# The tools below must not see (and write to) this repo's git state.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
+
+# Added lines only: after the first @@ of a file every "+" line is content, even one that starts with "++".
+# 512 newlines before each file: gitleaks skips a stream whose first 512 bytes look binary (MZ, %PDF, PK...).
+awk '/^diff --git /{h=1; for(i=0;i<512;i++)print ""} /^@@/{h=0} !h && /^\+/{print substr($0,2)}' "$w/diff" >"$w/added"
+# Image pinned by digest, same as ci.yml (ADR-0004). --redact: never print a secret. No Docker = blocked.
+if ! docker run -i --rm ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f stdin --redact <"$w/added"; then
+  echo "pre-commit: gitleaks failed or Docker is unavailable (a secret may be staged); commit blocked" >&2
+  exit 1
+fi
+
+cd "$t"
+if [ -s "$w/engine" ]; then
+  (cd engine && uv lock --check)
+  # Whole tree (not just *.py args): covers .pyi and ruff config changes, same as CI.
+  (cd engine && uv run --locked ruff format --check . && uv run --locked ruff check . && uv run --locked pytest -q -x)
+fi
+if [ -s "$w/platform" ]; then
+  if ! { [ -n "${JAVA_HOME:-}" ] && "$JAVA_HOME/bin/java" -version 2>&1 || java -version 2>&1; } | grep -q 'version "25'; then
+    echo "pre-commit: JDK 25 required for staged platform/ changes; set JAVA_HOME (docs/dev-setup-windows.md)" >&2
+    exit 1
+  fi
+  (cd platform && sh ./gradlew --no-daemon -q spotlessCheck test)
+fi

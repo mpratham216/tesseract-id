@@ -36,4 +36,18 @@ Full path: `%LOCALAPPDATA%\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Wing
 `C:\Program Files\GitHub CLI\gh.exe`. It works from agent shells but not from the Claude app's Terminal panel.
 
 ## Docker
-Docker Desktop must be running for Testcontainers (platform tests) and for `deploy/local`.
+Docker Desktop must be running for Testcontainers (platform tests), for `deploy/local` and for every commit once the git hook is installed.
+
+## Git hooks
+Install once per clone, from anywhere in the repo (safe to repeat; it sets `core.hooksPath` to `scripts/hooks`, which all worktrees of the clone share):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "$(git rev-parse --show-toplevel)/scripts/install-hooks.ps1"
+```
+
+On Linux, macOS or WSL, from the repo root: `sh scripts/install-hooks.sh`.
+
+The pre-commit hook checks the **staged** content, not the files on disk. Any failure or missing tool blocks the commit:
+- **Always:** gitleaks scans the added lines for secrets. It runs in Docker, so Docker must be running.
+- **Staged `engine/` changes:** `uv lock --check`, ruff format and lint, and pytest. `uv` must be on PATH (see [uv](#uv)). Pyright runs in the full gates, not here.
+- **Staged `platform/` changes:** `spotlessCheck` and the tests, about 2m20s. Set `JAVA_HOME` to JDK 25 in the shell you commit from (see [JDK 25](#jdk-25)); the user-level value is still 17, and with 17 the commit is blocked.
