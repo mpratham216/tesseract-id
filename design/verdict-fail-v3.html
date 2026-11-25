@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FAIL: Skip PingID on the corporate network - Tesseract ID</title>
+<link rel="icon" href="data:,">
+<script>
+(function(){var d=document.documentElement,p=new URLSearchParams(location.search),g=function(k){try{return p.get(k)||localStorage.getItem(k)}catch(e){return p.get(k)}},t=g('theme'),n=g('nav');
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;
+if(n!=='collapsed'&&n!=='expanded')n=matchMedia('(max-width:1180px)').matches?'collapsed':'expanded';d.dataset.nav=n})();
+</script>
+<style>
+:root{color-scheme:light dark;
+  --surface:light-dark(#ffffff,#141b21);
+  --text:light-dark(#14202a,#e6edf1);
+  --text-muted:light-dark(#4c5b66,#a5b4be);
+  --surface-sunken:color-mix(in srgb,var(--text) calc(var(--sc)*1%),var(--surface));
+  --line:light-dark(#b9c4ca,#3d4d58);
+  --control:light-dark(#6d7c86,#7d8f9b);
+  --accent:light-dark(#14202a,#e6edf1);
+  --focus:var(--accent);
+  --verdict-fail:light-dark(#b00020,#ff8f98);--verdict-fail-bg:light-dark(#fde8ea,#3a1a20);
+  --verdict-risk:light-dark(#854800,#f5b94d);
+  /* tuned by the panel */
+  --d:1;--ratio:1.25;--rad:0px;--lw:1px;--sc:4;
+  --u:calc(4px*var(--d));
+  /* one type scale, four sizes */
+  --t0:12.5px;--t1:14px;--t2:calc(var(--t1)*var(--ratio));--t3:calc(var(--t2)*var(--ratio)*var(--ratio));
+  --rule:var(--lw) solid var(--line);--rail:184px;--drawer:0px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-accent=blue]{--accent:light-dark(#1d4f8f,#8cbcff)}:root[data-accent=petrol]{--accent:light-dark(#0a5a6e,#6fcbe0)}
+html[data-nav=collapsed]{--rail:56px}html{scroll-padding:12px 0 var(--dock,60px)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--surface);color:var(--text);font:var(--t1)/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+h1,h2,h3,p,ol,ul{margin:0}h1,h2{font-weight:600}h1{font-size:var(--t3);line-height:1.15}h2{font-size:var(--t2);line-height:1.3}h3{font-size:var(--t1);font-weight:700;margin-bottom:var(--u)}
+a{color:var(--accent)}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}main:focus,.nav:focus{outline:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--surface);padding:8px;z-index:9}
+.mono,.ev{font-family:"Cascadia Mono",Consolas,monospace}.mono{font-size:var(--t0);overflow-wrap:anywhere}
+.ev{display:inline-flex;align-items:center;min-height:24px;min-width:24px;font-size:var(--t0);line-height:1;white-space:nowrap;text-underline-offset:3px}
+.muted,.note,.meta,.src{color:var(--text-muted)}.note{margin-top:calc(var(--u)*2)}.src,.note,.meta{font-size:var(--t0)}
+.btn{font:inherit;min-height:32px;padding:4px 12px;background:var(--surface);color:var(--text);border:max(1px,var(--lw)) solid var(--control);border-radius:var(--rad);cursor:pointer}
+.main{font-weight:700;min-height:40px;background:var(--accent);color:var(--surface);border-color:var(--accent)}
+/* header and navigation: every item in its own flush cell */
+.bar{display:flex;align-items:stretch;min-height:48px;background:var(--surface-sunken);border-bottom:var(--rule)}
+.brand{display:flex;align-items:center;font-weight:700;padding:0 16px;white-space:nowrap;background:var(--surface-sunken)}
+.bar button{font:inherit;min-height:24px;padding:0 16px;background:none;color:var(--text);border:0;border-left:var(--rule);cursor:pointer}.bar button:hover{text-decoration:underline}
+.bar .sp{flex:1}.bar :focus-visible,.nav :focus-visible{outline-offset:-3px}
+.nav{background:var(--surface-sunken)}.nav ul{list-style:none;margin:0;padding:0}
+.nav h2{font-size:var(--t0);font-weight:400;color:var(--text-muted);padding:calc(var(--u)*4) 16px calc(var(--u)*1.5);border-bottom:var(--rule)}
+.nav a{position:relative;display:flex;gap:10px;align-items:center;min-height:max(32px,calc(var(--u)*11));padding:0 16px;color:var(--text);text-decoration:none;border-bottom:var(--rule)}
+.nav a:hover .t{text-decoration:underline}.nav a[aria-current]{font-weight:700;background:var(--surface)}
+.nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+.nav button{font:inherit;min-height:40px;padding:0 16px;margin-top:auto;text-align:left;background:none;color:var(--text);border:0;border-top:var(--rule);cursor:pointer}
+@media(min-width:721px){body{padding-left:var(--rail);padding-right:var(--drawer)}#menu{display:none}
+ .brand{position:fixed;left:0;top:0;width:var(--rail);height:48px;border:solid var(--line);border-width:0 var(--lw) var(--lw) 0;z-index:4}
+ .nav{position:fixed;left:0;top:48px;bottom:0;width:var(--rail);border-right:var(--rule);display:flex;flex-direction:column;z-index:3}
+ .nav a[aria-current]{margin-right:calc(var(--lw)*-1)}
+ [data-nav=collapsed] .brand span,[data-nav=collapsed] .nav h2 span{position:absolute;clip-path:inset(50%)}[data-nav=collapsed] .brand{padding:0;justify-content:center}
+ [data-nav=collapsed] .nav .t{position:absolute;left:100%;top:0;height:100%;display:flex;align-items:center;padding:0 14px;background:var(--surface);border:max(1px,var(--lw)) solid var(--control);white-space:nowrap;clip-path:inset(50%);z-index:5}
+ [data-nav=collapsed] .nav:not([data-tip=off]) a:is(:hover,:focus-visible) .t{clip-path:none}
+ [data-nav=collapsed] .nav h2{padding:0;height:calc(var(--u)*4)}[data-nav=collapsed] .nav button{padding:0;font-size:0;text-align:center}[data-nav=collapsed] .nav button::before{content:"\203A" / "";font-size:20px}}
+@media(min-width:721px) and (max-height:340px){.brand,.nav{position:absolute}.nav{bottom:auto;min-height:calc(100% - 48px)}}
+@media(max-width:720px){.nav button{display:none}.nav[data-open=no]{display:none}}
+/* page: one flat sheet, hairlines, no cards */
+main{flex:1;width:100%;max-width:1600px;container-type:inline-size}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr) 200px 232px;border-bottom:var(--rule)}
+.top>*{padding:calc(var(--u)*4) calc(var(--u)*5)}.top>*+*{border-left:var(--rule)}
+.verdict{display:flex;align-items:center;gap:12px;background:var(--verdict-fail);color:var(--surface);font-size:var(--t3);font-weight:700;letter-spacing:.03em}.verdict svg{width:1.15em;height:1.15em}
+.top .meta{margin-top:var(--u)}.act{display:grid;gap:var(--u);align-content:center}.act a{min-height:24px;display:flex;align-items:center;justify-content:center}.act .meta{margin:0;text-align:center}.act .meta:empty{display:none}
+.st{display:grid;gap:var(--u);align-content:center;font-size:var(--t0)}
+.ans{display:grid;grid-template-columns:2fr 1fr 1fr;border-bottom:var(--rule)}.ans>*{padding:calc(var(--u)*4) calc(var(--u)*5)}.ans>*+*{border-left:var(--rule)}
+.ans h2{font-size:var(--t0);font-weight:400;color:var(--text-muted);margin-bottom:2px}.ans .why{font-size:var(--t2);line-height:1.35}
+.foot{display:flex;flex-wrap:wrap;gap:4px 28px;justify-content:space-between;padding:calc(var(--u)*2.5) calc(var(--u)*5);background:var(--surface-sunken)}
+#tk{width:100%;min-height:13em;font:var(--t0)/1.5 "Cascadia Mono",Consolas,monospace;display:block;border:0;border-bottom:var(--rule);padding:12px 20px;background:var(--surface);color:var(--text);border-radius:0}#tk:focus{outline-offset:-3px}
+.g{display:grid;grid-template-columns:140px minmax(0,1fr);border-top:calc(var(--lw)*2) solid var(--text)}
+.g>h2{padding:calc(var(--u)*4) calc(var(--u)*5)}.g>h2 span{display:block;font-size:var(--t0);font-weight:400;color:var(--text-muted)}
+.g>div{border-left:var(--rule);min-width:0}.c{padding:calc(var(--u)*4) calc(var(--u)*5);min-width:0}.two+.c,.g details{border-top:var(--rule)}
+.two{display:grid;grid-template-columns:3fr 2fr}.two .c+.c{border-left:var(--rule)}
+.g details>summary{min-height:calc(24px + var(--u)*3);padding:calc(var(--u)*2) calc(var(--u)*5);cursor:pointer;font-weight:700}.g summary:focus-visible{outline-offset:-3px}.g details>div{padding:0 calc(var(--u)*5) calc(var(--u)*4)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top}
+td,tbody th{padding:calc(var(--u)*1.5) 10px;border-top:var(--rule);font-weight:400}tbody th{font-weight:600}thead th{padding:var(--u) 10px;font-weight:400;font-size:var(--t0);color:var(--text-muted)}
+tr>:first-child{padding-left:0}tr>:last-child{padding-right:0}
+.tag{display:block;font-size:var(--t0);font-weight:700;color:var(--accent)}.tag.q{color:var(--text-muted);font-weight:400}
+td.num,thead th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.num{font-weight:600}
+.b{display:flex;min-height:18px;border-left:2px solid var(--control)}.b i{display:block;height:18px;border:1px solid var(--accent)}.b i.FAIL{background:var(--verdict-fail);border-color:var(--verdict-fail)}
+.sw{display:inline-block;width:22px;height:12px;vertical-align:-1px;border:1px solid var(--accent)}.sw.FAIL{background:var(--verdict-fail);border-color:var(--verdict-fail)}.key{display:flex;gap:4px 18px;flex-wrap:wrap;list-style:none;padding:0;margin:4px 0}
+.steps{list-style:none;padding:0;counter-reset:s;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(3,auto);gap:6px 28px}.steps li{counter-increment:s;display:grid;grid-template-columns:22px 1fr}.steps li::before{content:counter(s);font-weight:700}
+/* lanes */
+.trace{table-layout:fixed;border-collapse:separate;border-spacing:0}.trace col:first-child{width:80px}
+.trace thead td{border:0}.trace thead th{padding:0 6px var(--u) 16px;color:var(--text);font-weight:600}.trace thead span{display:block;font-weight:400;color:var(--text-muted)}
+.trace tbody th,.trace tbody td{border:0;border-top:var(--rule);padding:calc(var(--u)*2.5) 6px calc(var(--u)*2.5) 16px;position:relative}.trace tbody th{padding-left:0}
+.trace tbody td:not(:nth-child(2))::before{content:"";position:absolute;left:0;top:calc(50% - 7px);border:7px solid transparent;border-left-color:var(--control);border-right-width:0}
+.trace .s{display:block;font-weight:700}.trace .f{display:block;font-size:var(--t0);font-weight:700}
+.trace tbody td.hot{background:var(--verdict-fail-bg);border:solid var(--verdict-fail);border-width:2px 0}.hot .s,.hot .f{color:var(--verdict-fail)}
+.trace tbody td.hot.first{border-left-width:2px}.trace tbody td.hot:last-child{border-right-width:2px}.trace tbody td.hot::before{border-left-color:var(--verdict-fail)!important}
+/* state element */
+.se{width:100%;max-width:160px;height:auto;fill:none;stroke:currentColor;stroke-width:2.5;display:block}.se .r{stroke-width:1.25}.se .k{fill:currentColor;stroke:none}.se .gh{stroke-width:1.25;stroke-dasharray:1.5 3.5}.se .bad{stroke:var(--verdict-fail)}.se .unk{stroke:var(--verdict-risk);stroke-dasharray:5 3}
+.se .run{stroke-dasharray:100;animation:run 2.4s steps(4,jump-none) infinite}.se .head{animation:head 2.4s steps(4,jump-none) infinite}
+@keyframes run{from{stroke-dashoffset:var(--o)}to{stroke-dashoffset:0}}@keyframes head{from{transform:translateX(var(--x))}to{transform:none}}
+[data-still] .se *{animation:none}@media(prefers-reduced-motion:reduce){.se *{animation:none!important}#still{display:none}}
+/* evidence dock */
+.dock{position:sticky;bottom:0;background:var(--surface);border-top:calc(var(--lw)*2) solid var(--text);z-index:2}
+.dock summary{min-height:40px;padding:9px 20px;cursor:pointer;font-weight:700}.dock summary span{font-weight:400;color:var(--text-muted);margin-left:8px}
+.dock :focus-visible{outline-offset:-3px}.dock .in{max-height:38vh;overflow:auto;position:relative;border-top:var(--rule)}
+.dock ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));font-size:var(--t0)}
+.dock li{padding:8px 20px;border:solid var(--line);border-width:0 var(--lw) var(--lw) 0}.dock li.on{background:var(--surface-sunken);box-shadow:inset 0 0 0 2px var(--accent)}.dock li.on::before{content:"Selected";display:block;font-weight:700}
+@media(max-height:480px){.dock{position:static}}
+/* tuning panel: a design tool, not part of the product; its own fixed sizes so the dials never move it */
+.tune{background:var(--surface);border:2px dashed var(--control);padding:12px 16px;font-size:13px}
+.tune h2{font-size:14px;font-weight:700}.tune p{margin:4px 0 8px;font-size:12.5px;color:var(--text-muted)}.tune label.sl{display:grid;grid-template-columns:1fr auto;margin-top:6px}.tune input[type=range]{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--accent)}
+.tune fieldset{border:0;padding:0;margin:8px 0 0;min-width:0}.tune legend{padding:0;float:left;width:64px;line-height:28px}.tune fieldset label{min-height:28px;display:inline-flex;gap:6px;align-items:center;margin-right:12px}.tune input[type=radio]{width:24px;height:24px;margin:0;accent-color:var(--accent)}
+.tune textarea{width:100%;height:11em;font:12px/1.4 "Cascadia Mono",Consolas,monospace;margin-top:8px;background:var(--surface);color:var(--text);border:1px solid var(--control);border-radius:0}
+.tune .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}.tune #con{color:var(--text);margin:10px 0 0}.tune #con[data-low]{border:2px solid currentColor;padding:8px;font-weight:700}
+.tune dl{margin:8px 0 0;display:grid;grid-template-columns:120px 1fr;gap:10px 12px}.tune dt{align-self:center}.tune dd{margin:0}.tune dd span{display:block;font-size:12px;color:var(--text-muted)}
+@media(min-width:1100px){.tune{position:fixed;right:0;top:0;bottom:0;width:320px;overflow:auto;z-index:8}html[data-tune=open]{--drawer:320px}}
+@container (max-width:1120px){.top{grid-template-columns:auto minmax(0,1fr) 232px}.top .st{grid-column:1/-1;grid-row:2;border-left:0;border-top:var(--rule);display:flex;align-items:center;gap:20px;padding-top:calc(var(--u)*2);padding-bottom:calc(var(--u)*2)}.st .se{width:130px}
+ .g{grid-template-columns:minmax(0,1fr)}.g>h2{border-bottom:var(--rule);padding-top:calc(var(--u)*2);padding-bottom:calc(var(--u)*2)}.g>h2 span{display:inline;margin-left:10px}.g>div{border:0}}
+@container (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.two .c+.c{border-left:0;border-top:var(--rule)}}
+@container (max-width:680px){.top,.ans,.steps{display:block}.top>*+*,.ans>*+*{border-left:0;border-top:var(--rule)}.steps li{margin-bottom:8px}
+ table,tbody,tr,td,tbody th{display:block}thead,colgroup{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ tbody tr{border-top:var(--rule);padding:8px 0}td,tbody th{border:0;padding:1px 0}td.num{display:inline-block;text-align:left;margin-right:16px}
+ td[data-l]::before{content:attr(data-l) ": ";color:var(--text-muted);font-weight:400}td:is(.bc,:empty)::before{content:none!important}
+ .trace tbody tr{border:0;padding:0}.trace tbody th{border:0}.trace tbody td{border:var(--rule);padding:8px 10px;margin-top:-1px}.trace tbody td:first-child,.trace tbody td:last-child{padding:8px 10px}.trace tbody td.hot,.trace tbody td.hot.first{border:2px solid var(--verdict-fail)}
+ .trace tbody td:not(:nth-child(2))::before,.trace tbody td:nth-child(2)::before{content:attr(data-l);position:static;display:block;border:0;font-size:var(--t0);color:var(--text-muted)}}
+@media(max-width:720px){.dock .in{max-height:45vh}.dock summary span{display:none}.bar button{padding:0 10px}.brand{padding:0 10px}}
+@media print{.tune,.nav,.bar button,.skip,.act{display:none!important}body{padding:0!important}.brand{position:static!important;border:0!important}.dock{position:static}.dock .in{max-height:none}.verdict,.b i,.hot,.sw{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a><a class="skip" id="tonav" href="#nav">Skip to navigation</a>
+<header class="bar"><b class="brand"><span>Tesseract&nbsp;</span>ID</b><span class="sp"></span><button id="tuneb" type="button" aria-expanded="false" aria-controls="tune">Tune (design tool)</button><button id="theme" type="button">Theme</button><button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button></header>
+<nav class="nav" id="nav" tabindex="-1" aria-label="Main"><h2><span>All changes</span></h2><ul aria-label="All changes"><li><a href="overview.html"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14M7 14v-4M11 14V6M15 14V9"/></svg><span class="t">Overview</span></a></li><li><a href="change-list-v2.html"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h2M8 5h9M3 10h2M8 10h9M3 15h2M8 15h9"/></svg><span class="t">Changes</span></a></li></ul><h2><span>CHG-2041</span></h2><ul aria-label="CHG-2041"><li><a href="verdict-fail-v3.html" aria-current=page><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h5M7 10l4-5h7M7 10l4 5h3"/><path d="M15.5 13l3 4M18.5 13l-3 4"/></svg><span class="t">Change verdict</span></a></li><li><a href="impact-graph-v2.html"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="2.5"/><circle cx="15" cy="4.5" r="2.5"/><circle cx="15" cy="15.5" r="2.5"/><path d="M7 9l5.5-3M7 11l5.5 3"/></svg><span class="t">Impact graph</span></a></li></ul><button id="collapse" type="button" aria-controls="nav" aria-expanded="true">Collapse</button></nav>
+<form class="tune" id="tune" aria-label="Design tool: tuning panel" hidden><h2>Design tool: tuning panel</h2><p>Not part of the product. Hidden when printing. Turn the dials, then copy the numbers.</p>
+<label class="sl"><span>Density</span><output></output><input type="range" data-n="density" data-v="--d" data-x="" min="0.7" max="1.5" step="0.05" value="1"></label>
+<label class="sl"><span>Type scale</span><output></output><input type="range" data-n="type scale" data-v="--ratio" data-x="" min="1.1" max="1.4" step="0.01" value="1.25"></label>
+<label class="sl"><span>Corner radius</span><output></output><input type="range" data-n="corner radius" data-v="--rad" data-x="px" min="0" max="10" step="1" value="0"></label>
+<label class="sl"><span>Line weight</span><output></output><input type="range" data-n="line weight" data-v="--lw" data-x="px" min="1" max="3" step="0.5" value="1"></label>
+<label class="sl"><span>Contrast of surfaces</span><output></output><input type="range" data-n="contrast of surfaces" data-v="--sc" data-x="" min="0" max="24" step="1" value="4"></label>
+
+<fieldset><legend>Accent</legend><label><input type="radio" name="ac" value="ink" checked>Ink</label><label><input type="radio" name="ac" value="blue">Blue</label><label><input type="radio" name="ac" value="petrol">Petrol</label></fieldset>
+<fieldset><legend>Theme</legend><label><input type="radio" name="th" value="light">Light</label><label><input type="radio" name="th" value="dark">Dark</label></fieldset>
+<p id="con" role="status"></p><div class="row"><button class="btn" id="copy" type="button">Copy settings</button><button class="btn" id="reset" type="button">Reset</button><button class="btn" id="close" type="button">Close</button><span id="said2" role="status"></span></div><textarea id="set" readonly aria-label="Settings as text"></textarea>
+<h2 style="margin-top:14px">State element</h2><p>Today is the upper line, the change is the lower line. Reading and Simulating move; each also works as a still.</p><button class="btn" id="still" type="button">Pause motion</button><dl><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path class="gh" d="M4 10H102"/><path class="run" pathLength="100" style="--o:74.3" d="M4 10H78"/><path class="k head" style="--x:-55px" d="M74 6H82V14H74Z"/><path class="gh" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Reading</b><span>Today is being read, step by step. No comparison yet.</span></dd><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H102"/><path class="r" d="M8 10V22M31 10V22M54 10V22"/><path class="gh" d="M4 22H102"/><path class="run" pathLength="100" style="--o:70.6" d="M4 22H55"/><path class="k head" style="--x:-36px" d="M51 18H59V26H51Z"/><path class="gh" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Simulating</b><span>The change runs on a second line. A rung means both agree at that step.</span></dd><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H104M4 22H104"/><path class="r" d="M8 10V22M31 10V22M54 10V22M77 10V22M100 10V22"/><path class="k" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Proven</b><span>Every step agrees, and both lines end in one solid block.</span></dd><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H102"/><path class="r" d="M8 10V22"/><path d="M4 22H25"/><path class="bad" d="M28 18L36 26M36 18L28 26M44 34H120"/><path class="r" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Broken at a step</b><span>No rung, a cross, and the second line falls away.</span></dd><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H102"/><path class="r" d="M8 10V22M31 10V22M54 10V22"/><path d="M4 22H54"/><path class="unk" d="M54 22L64 18H102M54 22L64 34H120"/><path class="r" stroke-dasharray="3 2.5" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Cannot say</b><span>From this step the second line splits: both outcomes are possible.</span></dd></dl></form>
+<main id="main" tabindex="-1"><div class="top"><div class="verdict"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 1h8l5 5v8l-5 5H6l-5-5V6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l6 6M13 7l-6 6" stroke="currentColor" stroke-width="2.2"/></svg>FAIL</div><div><h1>Skip PingID on the corporate network</h1><p class="meta">CHG-2041. Source: PingOne, admin change request <a class="ev" href="#EV-4101">EV-4101</a>. Verdict VR-2041, 24 Nov 2026, 09:14 IST. Compared with snapshot <a class="ev" href="#EV-4102">EV-4102</a></p></div><div class="st"><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H102"/><path class="r" d="M8 10V22"/><path d="M4 22H25"/><path class="bad" d="M28 18L36 26M36 18L28 26M44 34H120"/><path class="r" d="M104 8H120V24H104Z"/></svg><p><b>Broken at step 2:</b> second factor <a class="ev" href="#EV-4106">EV-4106</a></p></div><div class="act"><button class="btn main" id="ticket" type="button">Copy for the ticket</button><a href="impact-graph-v2.html">Open impact graph</a><span id="said" role="status" class="meta"></span></div></div>
+<textarea id="tk" readonly hidden aria-label="Verdict as text">CHG-2041 FAIL: Skip PingID on the corporate network
+Verdict VR-2041, 24 Nov 2026, 09:14 IST
+Why it fails: Entra is still told that MFA happened, so a password alone opens cloud apps. Breaks INV-014. EV-4103 EV-4104 EV-4106
+What changes: PingOne stops asking for PingID on the corporate network. EV-4101
+Who is affected: 1,240 users seen on that network in 30 days, 17 of them privileged. EV-4107
+Suggested fix, not yet verified: send the MFA claim only when PingID actually ran, then submit the change again.
+What we could not model exactly: EV-4110
+Wording drafted by AI. Verdict, counts and diff come from the engine.</textarea>
+<div class="ans"><div><h2>Why it fails</h2><p class="why">Entra is still told that MFA happened, so <b>a password alone opens cloud apps</b>. Breaks INV-014. <a class="ev" href="#EV-4103">EV-4103</a> <a class="ev" href="#EV-4104">EV-4104</a> <a class="ev" href="#EV-4106">EV-4106</a></p></div><div><h2>What changes</h2><p>PingOne stops asking for PingID on the corporate network. <a class="ev" href="#EV-4101">EV-4101</a></p></div><div><h2>Who is affected</h2><p><b>1,240 users</b> seen on that network in 30 days, 17 of them privileged. <a class="ev" href="#EV-4107">EV-4107</a></p></div></div>
+<div class="foot"><p><b>Suggested fix, not yet verified:</b> send the MFA claim only when PingID actually ran, then submit the change again.</p><p class="muted">Wording drafted by AI. Verdict, counts and diff come from the engine.</p></div>
+<section class="g"><h2>Proof <span>Where it breaks</span></h2><div><section class="c"><h3>The same sign-in from the corporate network, today and after the change</h3><table role="table" class="trace"><caption class="vh">The same sign-in, step by step, today and after the change</caption><colgroup><col><col><col><col><col><col></colgroup><thead role="rowgroup"><tr role="row"><td role="cell"></td><th role="columnheader" scope="col">Password<span>PingOne</span></th><th role="columnheader" scope="col">Second factor<span>PingOne, PingID</span></th><th role="columnheader" scope="col">MFA claim<span>PingOne to Entra</span></th><th role="columnheader" scope="col">Access policy<span>Entra trust, CA-07</span></th><th role="columnheader" scope="col">Result<span>Exchange Online</span></th></tr></thead>
+<tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Today</th><td role="cell" class="" data-l="Password, PingOne"><span class="s">Correct</span>user-0417 <a class="ev" href="#EV-4107">EV-4107</a></td><td role="cell" class="" data-l="Second factor, PingOne, PingID"><span class="s">PingID runs</span>Always required <a class="ev" href="#EV-4101">EV-4101</a></td><td role="cell" class="" data-l="MFA claim, PingOne to Entra"><span class="s">Sent, true</span>Second factor happened <a class="ev" href="#EV-4103">EV-4103</a></td><td role="cell" class="" data-l="Access policy, Entra trust, CA-07"><span class="s">Met</span>CA-07 requires MFA <a class="ev" href="#EV-4104">EV-4104</a> <a class="ev" href="#EV-4105">EV-4105</a></td><td role="cell" class="" data-l="Result, Exchange Online"><span class="s">Opens</span>with two factors <a class="ev" href="#EV-4107">EV-4107</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">After the change</th><td role="cell" class="" data-l="Password, PingOne"><span class="s">Correct</span>user-0417 <a class="ev" href="#EV-4106">EV-4106</a></td><td role="cell" class="hot first" data-l="Second factor, PingOne, PingID"><span class="f">Differs from here</span><span class="s">PingID skipped</span>Corporate network <a class="ev" href="#EV-4101">EV-4101</a></td><td role="cell" class="hot" data-l="MFA claim, PingOne to Entra"><span class="f">Differs</span><span class="s">Sent, untrue</span>Claim is a constant <a class="ev" href="#EV-4103">EV-4103</a></td><td role="cell" class="hot" data-l="Access policy, Entra trust, CA-07"><span class="f">Differs</span><span class="s">Met anyway</span>Entra trusts the claim <a class="ev" href="#EV-4104">EV-4104</a> <a class="ev" href="#EV-4108">EV-4108</a></td><td role="cell" class="hot" data-l="Result, Exchange Online"><span class="f">Differs</span><span class="s">Opens</span>with a password only <a class="ev" href="#EV-4106">EV-4106</a></td></tr>
+</tbody></table></section><details><summary>Counterexample CX-2041-1, step by step</summary><div><ol class="steps"><li><div><b>user-0417</b> enters a correct password on the corporate network. <a class="ev" href="#EV-4106">EV-4106</a></div></li>
+<li><div><b>PingOne</b> matches the new condition and <b>skips PingID</b>. <a class="ev" href="#EV-4101">EV-4101</a></div></li>
+<li><div><b>PingOne</b> still sends the MFA claim, because the mapping is a constant. <a class="ev" href="#EV-4103">EV-4103</a></div></li>
+<li><div><b>Entra federation trust</b> accepts the claim as proof of MFA. <a class="ev" href="#EV-4104">EV-4104</a></div></li>
+<li><div><b>CA-07 &ldquo;Require MFA&rdquo;</b> counts as met. <a class="ev" href="#EV-4105">EV-4105</a> <a class="ev" href="#EV-4108">EV-4108</a></div></li>
+<li><div><b>Exchange Online opens</b> with one factor. This breaks <b>INV-014</b>: every cloud app needs a second factor. <a class="ev" href="#EV-4106">EV-4106</a></div></li>
+</ol></div></details></div></section>
+<section class="g"><h2>Reach <span>Who, and how many</span></h2><div><div class="two"><section class="c"><h3>What does this change do to past sign-ins?</h3><p class="src">Replay RP-0522, 25 Oct to 23 Nov 2026. As of 24 Nov, 09:13 IST. <a class="ev" href="#EV-4107">EV-4107</a></p><ul class="key"><li><span class="sw" aria-hidden="true"></span> Two factors</li><li><span class="sw FAIL" aria-hidden="true"></span> Password only</li></ul><table role="table" class=""><caption class="vh">Replayed sign-ins, today and after the change</caption><colgroup><col style="width:20%"><col><col style="width:90px"><col style="width:104px"></colgroup><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Replay of</th><th role="columnheader" scope="col"><span class="vh">Bar</span></th><th role="columnheader" scope="col" class=num>Two factors</th><th role="columnheader" scope="col" class=num>Password only</th></tr></thead>
+<tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Today</th><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="o" style="width:100.00%"></i></div></td><td role="cell" class=num data-l="Two factors">61,480</td><td role="cell" class=num data-l="Password only">0</td></tr>
+<tr role="row"><th role="rowheader" scope="row">After the change</th><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="o" style="width:37.84%"></i><i class="FAIL" style="width:62.16%"></i></div></td><td role="cell" class=num data-l="Two factors">23,266</td><td role="cell" class=num data-l="Password only">38,214</td></tr>
+</tbody></table><p class="note">Sign-ins, not users. VPN sign-ins are not counted. <a class="ev" href="#EV-4110">EV-4110</a></p></section><section class="c"><h3>Which apps open with a password only?</h3><p class="src">Replay RP-0522, 25 Oct to 23 Nov 2026. As of 24 Nov, 09:13 IST. <a class="ev" href="#EV-4107">EV-4107</a></p><table role="table" class=""><caption class="vh">Password-only sign-ins after the change, by app</caption><colgroup><col style="width:34%"><col><col style="width:80px"></colgroup><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">App</th><th role="columnheader" scope="col"><span class="vh">Bar</span></th><th role="columnheader" scope="col" class=num>Sign-ins</th></tr></thead>
+<tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Exchange Online</th><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="FAIL" style="width:100.00%"></i></div></td><td role="cell" class=num data-l="Sign-ins">18,902</td></tr>
+<tr role="row"><th role="rowheader" scope="row">SharePoint</th><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="FAIL" style="width:59.99%"></i></div></td><td role="cell" class=num data-l="Sign-ins">11,340</td></tr>
+<tr role="row"><th role="rowheader" scope="row">HR portal</th><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="FAIL" style="width:39.76%"></i></div></td><td role="cell" class=num data-l="Sign-ins">7,516</td></tr>
+<tr role="row"><th role="rowheader" scope="row">Admin portal</th><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="FAIL" style="width:2.41%"></i></div></td><td role="cell" class=num data-l="Sign-ins">456</td></tr>
+</tbody></table></section></div><section class="c"><h3>Who gains, who loses, and how many?</h3><p class="src">Replay RP-0522, 25 Oct to 23 Nov 2026. As of 24 Nov, 09:13 IST. <a class="ev" href="#EV-4107">EV-4107</a></p><table role="table" class=""><caption class="vh">Who gains and who loses</caption><colgroup><col style="width:16%"><col style="width:26%"><col style="width:16%"><col style="width:15%"><col><col style="width:110px"></colgroup><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Who</th><th role="columnheader" scope="col">Gains</th><th role="columnheader" scope="col">Loses</th><th role="columnheader" scope="col">Users</th><th role="columnheader" scope="col"><span class="vh">Bar</span></th><th role="columnheader" scope="col">Evidence</th></tr></thead>
+<tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Employees</th><td role="cell" data-l="Gains">Sign in with a password only, from the corporate network</td><td role="cell" data-l="Loses">No access lost</td><td role="cell" data-l="Users">1,102</td><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="FAIL" style="width:88.87%"></i></div></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4107">EV-4107</a> <a class="ev" href="#EV-4109">EV-4109</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">Contractors</th><td role="cell" data-l="Gains">Same</td><td role="cell" data-l="Loses">No access lost</td><td role="cell" data-l="Users">121</td><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="FAIL" style="width:9.76%"></i></div></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4107">EV-4107</a> <a class="ev" href="#EV-4109">EV-4109</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">Privileged role holders</th><td role="cell" data-l="Gains">Same, <b>including the Admin portal</b></td><td role="cell" data-l="Loses">No access lost</td><td role="cell" data-l="Users">17</td><td role="cell" class=bc data-l="Bar"><div class="b" aria-hidden="true"><i class="FAIL" style="width:1.37%"></i></div></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4107">EV-4107</a> <a class="ev" href="#EV-4109">EV-4109</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">Anyone holding a stolen password</th><td role="cell" data-l="Gains">Opens cloud apps if they can reach the corporate network</td><td role="cell" data-l="Loses">Nothing</td><td role="cell" data-l="Users">Not counted: possible scenario, not history</td><td role="cell" data-l="Bar"></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4106">EV-4106</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">Cloud apps under CA-07</th><td role="cell" data-l="Gains">Nothing</td><td role="cell" data-l="Loses"><b>The second factor</b>, on the corporate network</td><td role="cell" data-l="Users">4 apps</td><td role="cell" data-l="Bar"></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4105">EV-4105</a> <a class="ev" href="#EV-4106">EV-4106</a></td></tr>
+</tbody></table><p class="note">Bars compare users only, out of 1,240. <a class="ev" href="#EV-4107">EV-4107</a></p></section><details><summary>Sign-in evidence</summary><div><table role="table" class=""><caption class="vh">Sign-in evidence</caption><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Sign-in (2026, IST)</th><th role="columnheader" scope="col">User</th><th role="columnheader" scope="col">App</th><th role="columnheader" scope="col">Network</th><th role="columnheader" scope="col">Today</th><th role="columnheader" scope="col">After</th><th role="columnheader" scope="col">Evidence</th></tr></thead>
+<tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">23 Nov 17:42</th><td role="cell" data-l="User">user-0417 (employee)</td><td role="cell" data-l="App">Exchange Online</td><td role="cell" data-l="Network">Corporate</td><td role="cell" data-l="Today">Password + PingID</td><td role="cell" data-l="After"><b>Password only</b></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4107">EV-4107</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">23 Nov 16:08</th><td role="cell" data-l="User">user-2290 (contractor)</td><td role="cell" data-l="App">SharePoint</td><td role="cell" data-l="Network">Corporate</td><td role="cell" data-l="Today">Password + PingID</td><td role="cell" data-l="After"><b>Password only</b></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4107">EV-4107</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">23 Nov 11:31</th><td role="cell" data-l="User">user-0031 (privileged)</td><td role="cell" data-l="App">Admin portal</td><td role="cell" data-l="Network">Corporate</td><td role="cell" data-l="Today">Password + PingID</td><td role="cell" data-l="After"><b>Password only</b></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4107">EV-4107</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">22 Nov 09:05</th><td role="cell" data-l="User">user-1178 (employee)</td><td role="cell" data-l="App">HR portal</td><td role="cell" data-l="Network">Corporate</td><td role="cell" data-l="Today">Password + PingID</td><td role="cell" data-l="After"><b>Password only</b></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4107">EV-4107</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">22 Nov 08:57</th><td role="cell" data-l="User">user-0417 (employee)</td><td role="cell" data-l="App">Exchange Online</td><td role="cell" data-l="Network">Home</td><td role="cell" data-l="Today">Password + PingID</td><td role="cell" data-l="After">Password + PingID (no change)</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4107">EV-4107</a></td></tr>
+</tbody></table><p class="note">Five rows chosen by the engine from replay RP-0522, which found <b>1,240 users</b> on the corporate network. <a class="ev" href="#EV-4107">EV-4107</a></p></div></details></div></section>
+<section class="g"><h2>Cause <span>What the change touches</span></h2><div><section class="c"><h3>Policy diff: one field changes, three others now matter</h3><table role="table" class=""><caption class="vh">Semantic policy diff</caption><colgroup><col style="width:25%"><col style="width:19%"><col style="width:22%"><col style="width:21%"><col style="width:13%"></colgroup><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Field</th><th role="columnheader" scope="col">Before</th><th role="columnheader" scope="col">After</th><th role="columnheader" scope="col">Effect</th><th role="columnheader" scope="col">Evidence</th></tr></thead>
+<tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row"><span class="tag">Changed</span> PingOne &rsaquo; Workforce sign-on &rsaquo; PingID step &rsaquo; condition</th><td role="cell" data-l="Before">Always run</td><td role="cell" data-l="After"><b>Skip</b> when source IP is in Corporate network <span class="mono">203.0.113.0/24</span></td><td role="cell" data-l="Effect">PingID does not run on that network</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4101">EV-4101</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row"><span class="tag q">Unchanged</span> PingOne &rsaquo; Entra mapping &rsaquo; MFA claim</th><td role="cell" data-l="Before">Constant: always sent</td><td role="cell" data-l="After">Constant: always sent</td><td role="cell" data-l="Effect"><b>Now untrue</b> when PingID was skipped</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4103">EV-4103</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row"><span class="tag q">Unchanged</span> Entra &rsaquo; corp.example &rsaquo; <span class="mono">federatedIdp&shy;MfaBehavior</span></th><td role="cell" data-l="Before"><span class="mono">acceptIfMfa&shy;DoneBy&shy;FederatedIdp</span></td><td role="cell" data-l="After">Same</td><td role="cell" data-l="Effect">Entra trusts the claim, so it does not ask for a second factor</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4104">EV-4104</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row"><span class="tag q">Unchanged</span> Entra &rsaquo; CA-07 &rsaquo; grant</th><td role="cell" data-l="Before">Require MFA</td><td role="cell" data-l="After">Require MFA</td><td role="cell" data-l="Effect">Counts as met, with no second factor</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4105">EV-4105</a> <a class="ev" href="#EV-4108">EV-4108</a></td></tr>
+</tbody></table></section></div></section>
+<section class="g"><h2>Limits <span>Where we approximated</span></h2><div><section class="c"><h3>What we could not model exactly</h3><table role="table" class=""><caption class="vh">What we could not model exactly</caption><colgroup><col style="width:25%"><col style="width:28%"><col style="width:34%"><col style="width:13%"></colgroup><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Part</th><th role="columnheader" scope="col">What we did instead</th><th role="columnheader" scope="col">Can it change this verdict?</th><th role="columnheader" scope="col">Evidence</th></tr></thead>
+<tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">VPN traffic leaving through the corporate range</th><td role="cell" data-l="What we did instead">Not counted: VPN address data is not connected</td><td role="cell" data-l="Can it change this verdict?">No. But <b>more than 1,240 users</b> could be affected</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4110">EV-4110</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">PingOne live risk score</th><td role="cell" data-l="What we did instead">Solver allowed every value</td><td role="cell" data-l="Can it change this verdict?">No. The counterexample holds for every value</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4106">EV-4106</a> <a class="ev" href="#EV-4110">EV-4110</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">DaVinci custom node &ldquo;Helpdesk step-up&rdquo;</th><td role="cell" data-l="What we did instead">Treated as unknown</td><td role="cell" data-l="Can it change this verdict?">No. It is not on the counterexample path</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4110">EV-4110</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">Trusted-claim step in Entra</th><td role="cell" data-l="What we did instead">Modelled exactly, but Entra What-If does not test federation claims</td><td role="cell" data-l="Can it change this verdict?">No vendor simulator exists for this step. What-If confirmed that CA-07 applies</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-4104">EV-4104</a> <a class="ev" href="#EV-4108">EV-4108</a></td></tr>
+</tbody></table></section></div></section>
+</main>
+<aside class="dock" id="dock" aria-label="Evidence register"><details><summary>Evidence register<span>Select an evidence id to see its record. Escape returns.</span></summary><div class="in" tabindex="0" role="region" aria-label="Evidence records"><ul><li id="EV-4101" tabindex="-1"><b class="mono">EV-4101</b> ChangeSet<br><span class="muted">PingOne sign-on policy, before and after; read 09:12:40</span></li>
+<li id="EV-4102" tabindex="-1"><b class="mono">EV-4102</b> Snapshot SN-0198<br><span class="muted">All connected tenants, state before the change; read 09:12:58</span></li>
+<li id="EV-4103" tabindex="-1"><b class="mono">EV-4103</b> Claim mapping<br><span class="muted">PingOne to Entra attribute mapping; from SN-0198</span></li>
+<li id="EV-4104" tabindex="-1"><b class="mono">EV-4104</b> Federation trust<br><span class="muted">Entra domain corp.example; from SN-0198</span></li>
+<li id="EV-4105" tabindex="-1"><b class="mono">EV-4105</b> Access policy<br><span class="muted">Entra Conditional Access CA-07; from SN-0198</span></li>
+<li id="EV-4106" tabindex="-1"><b class="mono">EV-4106</b> Solver result SAT<br><span class="muted">Counterexample CX-2041-1, against INV-014; 09:13:51</span></li>
+<li id="EV-4107" tabindex="-1"><b class="mono">EV-4107</b> Replay RP-0522<br><span class="muted">Sign-ins, 25 Oct to 23 Nov 2026 (30 days); 09:13:20</span></li>
+<li id="EV-4108" tabindex="-1"><b class="mono">EV-4108</b> Vendor oracle<br><span class="muted">Entra What-If run for CX-2041-1; 09:14:02</span></li>
+<li id="EV-4109" tabindex="-1"><b class="mono">EV-4109</b> Group membership<br><span class="muted">Saviynt to Entra groups; from SN-0198</span></li>
+<li id="EV-4110" tabindex="-1"><b class="mono">EV-4110</b> Model coverage<br><span class="muted">What was exact and what was approximated; 09:14:05</span></li>
+</ul></div></details></aside>
+<script>
+(function(){var r=document.documentElement,$=function(i){return document.getElementById(i)},b=$('theme'),c=$('collapse'),m=$('menu'),n=$('nav'),k=$('dock'),d=k.querySelector('details'),from=null,narrow=matchMedia('(max-width:720px)');
+function save(x,y){try{localStorage.setItem(x,y)}catch(e){}}
+function theme(t){r.dataset.theme=t;save('theme',t);b.textContent=t==='dark'?'Light theme':'Dark theme';document.querySelectorAll('[name=th]').forEach(function(i){i.checked=i.value===t})}
+b.onclick=function(){theme(r.dataset.theme==='dark'?'light':'dark');show()};theme(r.dataset.theme);
+function rail(){var e=r.dataset.nav!=='collapsed';c.setAttribute('aria-expanded',e);c.textContent=e?'Collapse':'Expand'}
+c.onclick=function(){r.dataset.nav=r.dataset.nav==='collapsed'?'expanded':'collapsed';save('nav',r.dataset.nav);rail()};rail();
+function menu(o){n.dataset.open=o?'yes':'no';m.setAttribute('aria-expanded',o)}
+narrow.onchange=function(){menu(false)};menu(false);m.onclick=function(){menu(n.dataset.open!=='yes')};
+$('tonav').onclick=function(){if(narrow.matches)menu(true)};
+function tip(){delete n.dataset.tip}n.addEventListener('mouseover',tip);n.addEventListener('focusin',tip);
+function docked(){return getComputedStyle(k).position==='sticky'}
+new ResizeObserver(function(){r.style.setProperty('--dock',(docked()?k.offsetHeight+8:12)+'px')}).observe(k);
+document.addEventListener('click',function(e){var a=e.target.closest('a.ev');if(!a)return;e.preventDefault();from=a;var li=$(a.hash.slice(1)),o=k.querySelector('.on');
+d.open=true;if(o)o.className='';li.className='on';li.focus({preventScroll:true});k.querySelector('.in').scrollTop=li.offsetTop-8;if(!docked())li.scrollIntoView()});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;
+if(d.open&&k.contains(document.activeElement)){d.open=false;(from||d.firstChild).focus();from=null;return}
+if(narrow.matches&&n.dataset.open==='yes'){menu(false);m.focus();return}n.dataset.tip='off'});
+function copy(t,say){function no(){t.hidden=false;t.focus();t.select();say.textContent='Clipboard blocked. The text is selected.'}
+if(!navigator.clipboard)return no();navigator.clipboard.writeText(t.value).then(function(){say.textContent='Copied'},no)}
+$('ticket').onclick=function(){copy($('tk'),$('said'))};
+/* a printed page shows folded evidence */
+var folded=[];addEventListener('beforeprint',function(){folded=[].slice.call(document.querySelectorAll('details:not([open])'));folded.forEach(function(x){x.open=true})});addEventListener('afterprint',function(){folded.forEach(function(x){x.open=false})});
+/* design tool below: it changes style settings only */
+var f=$('tune'),tb=$('tuneb'),sl=[].slice.call(f.querySelectorAll('[type=range]')),cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+function tune(o){f.hidden=!o;tb.setAttribute('aria-expanded',o);r.dataset.tune=o?'open':'closed'}
+tb.onclick=function(){tune(f.hidden);if(!f.hidden)$('close').focus()};$('close').onclick=function(){tune(false);tb.focus()};tune(new URLSearchParams(location.search).get('tune')==='open');
+function lum(v){var p=document.createElement('i');p.style.color='var('+v+')';document.body.append(p);cv.fillStyle=getComputedStyle(p).color;p.remove();cv.fillRect(0,0,1,1);return [].slice.call(cv.getImageData(0,0,1,1).data,0,3).map(function(x){x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)}).reduce(function(s,x,i){return s+x*[.2126,.7152,.0722][i]},0)}
+function worst(){var keep=r.dataset.theme,out=[];['light','dark'].forEach(function(t){r.dataset.theme=t;var low=[99];
+[['--text','--text-muted','--accent','--verdict-fail','--surface'],['--text','--text-muted','--accent','--surface-sunken'],['--text','--accent','--verdict-fail','--verdict-fail-bg'],['--surface','--verdict-fail'],['--surface','--accent']].forEach(function(p){var bg=p.pop(),B=lum(bg);
+p.forEach(function(x){var A=lum(x),q=(Math.max(A,B)+.05)/(Math.min(A,B)+.05);if(q<low[0])low=[q,x,bg]})});out.push({t:t,q:low[0],p:low[1].slice(2)+' on '+low[2].slice(2)})});r.dataset.theme=keep;return out}
+function show(){sl.forEach(function(i){r.style.setProperty(i.dataset.v,i.value+(i.dataset.x||''));i.parentNode.querySelector('output').textContent=i.value+(i.dataset.x||'')});
+r.dataset.accent=f.querySelector('[name=ac]:checked').value;
+var w=worst(),bad=w.some(function(x){return x.q<4.5}),e=$('con');e.toggleAttribute('data-low',bad);
+e.textContent=(bad?'Text contrast is BELOW 4.5:1. ':'All text is at least 4.5:1. ')+w.map(function(x){return 'Lowest in '+x.t+': '+(Math.floor(x.q*100)/100).toFixed(2)+' ('+x.p+')'}).join('. ')+'.';
+$('set').value=sl.map(function(i){return i.dataset.n+': '+i.value+(i.dataset.x||'')}).concat('accent: '+r.dataset.accent,'theme: '+r.dataset.theme,e.textContent).join('\n')}
+f.addEventListener('input',function(e){if(e.target.name==='th')theme(e.target.value);show()});
+$('reset').onclick=function(){f.reset();theme(r.dataset.theme);show()};f.onsubmit=function(e){e.preventDefault()};
+$('copy').onclick=function(){copy($('set'),$('said2'))};
+$('still').onclick=function(){var o=r.toggleAttribute('data-still');this.textContent=o?'Play motion':'Pause motion'};show()})();
+</script>
+</body>
+</html>
