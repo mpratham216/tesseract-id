@@ -92,7 +92,10 @@ const REMOTE = [
   "control-remote-protocol-relative.ts",
   "control-remote-upper.ts",
   "control-remote-dynamic-template.ts",
-  ...["js", "jsx", "mjs", "mts"].flatMap((e) => [`control-remote-import-ext.${e}`, `control-remote-reexport-ext.${e}`]),
+  ...["js", "jsx", "mjs", "mts"].flatMap((e) => [
+    `control-remote-import-ext.${e}`,
+    `control-remote-reexport-ext.${e}`,
+  ]),
 ];
 const HTML = [
   "control-dangerous-html-ext.jsx",
