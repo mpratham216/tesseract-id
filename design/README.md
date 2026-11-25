@@ -26,6 +26,17 @@ Evidence ids and field names are **provisional**: `contracts/` does not exist ye
 
 **Round 4** (25 Nov 2026). `verdict-fail-v3.html` (add `?tune=open` for the dials) and `logo-round-4.html`.
 
+**Round 5** (25 Nov 2026). `logo-motion.html`; the moving logo is also in `verdict-fail-v3.html`. Still files: `logo/moved-cell-still.svg`, `logo/moved-cell-favicon.svg`.
+
+## Round 5 decisions
+- **Breathe is recommended,** 5 s moving and 0.6 s still. Every frame is the logo. Inside out shows a faint X, then nested squares (target-like at 24 px), and briefly shrinks.
+- **Depth, not resizing:** the frame stays; the cell scales towards one off-centre point. Only CSS `transform` (and `opacity` in Inside out).
+- **The bar sits on the mark's top edge but does not join it.** Joined, the mark cannot stand alone.
+- **Pause** is in the header, remembered, and holds the frame. Reduced motion and print show the still. A hidden tab pauses.
+- **Build under CSP:** external styles and scripts, a favicon file, no `style` attributes; set `--paper` to the colour behind the mark.
+
+Checked: no dial setting pushes the cell out of the frame in Breathe; the running animation is the same object before and after the navigation closes, and the mark stays at 16 px. Main-thread load was about 1% moving or paused, so the cost is below the noise; GPU and battery cost UNVERIFIED.
+
 ## Round 4 decisions
 - **One flat sheet, no cards.** Hairlines, four type sizes, one family. Verdict, reason and main action come first, then Proof, Reach, Cause, Limits. "Why it fails" leads.
 - **Ink is the default accent,** so only a verdict has colour. Blue and petrol are on the dial.
