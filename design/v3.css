@@ -1,4 +1,4 @@
-/* Tesseract ID v3: shared by the start page and the six v3 pages. Rules for one page only stay in that page. */
+/* Tesseract ID v3: shared by the start page and the v3 pages. Rules for one page only stay in that page. */
 :root{color-scheme:light dark;
   --surface:light-dark(#ffffff,#141b21);
   --text:light-dark(#14202a,#e6edf1);
@@ -51,7 +51,7 @@ a{color:var(--accent)}:focus-visible{outline:3px solid var(--focus);outline-offs
  [data-nav=collapsed] .nav .t{position:absolute;left:100%;top:0;height:100%;display:flex;align-items:center;padding:0 14px;background:var(--surface);border:max(1px,var(--lw)) solid var(--control);white-space:nowrap;clip-path:inset(50%);z-index:5}
  [data-nav=collapsed] .nav:not([data-tip=off]) a:is(:hover,:focus-visible) .t{clip-path:none}
  [data-nav=collapsed] .nav h2{padding:0;height:calc(var(--u)*4)}[data-nav=collapsed] .nav button{padding:0;font-size:0;text-align:center}[data-nav=collapsed] .nav button::before{content:"\203A" / "";font-size:20px}}
-@media(min-width:721px) and (max-height:800px){.brand,.nav{position:absolute}.nav{bottom:auto;min-height:calc(100% - 48px)}}
+@media(min-width:721px) and (max-height:719px){.brand,.nav{position:absolute}.nav{bottom:auto;min-height:calc(100% - 48px)}}
 @media(max-width:720px){.nav button{display:none}.nav[data-open=no]{display:none}}
 /* page: one flat sheet, hairlines, no cards */
 main{flex:1;width:100%;max-width:1600px;container-type:inline-size}
