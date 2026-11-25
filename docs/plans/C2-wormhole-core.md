@@ -1,5 +1,5 @@
 # C2 · Wormhole core: Plan
-*Linear TES-22 · 2026-11-24 · status: **Approved (PO, 2026-11-25); re-approval pending** for the C2-S1 amendments: authorizer per attempt and its ordering, origin pin and cursor origin, audit columns, retry rules, story split and sizes (S2b). S2 does not start before it · Lit* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval.
+*Linear TES-22 · 2026-11-24 · status: **Approved (PO, 2026-11-25); re-approval pending** for the C2-S1 amendments: authorizer per attempt and its ordering, origin pin and cursor origin, audit columns, retry rules, story split and sizes (S2b), JSON-escape check. S2 does not start before it · Lit* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval.
 
 ## Goal
 The platform can read a vendor safely: fetch a credential from Vault, make read-only calls to an allow-listed host, audit every call, and store the result as a versioned, hashed snapshot.
@@ -58,7 +58,7 @@ Why a fifth module: both `credentials` (token endpoint) and `wormhole` (reads) n
 | Vault down, sealed, 403 or timeout | Cached token usable until expiry, then `VAULT_UNAVAILABLE` or `VAULT_DENIED`; the platform still starts |
 | Entry missing, malformed, host not allowed, or `apiOrigin` differs from the running sync's pinned origin | `NOT_CONFIGURED` / `BINDING_REJECTED`; no vendor call |
 | Token endpoint 4xx / 5xx | `REJECTED` (no retry) / retry policy below, then `UNAVAILABLE` |
-| Vendor or Vault response contains, verbatim, the token just sent (any status, body or returned header) | `CREDENTIAL_ECHO`, no status, no retry; nothing of the response is stored, logged or returned; the sync aborts and publishes nothing (Vault: the exchange fails) |
+| Vendor or Vault response contains the token just sent, verbatim (any status, body or returned header) or JSON-escaped once (body, valid JSON or not) | `CREDENTIAL_ECHO`, no status, no retry; nothing of the response is stored, logged or returned; the sync aborts and publishes nothing (Vault: the exchange fails) |
 | Any other exception | Rethrown with reason and status only. No body, no cause chain from the HTTP client |
 
 ## Vendor HTTP host
@@ -104,7 +104,7 @@ Assets: vendor credentials, Vault token, customer directory data, audit integrit
 |---|---|---|
 | Secret in log, exception, health or DB | `Secret`, body-free errors, TRACE sentinel sweep (S9) | Heap dumps; `jdk.httpclient.HttpClient.log` (S2 refuses to start if set) |
 | Malicious `nextLink` or redirect steals the bearer (SSRF) | Origin binding, allow-list, no redirects, address check | DNS timing gap |
-| Vendor echoes the token into a body or request id | Echo guard in `egress` (S2b) | Encoded, split or different tokens (ADR-0008 limits) |
+| Vendor echoes the token into a body or request id | Echo guard in `egress` (S2b) | Encoded (base64, URL, hex), double-escaped, split, hashed or different tokens (ADR-0008 limits) |
 | Config or DB edit redirects a secret | Binding lives in Vault **and** allow-list | Vault admin compromise |
 | Connector bug writes to the customer | GET-only factory, ArchUnit, read-only scopes | A vendor GET with side effects |
 | Other module takes credentials | ArchUnit dependents rule, Modulith | Reflection, malicious dependency (SCA and review) |
@@ -121,7 +121,7 @@ All estimates are at most 400 changed lines and 10 steps, tests included; a stor
 |---|---|---|---|
 | **S1** ADR-0008 (broker and egress), ADR-0009 (data ownership and snapshots), ADR-0002/0004 notes, draw.io C2 diagram | Architect | docs | plan approval |
 | **S2** `egress` guarded clients and boundary rules | Java | 380 | S1 |
-| **S2b** `egress` echo guard (split: S2 is full) | Java | 190 | S2 |
+| **S2b** `egress` echo guard, JSON escapes included (split: S2 is full) | Java | 270 | S2 |
 | **S3** `audit` append-only log | Java | 250 | S1 |
 | **S4** `credentials`: Vault read, `Secret`, binding checks | Java | 350 | S2b, S3 |
 | **S5** `credentials`: token exchange, cache, rotation, authorizer | Java | 350 | S4 |
@@ -138,7 +138,7 @@ All estimates are at most 400 changed lines and 10 steps, tests included; a stor
 3. A 302 is not followed; an ambient proxy is ignored; a TLS name mismatch fails.
 4. Slow headers **and** slow-drip body end at the exchange timeout; a 32 MB + 1 byte body fails.
 5. `tokenEndpoint` accepts POST to that exact URI only. Startup fails if JDK HTTP logging is set. Boundary rules 1-5 with bad fixtures. Every S2 authorizer stub sets one valid Bearer header (S2b refuses to send without it).
-6. **S2b (echo guard):** the four S2b rows of ADR-0008's test table ("keeps nothing", "echoes the sent token", "cannot be blinded", "unscanned response").
+6. **S2b (echo guard):** the five S2b rows of ADR-0008's test table ("keeps nothing", "echoes the sent token", "JSON-escaped echo", "cannot be blinded", "unscanned response").
 
 **S3 (audit)**
 1. ATTEMPT and OUTCOME survive rollback of a surrounding transaction. 2. UPDATE, DELETE and TRUNCATE fail. 3. A hostile vendor request id is dropped. 4. The API has no free-text parameter, and the columns equal the approved list exactly. 5. A failed write throws to the caller. 6. `VAULT_READ` and `TOKEN` rows are accepted only without sync run id, vendor, object count and vendor request id, `READ` only with sync run id and vendor; `host` is refused for `VAULT_READ` and required for the others; an ATTEMPT with any result column is rejected (direct SQL). 7. For every category without a response, an OUTCOME with a status, bytes, object count or request id is rejected (direct SQL, each column alone). 8. Per purpose, OUTCOME's identity columns equal the ATTEMPT's; an unknown call id or a second OUTCOME throws and writes nothing.
@@ -196,4 +196,4 @@ All estimates are at most 400 changed lines and 10 steps, tests included; a stor
 | D6 | Snapshots store vendor-native JSON; where normalisation to IR lives | **Decided:** store native now; the C3 plan decides the place |
 | D7 | Retention of snapshots and audit | **Decided for synthetic data only:** keep everything. **Open condition:** the PO must set retention before C3 reads a real tenant |
 | D8 | Property tests | **Decided:** seeded generators in JUnit now; jqwik only once verified on JUnit 6 |
-| D9 | C2-S1 questions: `VendorAuthorizer`; audit rows without sync run id; token echo; number caps | **Decided:** yes; yes; echo risk **not accepted**, `egress` refuses it; yes |
+| D9 | C2-S1 questions: `VendorAuthorizer`; audit rows without sync run id; token echo; number caps | **Decided:** yes; yes; echo risk **not accepted**, `egress` refuses it, JSON-escaped copies too ("add it"); yes |
