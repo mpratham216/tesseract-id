@@ -87,11 +87,11 @@ Every component goes through the same agile loop, using the software-factory met
 **Java (`tesseract-platform`)**
 - **Spring Boot 4.x** and **Spring Modulith**: a *modular monolith* whose module boundaries are verified in tests. No microservices yet.
 - **Spring Security:** OAuth2 resource server, method security.
-- **Spring Data JDBC** + **Flyway** on **PostgreSQL** (snapshots stored as JSONB with content hashes).
-- **Resilience4j** for retries, rate limits and circuit breakers on vendor APIs.
-- Secrets: **HashiCorp Vault** (or Azure Key Vault) through Spring Cloud Vault.
+- **`JdbcClient`** (no Spring Data JDBC; C2 D2) + **Flyway** on **PostgreSQL** (snapshots stored as JSONB with content hashes).
+- Retries and rate limits on vendor APIs: a small loop and a semaphore (no Resilience4j; C2 D2).
+- Secrets: **HashiCorp Vault** (or Azure Key Vault) through plain `RestClient` (no Spring Cloud Vault; C2 D1).
 - **Gradle (Kotlin DSL)**.
-- Tests: **JUnit Jupiter + AssertJ + Testcontainers + ArchUnit**, plus **jqwik** for property tests.
+- Tests: **JUnit Jupiter + AssertJ + Testcontainers + ArchUnit**, plus seeded generators in JUnit for property tests (jqwik only once verified on JUnit 6; C2 D8).
 
 **Python (`tesseract-engine`)**
 - **FastAPI + Pydantic v2** (strictly typed models generated from the IR schema).
