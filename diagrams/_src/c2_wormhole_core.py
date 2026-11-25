@@ -14,7 +14,7 @@ d.node("worm", 60, 170, 240, 100,
 d.node("cred", 440, 170, 250, 100,
        ["credentials", "only reader of vendor secrets", "token cache (memory only)", "returns VendorAuthorizer"], "red")
 d.node("egr", 800, 170, 210, 100,
-       ["egress", "GET only · exact hosts", "no redirects · no proxy", "keeps nothing after a call"], "red")
+       ["egress", "GET only · exact hosts", "no redirects · no proxy", "refuses a token echo", "keeps nothing after a call"], "red")
 d.node("snap", 60, 420, 240, 80, ["snapshots", "canonical hash · versions", "publish · delta · leases"], "green")
 d.node("aud", 440, 420, 250, 80, ["audit", "ATTEMPT before · OUTCOME after", "no ATTEMPT row = no call"], "green")
 
@@ -24,9 +24,10 @@ d.edge("e3", "cred", "egr", [(690, 220), (800, 220)], "Vault, token")
 d.edge("e4", "worm", "egr", [(250, 270), (250, 320), (905, 320), (905, 270)], "get(uri) + opaque authorizer")
 d.edge("e5", "worm", "snap", [(120, 270), (120, 420)], "stage, publish")
 d.edge("e6", "worm", "aud", [(200, 270), (200, 370), (500, 370), (500, 420)])
-d.edge("e7", "cred", "aud", [(620, 270), (620, 420)])
+d.edge("e7", "cred", "aud", [(675, 270), (675, 345), (675, 420)])
 
-d.group("g_db", 30, 550, 1010, 110, "Postgres · one schema per module · no cross-schema SQL")
+d.group("g_db", 30, 550, 1010, 110, "Postgres")
+d.text("db_note", 730, 585, 280, 55, "one schema per module · no cross-schema SQL")
 d.node("db_s", 60, 585, 240, 55, ["schema snapshots", "vendor-native JSON · PII"], "yellow")
 d.node("db_a", 440, 585, 250, 55, ["schema audit", "append-only · no bodies, no URIs"], "yellow")
 d.edge("e8", "snap", "db_s", [(180, 500), (180, 585)])

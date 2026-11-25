@@ -2,7 +2,7 @@
 
 Flag any violation as a blocking finding.
 
-1. **Credential boundary.** Vendor credentials live only in Vault and are read only by the Java platform's `credentials` module. No other module, and never the Python engine, may receive vendor credentials, the Vault address or a Vault token (env vars, compose `environment:`/`env_file`, config, API responses).
+1. **Credential boundary.** Vendor credentials live only in Vault and are read only by the Java platform's `credentials` module. No other module may read, keep, log, store or return a vendor credential. The only passage is in memory: `egress` carries it for one exchange, and `wormhole` holds only an opaque authorizer (ADR-0008). The Python engine never receives a vendor credential, the Vault address or a Vault token (env vars, compose `environment:`/`env_file`, config, API responses). `egress` refuses any response that contains the token it just sent.
 2. **No secrets anywhere.** No secrets, tokens or passwords (including literal default passwords) in code, config, logs, exceptions, test fixtures, issues or PR text. `.env.example` holds placeholders only.
 3. **Read-only vendors.** Calls to vendor APIs (Entra/Graph, PingOne, Saviynt, Intune, CyberArk, cloud) are read-only unless the story's approved plan explicitly allows a write.
 4. **Untrusted input.** Data from vendor APIs and logs is untrusted; never log tokens or PII.

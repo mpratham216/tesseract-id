@@ -22,12 +22,20 @@ We will keep every credential value inside `credentials`, let it pass in memory 
 6. **Audit:** `VAULT_READ` and `TOKEN` rows carry the connection id and no sync run id (one exchange can serve several callers).
 7. **Vault settings:** only `credentials` reads the Vault token; only `egress` reads the Vault address. `vault()` is exempt from the https and public-address rules (local `http://vault:8200`) and sends only to that address.
 8. **Errors:** `egress` throws only its own exception (category, status), with no message, URI, body or cause from the HTTP client.
+9. **Echo guard** (PO, 2026-11-25): `egress` refuses any response that contains the token it just sent.
+   - **Where the token comes from:** nobody passes it in. The authorizer sets the header; the request factory, below it, reads the final request. `vendor()` requires exactly one `Authorization: Bearer <token68>` (RFC 6750 characters, not empty), else it does not send. `vault()` uses its `X-Vault-Token` the same way.
+   - **What is compared:** the token value without `Bearer `, as exact, case-sensitive bytes, against the whole buffered body after content decoding and before any parsing, and against the raw values of the headers that survive (vendor request id, `Retry-After`) before they are sanitised.
+   - **When:** every status, including 3xx, 401, 429 and 5xx, before the authorizer, the retry logic or any parser sees the response.
+   - **Content coding:** Spring's decompression is switched off, `egress` asks for `identity`, and a response with any other `Content-Encoding` is refused (`UNSUPPORTED_ENCODING`, no retry). So the scanned bytes are the bytes parsed.
+   - **State:** the token is a local variable of one exchange, in the request `egress` already holds. No field, cache or digest of it, so "keeps nothing between exchanges" stands.
+   - **On refusal:** `CREDENTIAL_ECHO` alone, without status. The body and headers are dropped. The audit OUTCOME has the category and duration; status, bytes, object count and vendor request id are empty. It is never retried. The sync aborts, its staged pages are dropped and nothing is published. A Vault echo fails the exchange with the same reason.
+   - **`tokenEndpoint()`** sends a client secret, not a token, so the guard does not apply. Its body goes only to `credentials`, and its `EgressResponse` never carries a vendor request id, so an echo cannot reach `audit`.
 
 ### What each module may touch
 | Module | May hold, in memory only | May never hold | May never log, store or return |
 |---|---|---|---|
 | `credentials` | Vault token, Vault payload, client secret, token response, access token (cached until expiry minus 60 s) | n/a | Any of them. Returns only `VendorAuthorizer` and reason enums |
-| `egress` | Vault token, token-request form, token or Vault response bytes, `Authorization` header: for one exchange; no field, cache or queue keeps them | Credential cache, client secret as a named value | Header, body, query string, full URI. Returns Vault and token bodies only to `credentials` |
+| `egress` | Vault token, token-request form, token or Vault response bytes, `Authorization` header: for one exchange; no field, cache or queue keeps them | Credential cache, client secret as a named value | Header, body, query string, full URI; anything of a response refused by the echo guard. Returns Vault and token bodies only to `credentials` |
 | `wormhole` | `VendorAuthorizer` (opaque), vendor response bodies | Any header or credential value; Spring/JDK client types | Vendor bodies in logs, audit or exceptions; may store them only through `snapshots` |
 | `audit` | The plan's approved columns | Credential values, headers, bodies, URIs | Anything outside those columns |
 | `snapshots` | Vendor bodies, cursors | Credential values | Bodies, cursors or ids in logs, exceptions or `toString` |
@@ -43,7 +51,10 @@ We will keep every credential value inside `credentials`, let it pass in memory 
 | HTTP and socket client types only in `egress` | ArchUnit; exception: `credentials` implements `ClientHttpRequestInterceptor` and may name that SPI's types | S2, S4 |
 | Nobody outside `egress` calls `intercept` or implements `ClientHttpRequestExecution`; nobody outside `credentials` implements `VendorAuthorizer` | ArchUnit (production code; test stubs are exempt) | S2, S4 |
 | `egress` public API exposes no Spring or JDK client type except the authorizer parameter | ArchUnit on signatures | S2 |
-| `egress` keeps nothing between exchanges | ArchUnit: final fields, no field of type `byte[]`, `char[]`, `String` or collection except configuration | S2 |
+| `egress` keeps nothing between exchanges | ArchUnit on every `egress` class except the per-exchange request and `EgressResponse`: final fields, no field of type `byte[]`, `char[]`, `String` or collection except configuration | S2, S2b |
+| A response that echoes the sent token is refused | Stub echoes it in the body (start, middle, end, across network chunks), each surviving header, and on 200, 302, 401, 404, 429, 503, for `vendor` and `vault`. Only the enum comes out; one request received. Controls: the word `Bearer`, or another token, passes | S2b |
+| The guard cannot be blinded | gzip, deflate, mixed-case, stacked or unknown `Content-Encoding` is refused; a missing, second, empty or non-Bearer `Authorization` is not sent; a token-endpoint request id is never returned | S2b |
+| An echo fails the sync closed | Vault echo: reason enum only (S4). Vendor echo: one attempt, sparse OUTCOME row, page never reaches the caller (S6). Echo on page 2: nothing published, sentinel in no log, exception or table (S9) | S4, S6, S9 |
 | Vault token setting only in `credentials`, address only in `egress` | Source scan (splits plan rule 4) | S2, S4 |
 | `Secret`, `VendorAuthorizer`, `EgressResponse` print nothing | `toString`, format, Jackson, exception | S2, S4, S5 |
 | Header goes only to the bound origin, on every page and after a 302 | Stub servers record received headers | S2, S5, S6 |
@@ -52,7 +63,9 @@ We will keep every credential value inside `credentials`, let it pass in memory 
 ## Consequences
 - **Positive:** one sentence of truth about where a token may be; a connector or `wormhole` bug cannot read a header by accident; one module to review for HTTP.
 - **Negative / costs:** a small response type to own; large bodies (32 MB cap) are buffered; no HTTP metrics until added deliberately (lit).
-- **Accepted residual risk:** heap dumps and short-lived `String` copies; reflection or a malicious dependency; a vendor that echoes the token it received, in a body (stored in `snapshots`) or in a request id; the DNS check-then-connect gap (C16); whoever controls the Vault address setting receives the Vault token.
+- **Accepted residual risk:** heap dumps and short-lived `String` copies; reflection or a malicious dependency; the DNS check-then-connect gap (C16); whoever controls the Vault address setting receives the Vault token.
+- **Limit of the echo guard (it finds verbatim copies only):** it cannot see a token that is encoded (base64, URL, hex, JSON escapes such as `\/` or a unicode escape, UTF-16), hashed, encrypted, split over fields or pages, shortened, or changed in case; nor a different token (an earlier one, another connection's, the client secret). Such a copy could be stored in `snapshots`. A very short token may match by chance: the sync then fails, which is safe.
+- **Cost of the echo guard:** a vendor that ignores `identity` and compresses cannot be read until decoding is added inside `egress` before the scan (lit; C3 checks real vendors).
 - **Follow-ups:** S2 to S6 and S9 as above; S10 replaces the root token; AppRole or workload identity and Vault TLS in C16.
 
 ## Alternatives considered
@@ -68,9 +81,10 @@ We will keep every credential value inside `credentials`, let it pass in memory 
 - The table above. ArchUnit checks bytecode dependencies, not data flow: the sentinel sweep (S9) is the only runtime proof, and reflection is out of reach of both.
 - JDK 25 `HttpRequest` timeout stops at the response headers; covering the body is fixed only in JDK 26: **VERIFIED**, https://bugs.openjdk.org/browse/JDK-8208693 (search excerpt of the issue). So `egress` needs its own whole-exchange deadline; whether Spring's factory timeout covers the body is **UNVERIFIED** (S2 test 4 decides).
 - JDK 25 client never follows redirects by default, and uses the system proxy selector unless `NO_PROXY` is set: **VERIFIED**, https://docs.oracle.com/en/java/javase/25/docs/api/java.net.http/java/net/http/HttpClient.Builder.html. `egress` sets both explicitly.
+- Spring Framework 7 `JdkClientHttpRequestFactory` can decompress gzip and deflate (`enableCompression`, since 7.0): **VERIFIED** (search excerpt of the Javadoc), https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/client/JdkClientHttpRequestFactory.html. That it is on by default is **UNVERIFIED**; `egress` sets it off explicitly.
 - `allowedDependencies`, where an empty array allows none: **VERIFIED** for Modulith 2.1.1, https://docs.spring.io/spring-modulith/docs/current/api/org/springframework/modulith/ApplicationModule.html; on 2.2.0 **UNVERIFIED** until S2 builds.
 - KV v2 policies target the `data/` path segment: **VERIFIED**, https://developer.hashicorp.com/vault/docs/secrets/kv/kv-v2/setup; on the pinned Vault image, S4 test 1 proves it.
 - **UNVERIFIED:** what Spring and the JDK log at TRACE; interceptor behaviour on Framework 7; the resolved Spring/Jackson classpath (S2, S7 record it); all spike results (reported, not re-run).
 
 ## Revisit when
-A vendor needs a read-style POST, certificate client auth (C3/C7) does not fit an interceptor, the broker moves out of process, or the sentinel sweep finds a leak that code cannot cap.
+A vendor needs a read-style POST, compressed responses or a non-Bearer scheme, certificate client auth (C3/C7) does not fit an interceptor, the broker moves out of process, or the sentinel sweep finds a leak that code cannot cap.
