@@ -425,7 +425,8 @@ def test_lint_error_in_pyi_stub_is_blocked(installed: Path) -> None:
 
 def test_intent_to_add_file_does_not_break_the_hook(installed: Path) -> None:
     def stage(r: Path) -> None:
-        _put(r, "engine/src/tesseract_engine/probe_ok.py", CLEAN_PY)
+        # Own name and content: must differ from anything an earlier test committed.
+        _put(r, "engine/src/tesseract_engine/probe_intent.py", '"""Intent probe."""\n\nINTENT = 7\n')
         _put(r, "notes/later.txt", "placeholder\n", add=False)
         assert _git(r, "add", "-N", "--", "notes/later.txt").returncode == 0
 
