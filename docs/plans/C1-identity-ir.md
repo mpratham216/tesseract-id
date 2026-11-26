@@ -35,7 +35,7 @@ Every entity also has `id`, `provenance` and `fidelity` (sections 4-6). `Fact<X>
 
 **`observed` and `context` are separate objects** so C5 cannot see the answer it is graded on. Application and service-principal entities are not in v0: policies refer to apps by id only.
 
-**C1-S1 findings applied (D8; F-numbers of the [evidence](../research/c1-vendor-evidence.md); rules in ADR-0007 rule 8).** F1: `scope` is `tenant` only when `directoryScopeId` is exactly `/` and `appScopeId` is null or absent; `active: false` rows come only from `unifiedRoleEligibilitySchedule` (C3 names both resources). F2/F8: risk `hidden` is an `opaque` condition member and an approximated context value; the sign-in log source of `userRisk` is **UNVERIFIED** (approximated until verified). F4: C3 always sends `Prefer: include-unknown-enum-members`. F7: `domainId` is exact only when the `userPrincipalName` suffix equals a `Domain.name` in the same snapshot (exact string match), else approximated (`danglingReference`); that the suffix selects the federation trust is **UNVERIFIED** and the C5 plan verifies it before a verdict relies on it. F9: a grant read without the `authenticationStrength` relationship is `opaque`. F6: no Graph beta reads; `methodsUsed` stays `notCollected`.
+**C1-S1 findings applied (D8; F-numbers of the [evidence](../research/c1-vendor-evidence.md); rules in ADR-0007 rule 8).** F1: `scope` is `tenant` only when `directoryScopeId` is exactly `/` and `appScopeId` is null; any other value, or either property absent, is `opaque`; `active: false` rows come only from `unifiedRoleEligibilitySchedule` (C3 names both resources). F2/F8: risk `hidden` is an `opaque` condition member and an approximated context value; the sign-in log source of `userRisk` is **UNVERIFIED** (approximated until verified). F4: C3 always sends `Prefer: include-unknown-enum-members`. F7: `domainId` is exact only when the `userPrincipalName` suffix equals a `Domain.name` in the same snapshot (exact string match), else approximated (`danglingReference`); that the suffix selects the federation trust is **UNVERIFIED** and the C5 plan verifies it before a verdict relies on it. F9: a grant read without the `authenticationStrength` relationship is `opaque`. F6: no Graph beta reads; `methodsUsed` stays `notCollected`.
 
 **Data minimisation (D4):** no display names, UPNs or email addresses in the IR. `domainId` covers what evaluation needs. `ip` is needed for locations and is PII: never logged. Fixtures use documentation IP ranges and invented ids.
 
@@ -143,14 +143,15 @@ Flow per story: QA commits failing tests first, then the dev. Guide: ≤ 400 cha
 | C1-S2a | Schemas: common, directory, snapshot; minimal golden | Architect (schema), QA (goldens, tests) | **Lit** | ~430 (F1, F5, F7, F10) | S1 |
 | C1-S2b | Schemas: policy, auth, domain, device, sign-in, verdict; remaining goldens and negatives | Architect, QA | **Lit** | ~750 (F2-F4, F8, F9), **exception** (D7): one reviewable contract; split again if the PO prefers | S2a |
 | C1-S3 | Pydantic codegen, null-rejecting base, freshness and schema-validation tests | Python dev | Generated dark; base and dependencies **lit** | ~200 | S2b |
-| C1-S4 | Java records, common + directory + snapshot; structural and round-trip harness | Java dev | **Lit** | ~450 | S2b |
-| C1-S5 | Java records, policy + auth + domain + device + sign-in + verdict | Java dev | Dark once S4's test is merged | ~420 | S4 |
+| C1-S4a | Java records, common types + snapshot; structural and round-trip harness | Java dev | **Lit** | ~250 | S2b |
+| C1-S4b | Java records, directory (incl. `RoleAssignment.scope`, `memberId` union) | Java dev | Dark once S4a's test is merged | ~200 | S4a |
+| C1-S5 | Java records, policy + auth + domain + device + sign-in + verdict | Java dev | Dark once S4a's test is merged | ~420 | S4b |
 | C1-S6 | `build_verdict` and approximation collection | Python dev (`model:opus`) | **Lit** (verdict rule) | ~150 | S3 |
 | C1-S7 | CI proof, `CLAUDE.md`/delivery-plan text, tag `c1-done` | Platform, Architect | **Lit** | ~80 | S3-S6 |
 
-**Sizes after D8** (estimates): S2a, S4 and S5 exceed ~400. S4 **needs a split**: S4a (common, snapshot, harness) and S4b (directory records, incl. `RoleAssignment.scope` and the `memberId` union). S2a (~430) and S5 (~420) are within "about 400"; if the PO holds to 400, S2a moves `RoleAssignment` into S2b. S3, S6, S7 are unchanged (generated code and verdict logic do not grow).
+**Sizes after D8** (estimates; PO, 2026-11-26): S4 is split into S4a and S4b; S2a (~430) and S5 (~420) are accepted as "about 400"; D7 is re-confirmed for S2b at ~750. Java order: S4a, S4b, S5.
 
-S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the same model as the reviewer, so PO review is mandatory; it is lit anyway.
+S3 and S4a can run in parallel (the cap of two dev stories). S6 runs `opus`, the same model as the reviewer, so PO review is mandatory; it is lit anyway.
 
 **C1-S1**: AC: every vendor name/value in section 3 has an official URL and is VERIFIED, or is removed or mapped to `opaque`; unresolved items listed; tool licences checked. Tests: none (document review).
 
@@ -158,7 +159,7 @@ S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the 
 
 **C1-S3**: AC: one documented command regenerates; second run is byte-identical on Windows and Linux; pyright strict clean; goldens round-trip; all mutants rejected; the strict loader rejects `parser` negatives before Pydantic sees them. Tests first: freshness, round trip, negatives, mutations, Hypothesis round trip, null on every optional field.
 
-**C1-S4/S5**: AC: the same goldens round-trip on the Boot-managed Jackson; all mutants rejected; structural test fails when a component is renamed, added or removed (shown with a deliberately wrong test record); Modulith `verify()` green; editing a golden re-runs Gradle `test`. Tests first: round trip, negatives, mutations, structural comparison.
+**C1-S4a/S4b/S5**: AC: the same goldens round-trip on the Boot-managed Jackson; all mutants rejected; structural test fails when a component is renamed, added or removed (shown with a deliberately wrong test record); Modulith `verify()` green; editing a golden re-runs Gradle `test`. Tests first: round trip, negatives, mutations, structural comparison.
 
 **C1-S6**: AC: for every candidate and any non-empty `used`, the result is RISK; with empty `used`, the candidate is unchanged; incomplete coverage, dangling references, `opaque` arms and approximated Facts and entities each appear in the collected set; no other engine code constructs PASS or FAIL. Tests first: Hypothesis over candidates and `used`; one test per approximation layer using `snapshot-approximated.json`; property: turning any exact item approximated can change a verdict only to RISK; AST test that PASS/FAIL models are constructed only in `verdict.py`.
 
@@ -172,7 +173,7 @@ S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the 
 | A connector claims `exact` wrongly | Layer 3 rule tested in C3 with unknown-property payloads; C6 measures the rest |
 | Evaluator ignores `used` | Single constructor + AST test here; C5's plan must repeat the property test. **C1 cannot enforce what C5 reports** |
 | Hand-written Java drifts | Structural test and mutations; both run in CI |
-| Jackson 3 null/absent or duplicate-key behaviour differs from the spike | Proved in S4 before S5 starts; stop and report if it fails |
+| Jackson 3 null/absent or duplicate-key behaviour differs from the spike | Proved in S4a before S4b and S5 start; stop and report if it fails |
 | Large snapshots (membership) as one JSON document | Not measured. C2 stores native objects, not IR; the C3 plan revisits the document boundary |
 | UPN suffix does not select the federation trust (F7, UNVERIFIED) | `domainId` fails closed on mismatch; the C5 plan verifies it before a verdict relies on it |
 | Null-rejecting base class not pluggable in the generator | S3 stops and reports; fallback is validating input with `jsonschema` at the boundary |
@@ -186,5 +187,5 @@ S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the 
 | D4 | No names or UPNs in the IR | **Decided:** none; names for reports are resolved in the platform |
 | D5 | "Used" = consulted (strict), refined later only with proof | **Decided:** strict; refine only with proof and PO approval |
 | D6 | No null, no floats, closed enums, lock-step `0.x` versions | **Decided:** accepted, all four |
-| D7 | Size exception for C1-S2b | **Decided:** exception granted; no split |
+| D7 | Size exception for C1-S2b | **Decided:** exception granted; no split. Re-confirmed at ~750 (PO, 2026-11-26) |
 | D8 | C1-S1 findings F1 to F11 ([evidence](../research/c1-vendor-evidence.md) section 6) | **Decided (PO, 2026-11-26):** F1-F5, F8, F9 yes; F7 option (a); F10 option (a); F11 keys stable for v0; F6 no beta reads. Applied in sections 3, 4 and ADR-0007 rule 8 |
