@@ -13,7 +13,9 @@ public final class EgressException extends RuntimeException {
     BINDING_REJECTED,
     TIMEOUT,
     BODY_TOO_LARGE,
-    /** The response has a Content-Encoding, which is refused. Never retried. */
+    /** The response contains the token that was just sent. Never retried. */
+    CREDENTIAL_ECHO,
+    /** A Content-Encoding, or a success body that is not strict UTF-8. Never retried. */
     UNSUPPORTED_ENCODING,
     IO_ERROR
   }
