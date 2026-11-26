@@ -61,7 +61,7 @@ if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?
 <label>Show state (demo)<select id="pick">
 <option value="email">Email</option><option value="look">Looking up and hand-off</option><option value="key">Passkey (idea)</option>
 <option value="in">Signed in</option><option value="denied">Access denied by the organisation</option><option value="unassigned">Not assigned to Tesseract</option>
-<option value="unknown">Domain not matched (neutral message)</option><option value="down">Provider unreachable</option><option value="expired">Session expired</option></select></label>
+<option value="unknown">Domain not matched (neutral message)</option><option value="down">Provider unreachable</option><option value="expired">Session expired</option><option value="signed-out">Signed out</option></select></label>
 <button id="show" type="button">Show</button>
 <button id="motion" type="button"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="pause" d="M3 2H6.5V14H3ZM9.5 2H13V14H9.5Z"/><path class="play" d="M3 1.5L14 8L3 14.5Z"/></svg></button>
 <button id="theme" type="button">Theme</button>
@@ -157,6 +157,12 @@ if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?
 <button class="btn main" type="button" id="again">Continue as <span data-f="email">ana.rivera@halden.example</span></button>
 <button class="btn" type="button" data-go="email">Use a different account</button>
 </section>
+<section data-s="signed-out" aria-labelledby="h-signed-out" hidden>
+<div class="hd"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 4H5v24h8"/><path d="M12 16h16M22 10l6 6-6 6"/></svg><h1 id="h-signed-out" tabindex="-1"><span class="w">SIGNED OUT</span>You are signed out of Tesseract</h1></div>
+<p>Your Tesseract session has ended.</p>
+<div class="ask"><h2>On a shared computer</h2><p>Your organisation's own sign-in may still be signed in. Sign out there too, or close every browser window.</p></div>
+<a class="btn main" href="sign-in-v3.html">Sign in again</a>
+</section>
 </div>
 </main>
 <script>
@@ -203,7 +209,7 @@ tb.onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';save('theme'
 function ml(){var w=r.hasAttribute('data-still')?'Play motion':'Pause motion';mo.setAttribute('aria-label',w);mo.title=w}ml();
 mo.onclick=function(){save('motion',r.toggleAttribute('data-still')?'off':'on');ml();if(still()&&timers.length&&look.end)look.end()};
 document.addEventListener('visibilitychange',function(){r.toggleAttribute('data-hidden',document.hidden)});
-var start=new URLSearchParams(location.search).get('state');show(start&&document.querySelector('[data-s="'+start+'"]')?start:'email',true)})();
+var start=new URLSearchParams(location.search).get('state');var ok=start&&document.querySelector('[data-s="'+start+'"]');show(ok?start:'email',start!=='signed-out'||!ok)})();
 </script>
 </body>
 </html>
