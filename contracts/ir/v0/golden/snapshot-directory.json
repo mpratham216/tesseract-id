@@ -32,7 +32,11 @@
    "fidelity": {"kind": "exact"},
    "accountEnabled": {"kind": "exact", "value": true},
    "userType": {"kind": "exact", "value": "member"},
-   "domainId": {"kind": "exact", "value": "entra/contoso-fictional/domain/contoso.example"}
+   "domainId": {
+    "kind": "approximated",
+    "reason": "danglingReference",
+    "detailCode": "domain-not-collected"
+   }
   },
   {
    "id": "entra/contoso-fictional/user/u-2",

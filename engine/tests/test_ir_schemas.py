@@ -26,6 +26,8 @@ GOLDENS = {
     "snapshot-minimal.json": "snapshot.json",
     "snapshot-directory.json": "snapshot.json",
     "snapshot-ref.json": "common.json#/$defs/SnapshotRef",
+    # No snapshot may hold this arm until C1-S2b adds Domain (F7).
+    "fact-entity-id.json": "common.json#/$defs/FactEntityId",
 }
 OPTIONAL = {"memberKinds"}  # the only optional property these goldens use
 STATE_ARRAYS = {
@@ -49,12 +51,15 @@ def cases(stage: str) -> list[Any]:
     return [pytest.param(e, id=e["file"]) for e in INDEX if e["stage"] == stage]
 
 
+MAX_INT = 2**53  # section 4 canonical form
+
+
 class ParseRejection(ValueError):
     pass
 
 
 def strict_loads(text: str) -> Any:
-    """The `parser` stage of section 9: no duplicate keys, floats or trailing text."""
+    """The `parser` stage: no duplicate keys, floats, NaN, Infinity, huge ints or trailing text."""
 
     def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
         if len(dict(items)) != len(items):
@@ -64,8 +69,22 @@ def strict_loads(text: str) -> Any:
     def no_float(_: str) -> Any:
         raise ParseRejection("floatToken")
 
+    def no_constant(_: str) -> Any:
+        raise ParseRejection("nonFiniteToken")
+
+    def bounded_int(token: str) -> int:
+        if abs(int(token)) > MAX_INT:
+            raise ParseRejection("integerRange")
+        return int(token)
+
     try:
-        return json.loads(text, object_pairs_hook=pairs, parse_float=no_float)
+        return json.loads(
+            text,
+            object_pairs_hook=pairs,
+            parse_float=no_float,
+            parse_constant=no_constant,
+            parse_int=bounded_int,
+        )
     except json.JSONDecodeError as error:
         if error.msg == "Extra data":
             raise ParseRejection("trailingText") from error
@@ -222,6 +241,15 @@ def test_snapshot_golden_has_one_coverage_item_per_type_and_tenant(name: str) ->
     assert covered == sorted((t, e) for t in document["tenants"] for e in STATE_ARRAYS)
 
 
+@pytest.mark.parametrize("name", ["snapshot-minimal.json", "snapshot-directory.json"])
+def test_snapshot_golden_exact_domain_id_names_a_domain_in_the_snapshot(name: str) -> None:
+    """F7 (ADR-0007 rule 8)."""
+    document = golden(name)
+    domains = {d["id"] for d in document.get("domains", [])}
+    exact = {u["domainId"]["value"] for u in document["users"] if u["domainId"]["kind"] == "exact"}
+    assert exact <= domains
+
+
 def test_minimal_golden_is_empty_and_complete() -> None:
     document = golden("snapshot-minimal.json")
     assert all(document[array] == [] for array in STATE_ARRAYS.values())
@@ -264,7 +292,33 @@ def test_parser_negative(case: dict[str, Any]) -> None:
     with pytest.raises(ParseRejection, match=case["reason"]):
         strict_loads(text)
     if case["reason"] != "floatToken":  # a lenient reader must find nothing else wrong
-        assert is_valid(json.JSONDecoder().raw_decode(text)[0], case["root"])
+        document = json.JSONDecoder().raw_decode(text)[0]
+        if "fix" in case:
+            repair(document, case["fix"])
+        assert is_valid(document, case["root"])
+
+
+def repair(document: Any, fix: dict[str, Any]) -> None:
+    """Set the value at the fix pointer, or delete it when the fix has no value."""
+    *parents, last = fix["pointer"].split("/")[1:]
+    target: Any = document
+    for part in parents:
+        target = target[int(part) if isinstance(target, list) else part]
+    if "value" in fix:
+        target[last] = fix["value"]
+    else:
+        del target[last]
+
+
+@given(st.integers(min_value=-MAX_INT, max_value=MAX_INT))
+def test_strict_loads_keeps_integers_in_range(number: int) -> None:
+    assert strict_loads(str(number)) == number
+
+
+@given(st.integers(min_value=MAX_INT + 1), st.sampled_from([1, -1]))
+def test_strict_loads_rejects_integers_out_of_range(magnitude: int, sign: int) -> None:
+    with pytest.raises(ParseRejection, match="integerRange"):
+        strict_loads(str(sign * magnitude))
 
 
 @pytest.mark.parametrize("case", cases("schema"))
@@ -272,14 +326,7 @@ def test_schema_negative(case: dict[str, Any]) -> None:
     document = strict_loads((ROOT / "invalid" / case["file"]).read_text("utf-8"))
     assert not is_valid(document, case["root"])
     # Repairing the one named defect makes it valid, so it was rejected for that reason.
-    *parents, last = case["fix"]["pointer"].split("/")[1:]
-    target: Any = document
-    for part in parents:
-        target = target[int(part) if isinstance(target, list) else part]
-    if "value" in case["fix"]:
-        target[last] = case["fix"]["value"]
-    else:
-        del target[last]
+    repair(document, case["fix"])
     assert is_valid(document, case["root"])
 
 
