@@ -46,7 +46,7 @@
      "description": "Path template: no query string, no identifiers.",
      "type": "string",
      "maxLength": 256,
-     "pattern": "^(?:/(?:[A-Za-z0-9._~$@-]+|\\{[A-Za-z]+\\}))+$(?![\\s\\S])"
+     "pattern": "^(?:/(?:[A-Za-z0-9._~$-]+|\\{[A-Za-z]+\\}))+$(?![\\s\\S])"
     },
     "retrievedAt": {"$ref": "#/$defs/Timestamp"},
     "rawHash": {
