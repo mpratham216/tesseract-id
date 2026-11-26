@@ -103,7 +103,7 @@ Assets: vendor credentials, Vault token, customer directory data, audit integrit
 |---|---|---|
 | Secret in log, exception, health or DB | `Secret`, body-free errors, TRACE sentinel sweep (S9) | Heap dumps; `jdk.httpclient.HttpClient.log` (S2 refuses to start if set) |
 | Malicious `nextLink` or redirect steals the bearer (SSRF) | Origin binding, allow-list, no redirects, address check | DNS timing gap |
-| Vendor echoes the token into a body or request id | Echo guard and strict UTF-8 in `egress` (S2b), encoded forms (S2c), strict JSON from bytes (S4, S5b, S7) | Double-escaped or double-encoded, mixed-case hex, split, hashed or different tokens (ADR-0008 limits); engine guarded from C4 (rule 12) |
+| Vendor echoes the token into a body or request id | Echo guard and strict UTF-8 in `egress` (S2b), encoded forms (S2c), strict JSON from bytes (S4, S5b, S7) | Double-escaped or double-encoded, mixed-case hex, split, hashed or different tokens (ADR-0008 limits; accepted for C3, PO 2026-11-26, revisited before prod); engine guarded from C4 (rule 12) |
 | Config or DB edit redirects a secret | Binding lives in Vault **and** allow-list | Vault admin compromise |
 | Connector bug writes to the customer | GET-only factory, ArchUnit, read-only scopes | A vendor GET with side effects |
 | Other module takes credentials | ArchUnit dependents rule, Modulith | Reflection, malicious dependency (SCA and review) |
