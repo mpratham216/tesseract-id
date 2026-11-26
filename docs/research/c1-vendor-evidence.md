@@ -1,32 +1,34 @@
 # C1 vendor evidence (Entra / Microsoft Graph)
-*Status: **Proposed** · C1-S1 (TES-37) · Architect · 2026-11-25 · [C1 plan](../plans/C1-identity-ir.md), section 3*
+*Status: **Proposed** · C1-S1 (TES-37) · Architect · 2026-11-25, updated 2026-11-26 · [C1 plan](../plans/C1-identity-ir.md), section 3*
 
-**How to read it.** Evidence is a web search restricted to `learn.microsoft.com`: the result's summary of the linked page, not the page itself (no page was opened and no tenant was read).
-- **VERIFIED**: the summary of an official page states exactly what the row says, nothing wider.
-- **UNVERIFIED**: not stated by any result. The fallback in the row applies until it is checked.
+**How to read it.** Two kinds of evidence; no tenant was read.
+- **VERIFIED (page)**: the Orchestrator read the official Graph v1.0 page in full on 2026-11-26 and it states exactly what the row says.
+- **VERIFIED (weaker: page summary)**: from a full read whose tail came back as a model summary, not verbatim.
+- **VERIFIED** (plain): a web search restricted to `learn.microsoft.com` summarised the linked page (2026-11-25); the page was not opened.
+- **UNVERIFIED**: not stated by any source. The fallback in the row applies until it is checked.
 - **opaque**: the value has no name of ours and becomes `opaque` (union) or `approximated` (`Fact`).
 
-Unless marked *beta*, pages are Graph v1.0. Microsoft says `/beta` APIs can change and are not supported in production (stated on the [beta signIn](https://learn.microsoft.com/en-us/graph/api/resources/signin?view=graph-rest-beta) page). Some pages were reported 1 to 2.5 years old by the search index.
+Unless marked *beta*, pages are Graph v1.0. Microsoft says `/beta` APIs can change and are not supported in production (stated on the [beta signIn](https://learn.microsoft.com/en-us/graph/api/resources/signin?view=graph-rest-beta) page).
 
 **Rule for every closed enum below:** a value not listed, `unknownFutureValue`, or null is never passed through: it is `opaque` or `approximated`.
 
 ## 1. Directory
 | Our name | Vendor name | Source | Status |
 |---|---|---|---|
-| `User.accountEnabled` | `accountEnabled` (Boolean; needs `$select`) | [user](https://learn.microsoft.com/en-us/graph/api/resources/user?view=graph-rest-1.0) | VERIFIED. Absent because not selected = `notCollected`, never false |
-| `User.userType` `member\|guest` | `userType`: `Member`, `Guest` (needs `$select`) | same | VERIFIED, both values; filtering on null is documented, so null occurs: approximated |
-| `User.domainId` | none found; would be derived from the sign-in name suffix in the platform | none | **UNVERIFIED.** Fallback: a domain that does not resolve is a `danglingReference` |
-| `Group.membershipKind` `dynamic` | `groupTypes` contains `DynamicMembership` | [group](https://learn.microsoft.com/en-us/graph/api/resources/group?view=graph-rest-1.0) | VERIFIED |
+| `User.accountEnabled` | `accountEnabled` (Boolean; needs `$select`) | [user](https://learn.microsoft.com/en-us/graph/api/resources/user?view=graph-rest-1.0) | VERIFIED (page) for Boolean; `$select` plain VERIFIED. Absent because not selected = `notCollected`, never false |
+| `User.userType` `member\|guest` | `userType`: `Member`, `Guest` | same | VERIFIED (weaker: page summary). Null occurs (filtering on null is documented): approximated |
+| `User.domainId` | no domain property; only `onPremisesDomainName` (row not read). `userPrincipalName` is alias@domain | same | **UNVERIFIED** as a vendor field (UPN form: weaker, page summary). Finding F7 |
+| `Group.membershipKind` `dynamic` | `groupTypes` contains `DynamicMembership`; `membershipRule` | [group](https://learn.microsoft.com/en-us/graph/api/resources/group?view=graph-rest-1.0) | VERIFIED (page) |
 | `Group.membershipKind` `assigned` | absence of that value | same | Inferred (no vendor value named assigned) |
-| `Group` rule, not modelled | `membershipRule`, `membershipRuleProcessingState` `On`/`Paused` | same | VERIFIED. Paused: the member list can be out of date; C3 decides the effect |
-| `GroupMembership` from nested closure | `transitiveMembers`: direct and transitive members | same | VERIFIED; member types include users, groups and **devices** |
-| `GroupMembership.direct` | `GET /groups/{id}/members` | none | **UNVERIFIED** (endpoint not in results) |
-| `GroupMembership.memberId` (user or group) | device members also exist | group | Devices cannot be expressed; see finding F5 |
-| `RoleAssignment.principalId` | `principalId`: users, role-assignable groups, service principals | [unifiedRoleAssignment](https://learn.microsoft.com/en-us/graph/api/resources/unifiedroleassignment?view=graph-rest-1.0) | VERIFIED |
-| `RoleAssignment.roleId` | `roleDefinitionId` | same | VERIFIED. That CA `includeRoles` uses the same id: **UNVERIFIED** |
-| `RoleAssignment.active` true | `unifiedRoleAssignmentScheduleInstance` is the instance of an **active** assignment; `assignmentType` `Assigned`/`Activated` | [schedule instance](https://learn.microsoft.com/en-us/graph/api/resources/unifiedroleassignmentscheduleinstance?view=graph-rest-1.0) | VERIFIED |
-| `RoleAssignment.active` false | eligible assignments (another resource) | none | **UNVERIFIED** |
-| (missing) scope | `directoryScopeId`: `/`, administrative unit, application, attribute set | unifiedRoleAssignment | VERIFIED; see finding F1 |
+| `Group` rule, not modelled | `membershipRuleProcessingState` `On`/`Paused` | same | VERIFIED. Paused: the member list can be out of date; C3 decides the effect |
+| `GroupMembership` from nested closure | `transitiveMembers` | same | VERIFIED (page) |
+| `GroupMembership.direct` | `GET /groups/{id}/members`: direct only, "not transitive" | [list members](https://learn.microsoft.com/en-us/graph/api/group-list-members?view=graph-rest-1.0) | VERIFIED (page). Known issue: service principals are not listed on v1.0; finding F10 |
+| `GroupMembership.memberId` (user or group) | members: users, organizational contacts, devices, service principals, groups | same | VERIFIED (page). Three kinds cannot be expressed; finding F5 |
+| `RoleAssignment.principalId` | `principalId`: users, role-assignable groups, service principals | [unifiedRoleAssignment](https://learn.microsoft.com/en-us/graph/api/resources/unifiedroleassignment?view=graph-rest-1.0) | VERIFIED (page) |
+| `RoleAssignment.roleId` | `roleDefinitionId` | same | VERIFIED (page). That CA `includeRoles` uses the same id: **UNVERIFIED** |
+| `RoleAssignment.active` true | `unifiedRoleAssignmentScheduleInstance`: instance of an **active** assignment; `assignmentType` `Assigned`/`Activated` | [schedule instance](https://learn.microsoft.com/en-us/graph/api/resources/unifiedroleassignmentscheduleinstance?view=graph-rest-1.0) | VERIFIED |
+| `RoleAssignment.active` false | separate resource `unifiedRoleEligibilitySchedule`; `memberType` `Inherited`, `Direct`, `Group` | [eligibility schedule](https://learn.microsoft.com/en-us/graph/api/resources/unifiedroleeligibilityschedule?view=graph-rest-1.0) | VERIFIED (page). Other fields not read; finding F1 |
+| (missing) scope | `directoryScopeId` (`/`, administrative unit, application, attribute set), `appScopeId` | unifiedRoleAssignment | VERIFIED (page); see finding F1 |
 
 ## 2. Conditional Access policy
 | Our name | Vendor name | Source | Status |
@@ -34,18 +36,18 @@ Unless marked *beta*, pages are Graph v1.0. Microsoft says `/beta` APIs can chan
 | `CaPolicy.state` `on\|off\|reportOnly` | `state`: `enabled`, `disabled`, `enabledForReportingButNotEnforced` | [conditionalAccessPolicy](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccesspolicy?view=graph-rest-1.0) | VERIFIED, all three |
 | `sessionControls[]` | `sessionControls` (enforced after sign-in) | same | Property VERIFIED; members UNVERIFIED: each is `opaque` in v0 |
 | Condition `users`: `all`, `none`, `named`, `id` | `includeUsers`: ids, `All`, `None`, `GuestsOrExternalUsers`; `includeGroups`, `includeRoles` and the `exclude` counterparts | [conditionalAccessUsers](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessusers?view=graph-rest-1.0) | VERIFIED. Typed guest object (`includeGuestsOrExternalUsers`): property VERIFIED, content `opaque` |
-| Condition `applications`: `all`, `named`, `id` | `includeApplications`: ids, `All`, `Office365`, `MicrosoftAdminPortals`; user actions | [conditionalAccessApplications](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessapplications?view=graph-rest-1.0) | VERIFIED. `None` **UNVERIFIED**; user actions `opaque` |
+| Condition `applications`: `all`, `named`, `id` | `includeApplications`: ids, `All`, `Office365`, `MicrosoftAdminPortals`; `excludeApplications`: ids, `Office365`, `MicrosoftAdminPortals` | [conditionalAccessApplications](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessapplications?view=graph-rest-1.0) | VERIFIED (page). `None` not stated: **UNVERIFIED**. `includeUserActions` (`urn:user:registersecurityinfo`, `urn:user:registerdevice`) and `applicationFilter`: VERIFIED (page), `opaque` |
 | Condition `locations`: `all`, `named`, `id` | `includeLocations`: ids, `All`, `AllTrusted` | [conditionalAccessLocations](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccesslocations?view=graph-rest-1.0) | VERIFIED (`excludeLocations` `AllTrusted` too, in a [sample](https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-post-policies?view=graph-rest-1.0)) |
-| Condition `platforms` | `platforms` | [conditionSet](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessconditionset?view=graph-rest-1.0) | Property VERIFIED; platform values **UNVERIFIED**: `opaque` |
-| Condition `devices` | `devices` | same | Property VERIFIED; device filter **UNVERIFIED**: `opaque` |
-| Condition `clientApps` | `clientAppTypes`: `all`, `browser`, `mobileAppsAndDesktopClients`, `exchangeActiveSync`, `easSupported`, `other` | same | VERIFIED. `easUnsupported` (to be deprecated): `opaque` |
-| Condition `riskLevels` | `signInRiskLevels` (`low`, `medium`, `high`, `hidden`, `none`), `userRiskLevels` | same | Sign-in values VERIFIED; user values: type only. **Two** vendor properties; see finding F2 |
-| Condition `opaque` | `authenticationFlows`, `insiderRiskLevels` (`minor`, `moderate`, `elevated`; docs disagree on the shape) | same | Existence VERIFIED; `opaque` |
-| `grant` `block`; items `mfa`, `compliantDevice`, `hybridJoinedDevice` | `builtInControls`: `block`, `mfa`, `compliantDevice`, `domainJoinedDevice` | [grantControls](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessgrantcontrols?view=graph-rest-1.0) | Values VERIFIED; that `domainJoinedDevice` means hybrid joined is **UNVERIFIED** |
-| `grant` item `opaque` | `approvedApplication`, `compliantApplication`, `passwordChange`, `riskRemediation` (only with the `Prefer` header, see F4), `customAuthenticationFactors`, `termsOfUse` | same | VERIFIED; `opaque` |
-| `grant.operator` | `operator` (string); `OR` in samples | same | Property and `OR` VERIFIED; `AND` **UNVERIFIED** |
-| `grant` item `authStrength` | `authenticationStrength` | none | **UNVERIFIED** (absent from results). Schema may keep the arm; C3 cannot emit it until verified |
-| `grant` `none` | no grant controls | none | Our value; vendor form **UNVERIFIED** |
+| Condition `platforms` | `includePlatforms`/`excludePlatforms`: `android`, `iOS`, `windows`, `windowsPhone`, `macOS`, `linux`, `all` | [conditionalAccessPlatforms](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessplatforms?view=graph-rest-1.0) | VERIFIED (page). `all` maps to `all`, the rest to `named` |
+| Condition `devices` | `devices` | [conditionSet](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessconditionset?view=graph-rest-1.0) | Property VERIFIED (page); device filter **UNVERIFIED**: `opaque` |
+| Condition `clientApps` | `clientAppTypes`: `all`, `browser`, `mobileAppsAndDesktopClients`, `exchangeActiveSync`, `easSupported`, `other` | same | VERIFIED (page), all six. Any other value (e.g. `easUnsupported`): `opaque` |
+| Condition `riskLevels` | `signInRiskLevels`, `userRiskLevels`: `low`, `medium`, `high`, `hidden`, `none` | same | VERIFIED (page), both. **Two** properties (F2); `hidden` is not a level (F8) |
+| Condition `opaque` | `authenticationFlows`; `servicePrincipalRiskLevels` (`low`, `medium`, `high`, `none`); `insiderRiskLevels` (`minor`, `moderate`, `elevated`) | same | VERIFIED (page); `opaque` |
+| `grant` `block`; items `mfa`, `compliantDevice`, `hybridJoinedDevice` | `builtInControls`: `block`, `mfa`, `compliantDevice`, `domainJoinedDevice` | [grantControls](https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessgrantcontrols?view=graph-rest-1.0) | VERIFIED (page); that `domainJoinedDevice` means hybrid joined is **UNVERIFIED** |
+| `grant` item `opaque` | `approvedApplication`, `compliantApplication`, `passwordChange`, `riskRemediation` (only with `Prefer: include-unknown-enum-members`), `customAuthenticationFactors`, `termsOfUse` | same | VERIFIED (page); `opaque` |
+| `grant.operator` | `operator`: `AND`, `OR` | same | VERIFIED (page), both |
+| `grant` item `authStrength` | `authenticationStrength`: optional **relationship** to `authenticationStrengthPolicy`, not a property | same | VERIFIED (page). How C3 reads it **UNVERIFIED**; finding F9 |
+| `grant` `none` | no grant controls | same | Not stated on the page: vendor form **UNVERIFIED** |
 
 ## 3. Locations, authentication, domains, devices
 | Our name | Vendor name | Source | Status |
@@ -53,9 +55,9 @@ Unless marked *beta*, pages are Graph v1.0. Microsoft says `/beta` APIs can chan
 | `NamedLocation` `ipRanges.cidrs`, `trusted` | `ipRanges` (IPv4 CIDR or IPv6), `isTrusted` (default false) | [ipNamedLocation](https://learn.microsoft.com/en-us/graph/api/resources/ipnamedlocation?view=graph-rest-1.0) | VERIFIED |
 | `countries.codes`, `includeUnknown` | `countriesAndRegions` (two-letter codes), `includeUnknownCountriesAndRegions` (default false) | [countryNamedLocation](https://learn.microsoft.com/en-us/graph/api/resources/countrynamedlocation?view=graph-rest-1.0) | VERIFIED |
 | `opaque` location | `countryLookupMethod`: `clientIpAddress` (default), `authenticatorAppGps` | same | VERIFIED. GPS is not IP-based: the whole definition is `opaque` |
-| `AuthStrength.allowedCombinations` | `allowedCombinations`: single values or comma-joined (`password,sms`; spacing varies in docs) | [authenticationStrengthPolicy](https://learn.microsoft.com/en-us/graph/api/resources/authenticationstrengthpolicy?view=graph-rest-1.0) | VERIFIED. C3 splits on comma and trims |
-| Method names (one closed enum) | `password`, `voice`, `hardwareOath`, `softwareOath`, `sms`, `fido2`, `windowsHelloForBusiness`, `microsoftAuthenticatorPush`, `deviceBasedPush`, `temporaryAccessPassOneTime`, `temporaryAccessPassMultiUse`, `email`, `x509CertificateSingleFactor`, `x509CertificateMultiFactor`, `federatedSingleFactor`, `federatedMultiFactor` | same | VERIFIED, all sixteen, for this API only |
-| Approximated strength | `combinationConfigurations` (e.g. allowed FIDO2 AAGUIDs) narrow a combination | [combinations](https://learn.microsoft.com/en-us/graph/api/resources/authenticationstrengthpolicy?view=graph-rest-1.0) | VERIFIED for `fido2`. Non-empty: that entity is approximated |
+| `AuthStrength.allowedCombinations` | `allowedCombinations` (collection of `authenticationMethodModes`): single values or comma-joined (`password,sms`) | [authenticationStrengthPolicy](https://learn.microsoft.com/en-us/graph/api/resources/authenticationstrengthpolicy?view=graph-rest-1.0) | Property VERIFIED (page); comma form plain VERIFIED. C3 splits on comma and trims |
+| Method names (one closed enum) | `password`, `voice`, `hardwareOath`, `softwareOath`, `sms`, `fido2`, `windowsHelloForBusiness`, `microsoftAuthenticatorPush`, `deviceBasedPush`, `temporaryAccessPassOneTime`, `temporaryAccessPassMultiUse`, `email`, `x509CertificateSingleFactor`, `x509CertificateMultiFactor`, `federatedSingleFactor`, `federatedMultiFactor` | same | VERIFIED, all sixteen, for this API only (not on the policy page; mode page not read) |
+| Approximated strength | `combinationConfigurations` (e.g. allowed FIDO2 AAGUIDs) narrow a combination | same | VERIFIED for `fido2`. Non-empty: that entity is approximated |
 | `AuthMethodPolicy.method` | configuration `id` (e.g. `fido2` in a path) | [authenticationMethodConfiguration](https://learn.microsoft.com/en-us/graph/api/resources/authenticationmethodconfiguration?view=graph-rest-1.0) | `id` VERIFIED; its values and mapping to the enum above **UNVERIFIED**: unmapped is approximated |
 | `AuthMethodPolicy.enabled` | `state`: `enabled`, `disabled` | same | VERIFIED |
 | `AuthMethodPolicy.targets` | `includeTargets` (derived types), `excludeTargets` (base type) | same; [fido2 update](https://learn.microsoft.com/en-us/graph/api/fido2authenticationmethodconfiguration-update?view=graph-rest-1.0) | VERIFIED; see finding F3 |
@@ -65,56 +67,66 @@ Unless marked *beta*, pages are Graph v1.0. Microsoft says `/beta` APIs can chan
 | `federation.issuer` | `issuerUri` | [internalDomainFederation](https://learn.microsoft.com/en-us/graph/api/resources/internaldomainfederation?view=graph-rest-1.0) | VERIFIED. A list endpoint exists; more than one configuration: `opaque` |
 | `MfaBehavior` | `federatedIdpMfaBehavior`: `acceptIfMfaDoneByFederatedIdp`, `enforceMfaByFederatedIdp`, `rejectMfaByFederatedIdp` | same | VERIFIED, all three; keep the vendor names |
 | `MfaBehavior` absent | documented default is "accept" only if legacy `SupportsMfa` is also unset | same | VERIFIED. We do not read `SupportsMfa`: absent is **approximated**, never the default |
-| `Device.trustType` | `trustType`: `Workplace`, `AzureAd`, `ServerAd` | [device](https://learn.microsoft.com/en-us/graph/api/resources/device?view=graph-rest-1.0) | VERIFIED |
-| `Device.compliant` | `isCompliant` | same | VERIFIED |
-| `Device.managed` | `isManaged`: v1.0 sample and beta table, **not** the v1.0 table | same | v1.0 support **UNVERIFIED**; absent is `notCollected` |
+| `Device.trustType` | `trustType`: `Workplace`, `AzureAd`, `ServerAd` | [device](https://learn.microsoft.com/en-us/graph/api/resources/device?view=graph-rest-1.0) | VERIFIED (page) |
+| `Device.compliant` | `isCompliant` (Boolean, read-only) | same | VERIFIED (page) |
+| `Device.managed` | `isManaged` (Boolean, MDM) | same | VERIFIED (page) on v1.0. Absent is still `notCollected` |
 | `Device.os`, `osVersion` | `operatingSystem`, `operatingSystemVersion` (strings) | same | VERIFIED; free strings, not an enum |
-| `Device.userIds` | `registeredOwners` or `registeredUsers` (two relations; equal at registration) | same | Both VERIFIED; **which one is meant is undecided**, finding F5 |
+| `Device.userIds` | `registeredUsers` (relationship); `registeredOwners` | same | `registeredUsers` VERIFIED (page), `registeredOwners` plain VERIFIED; **which one is meant is undecided**, finding F5 |
 
 ## 4. Sign-ins
+All on [signIn](https://learn.microsoft.com/en-us/graph/api/resources/signin?view=graph-rest-1.0) unless another source is named.
+
 | Our name | Vendor name | Source | Status |
 |---|---|---|---|
-| `occurredAt` | `createdDateTime` | [signIn](https://learn.microsoft.com/en-us/graph/api/resources/signin?view=graph-rest-1.0) | VERIFIED (sample). Precision **UNVERIFIED** |
-| `userId` | `userId` | none | **UNVERIFIED** (excerpts truncated) |
-| `context.appId`, `ip` | `appId`, `ipAddress` | [signIn *beta*](https://learn.microsoft.com/en-us/graph/api/resources/signin?view=graph-rest-beta) | VERIFIED on beta; v1.0 not stated |
-| `context.clientApp` | `clientAppUsed`: e.g. `Browser`, `IMAP`, `SMTP` | v1.0 (name); *beta* (values) | VERIFIED. **Not** the policy's `clientAppTypes` names; mapping UNVERIFIED: approximated |
-| `context.country` | `location` / `countryOrRegion` | none | **UNVERIFIED** |
-| `context.risk` | `riskLevelDuringSignIn` and others | none | **UNVERIFIED**; see F2 |
-| `context.device` | `deviceDetail`: `deviceId`, `isCompliant`, `isManaged`, `operatingSystem`, `trustType` | [deviceDetail](https://learn.microsoft.com/en-us/graph/api/resources/devicedetail?view=graph-rest-1.0) | VERIFIED. Nulls and empty `deviceId` occur in a sample: `notCollected`, never false. `trustType` strings UNVERIFIED (not the `device` values) |
-| `context.methodsUsed` | `authenticationMethodsUsed`, `authenticationDetails` | signIn *beta* | VERIFIED **on beta only**; values are labels (`SMS`, `Authenticator App`, `FIDO`, ...): mapping UNVERIFIED |
-| `observed.result` | `conditionalAccessStatus`: `success`, `failure`, `notApplied` | v1.0 (name); *beta* (values) | VERIFIED |
-| `observed.policyResults[]` | `appliedConditionalAccessPolicies` (`id`, `result`) | [appliedConditionalAccessPolicy](https://learn.microsoft.com/en-us/graph/api/resources/appliedconditionalaccesspolicy?view=graph-rest-1.0) | VERIFIED; **omitted** when the caller lacks permission to read CA data: finding F4 |
-| its `result` | `success`, `failure`, `notApplied`, `notEnabled`, `unknown`, `reportOnlySuccess`, `reportOnlyFailure`, `reportOnlyNotApplied`, `reportOnlyInterrupted` | same | VERIFIED; the report-only four need `Prefer: include-unknown-enum-members`. `notAppliedAllAppsExclusion` and its report-only twin (preview, [what's new](https://learn.microsoft.com/en-us/graph/whats-new-overview)): `opaque` |
+| `occurredAt` | `createdDateTime` (DateTimeOffset, UTC) | signIn | VERIFIED (page). Precision not stated: **UNVERIFIED** |
+| `userId` | `userId`: "ID of the user that initiated the sign-in" | signIn | VERIFIED (page) |
+| `context.appId`, `ip` | `appId` (GUID string), `ipAddress` | signIn | VERIFIED (page) |
+| `context.clientApp` | `clientAppUsed`: browser, modern clients, Exchange ActiveSync, IMAP, MAPI, SMTP, POP, other clients | signIn | VERIFIED (page) as described; exact strings beyond `Browser` and the mapping to `clientAppTypes` **UNVERIFIED**: approximated |
+| `context.country` | `location` (`signInLocation`: "city, state, and country code"); `countryOrRegion` named only as a `$filter` target | signIn | `location` VERIFIED (page); sub-field name **UNVERIFIED** (signInLocation not read): approximated |
+| `context.risk` | `riskLevelDuringSignIn`, `riskLevelAggregated`: `none`, `low`, `medium`, `high`, `hidden` | signIn | VERIFIED (page); `hidden` means ID Protection not enabled (P2); findings F2, F8 |
+| `context.device` | `deviceDetail`: `deviceId`, `isCompliant`, `isManaged`, `operatingSystem`, `trustType` | [deviceDetail](https://learn.microsoft.com/en-us/graph/api/resources/devicedetail?view=graph-rest-1.0) | VERIFIED (sub-fields not on the signIn page). Nulls and empty `deviceId` occur in a sample: `notCollected`, never false. `trustType` strings UNVERIFIED |
+| `context.methodsUsed` | `authenticationMethodsUsed`, `authenticationDetails` | signIn *beta* | **Not on v1.0** VERIFIED (page); on beta only. Labels (`SMS`, `Authenticator App`, ...): mapping UNVERIFIED. Finding F6 |
+| `observed.result` | `conditionalAccessStatus`: `success`, `failure`, `notApplied` | signIn | VERIFIED (page) |
+| `observed.policyResults[]` | `appliedConditionalAccessPolicies` (`id`, `result`) | [appliedConditionalAccessPolicy](https://learn.microsoft.com/en-us/graph/api/resources/appliedconditionalaccesspolicy?view=graph-rest-1.0) | Collection VERIFIED (page); **omitted** without permission to read CA data (plain): finding F4 |
+| its `result` | `success`, `failure`, `notApplied`, `notEnabled`, `unknown`, `reportOnlySuccess`, `reportOnlyFailure`, `reportOnlyNotApplied`, `reportOnlyInterrupted` | same | VERIFIED; the report-only four need the `Prefer` header. `notAppliedAllAppsExclusion` and its report-only twin (preview, [what's new](https://learn.microsoft.com/en-us/graph/whats-new-overview)): `opaque` |
 
-**Is the order of `methodsUsed` meaningful?** No result on either collection says so; neither does any sample. It stays a **set**. Steps carry `authenticationStepDateTime` ([authenticationDetail](https://learn.microsoft.com/en-us/graph/api/resources/authenticationdetail?view=graph-rest-beta), *beta*), so a later need for order would use that field, not array position.
+**Is the order of `methodsUsed` meaningful?** No source says so. It stays a **set**; a later need for order would use `authenticationStepDateTime` ([authenticationDetail](https://learn.microsoft.com/en-us/graph/api/resources/authenticationdetail?view=graph-rest-beta), *beta*), not array position.
 
 ## 5. Vendor ids
-| Entity | Key | Status |
+| Entity | Key, as the page words it | Status |
 |---|---|---|
-| `CaPolicy` | `id`, documented as identifier, read-only | VERIFIED |
-| `Domain` | `id` = domain name, key that cannot change | VERIFIED; it is a name by design |
-| `User` | `id` (string, in the JSON representation) | Existence VERIFIED; immutability UNVERIFIED |
+| `CaPolicy` | `id`, identifier, read-only | VERIFIED |
+| `Domain` | `id` = domain name, key that cannot change | VERIFIED; the only id stated to be immutable |
+| `User` | `id`: "unique identifier", "should be treated as an opaque identifier", "Key", "Read-only" | VERIFIED (page). We never parse it |
+| `Group`, `Device` | `id`: "Key", "Not nullable", "Read-only" | VERIFIED (page). `Device.deviceId` is an alternate key set by the Device Registration Service; our key is `id` |
+| `RoleAssignment` | `unifiedRoleAssignment.id`: "Key", "Read-only" | VERIFIED (page). Eligibility schedule `id` not read |
+| `NamedLocation` | `id`: "Read-only" (not called a key) | VERIFIED (page) |
+| `AuthStrength` | `id`: string, system-generated | VERIFIED (page) |
+| `SignIn` | `id`: "Unique ID representing the sign-in activity" | VERIFIED (page) |
 | `AuthMethodPolicy` | configuration `id` | Existence VERIFIED; immutability UNVERIFIED |
-| `Group`, `Device`, `NamedLocation`, `AuthStrength`, `RoleAssignment`, `SignIn` | `id` expected | **UNVERIFIED**: excerpts did not state it. `RoleAssignment` also depends on which resource is read |
-| `GroupMembership`, `UserAuthMethods` | none assumed: composite keys of plan section 4 | That the vendor gives none is UNVERIFIED; the composite key is valid either way |
+| `GroupMembership`, `UserAuthMethods` | none assumed: composite keys of plan section 4 | Valid whether or not the vendor has one |
 
-No source proves any vendor id case-insensitive, so **nothing is lower-cased**. `Domain` against `User.domainId` is the case that could mismatch; it fails closed as `danglingReference`.
+"Key" and "Read-only" say the id identifies the object and clients cannot set it; **no page except `domain` says an id never changes**. Ids are stable by assumption, not proof. No source states any id is case-insensitive, so **nothing is lower-cased**; `Domain` against `User.domainId` could mismatch and fails closed as `danglingReference`.
 
 ## 6. Findings for the plan (not applied; PO decides)
 | # | Finding | Proposal |
 |---|---|---|
-| F1 | A role assignment has a scope; the IR has no field, so an administrative-unit assignment would read as tenant-wide | Add `scope: tenant \| opaque` |
-| F2 | Sign-in risk and user risk are separate policy conditions; the IR has one `riskLevels` and one `context.risk` | Split into `signInRiskLevels` and `userRiskLevels`, and the same in `context` |
+| F1 | A role assignment has a scope (`directoryScopeId`, `appScopeId`); the IR has no field, so an administrative-unit assignment reads as tenant-wide. Eligible assignments are a separate resource whose `memberType` can be `Group` or `Inherited` | Add `scope: tenant \| opaque` (non-null `appScopeId` is `opaque`). `active: false` rows come only from `unifiedRoleEligibilitySchedule`; the C3 plan names both resources |
+| F2 | Sign-in risk and user risk are separate policy conditions (values now verified for both); the IR has one `riskLevels` and one `context.risk` | Split into `signInRiskLevels` and `userRiskLevels`, and the same in `context` |
 | F3 | Auth-method policies have exclusions; `targets[]` cannot express them | `targets` {`include[]`, `exclude[]`} |
-| F4 | `policyResults` is omitted without permission, and an empty array would read as "no policy applied". C3 must also send the `Prefer` header or lose report-only results | Make `policyResults` a `Fact` |
-| F5 | `Device.userIds` has two candidate sources; group members can be devices | `userIds` = `registeredUsers`, named in the C3 plan; allow a device as `memberId` |
-| F6 | `methodsUsed` is on beta only | Stay on v1.0: `methodsUsed` is `notCollected` until the PO allows beta reads. This limits C6's MFA comparison |
+| F4 | `policyResults` is omitted without permission; an empty array would read as "no policy applied". Report-only results and the `riskRemediation` grant need the `Prefer` header (what arrives without it, presumably `unknownFutureValue`, is UNVERIFIED) | Make `policyResults` a `Fact`; C3 always sends `Prefer: include-unknown-enum-members` |
+| F5 | `Device.userIds` has two candidate sources; group members can be devices, organizational contacts and service principals | `userIds` = `registeredUsers`, named in the C3 plan; `memberId` becomes user, group, device or `opaque` |
+| F6 | `methodsUsed` is not on v1.0 (now page-verified) | Unchanged: `notCollected` until the PO allows beta reads. Limits C6's MFA comparison |
+| F7 | **New.** `User.domainId` has no vendor field. Option (a): the platform derives it from the `userPrincipalName` suffix and the IR carries it as `Fact<ref>`, always `approximated` (UPN stays out of the IR, D4); every federation-dependent verdict is then RISK. Option (b): remove `domainId`; C5 cannot pick a user's federation trust until C7 | PO chooses (a) or (b) before C1-S2a |
+| F8 | **New.** Risk level `hidden` means ID Protection is not enabled, not a level | In `context.risk`: `approximated`; in a policy condition: an `opaque` member |
+| F9 | **New.** `authenticationStrength` is a relationship: a policy read without it looks as if it had no strength | A grant read without the relationship is `opaque`, never "no strength"; the C3 plan names how it is read |
+| F10 | **New.** v1.0 `members` omits service principals (known issue; workaround beta or `$expand=members`) | Member `coverage` is complete for users, groups and devices only; service-principal members stay `notCollected` unless C3 adopts the workaround (its limits UNVERIFIED) |
 
 ## 7. Still UNVERIFIED
-1. `User.domainId` source; `/groups/{id}/members`; eligible role assignments; role id join with `includeRoles`.
-2. `None` for applications; platform values; device filter; user risk values; session-control members; operator `AND`; `authenticationStrength` on grants; meaning of `domainJoinedDevice`; form of "no grant".
+1. `User.domainId` (F7); role id join with `includeRoles`; `onPremisesDomainName`; eligibility schedule fields other than `memberType`.
+2. `None` for applications; device filter; session-control members; meaning of `domainJoinedDevice`; form of "no grant"; how `authenticationStrength` is read; exact `clientAppUsed` strings.
 3. Mapping of registered methods, method-policy ids, sign-in method labels and `clientAppUsed` to our enums.
-4. `isManaged` on v1.0; sign-in `userId`, country, risk, `trustType` strings; v1.0 `appId` and `ipAddress`.
-5. Vendor ids marked in section 5; id case; timestamp precision.
+4. Pages not read in full (rows stay at plain VERIFIED): ipNamedLocation, countryNamedLocation, signInLocation (`countryOrRegion`), deviceDetail (`trustType` strings), authenticationMethodModes (the sixteen values), userRegistrationDetails, authenticationMethodConfiguration, conditionalAccessPolicy (`state`), conditionalAccessUsers, conditionalAccessLocations, domain, internalDomainFederation.
+5. Id immutability (only `Domain`); id case; timestamp precision.
 
-Items with no verified value stay `opaque` or `approximated` in the schemas, which meets the C1-S1 criterion. Fields with no verified vendor source (`User.domainId`, `SignIn.userId`) are the exception: **verify them before C1-S2a/S2b or remove them**. Vendor ids must be confirmed too.
+Items with no verified value stay `opaque` or `approximated` in the schemas, which meets the C1-S1 criterion. `SignIn.userId` is now VERIFIED; `User.domainId` is the one field that must be settled (F7) before C1-S2a. Every entity id is now stated on an official page; none but `Domain`'s is stated to be immutable.

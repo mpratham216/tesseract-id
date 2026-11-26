@@ -25,9 +25,9 @@ We will **generate Pydantic models and hand-write Java records guarded by a stru
 
 | Tool | Use | Licence | Status |
 |---|---|---|---|
-| datamodel-code-generator | dev only | MIT | **VERIFIED** for the [repository](https://github.com/koxudaxi/datamodel-code-generator); the 0.101.0 package itself UNVERIFIED |
+| datamodel-code-generator | dev only | MIT | **VERIFIED** for 0.101.0 ([PyPI metadata](https://pypi.org/pypi/datamodel-code-generator/0.101.0/json): `license_expression` `MIT`, OSI MIT classifier) |
 | its transitive packages (including any formatters) | dev only | not checked | **UNVERIFIED**; S3 lists them from `uv.lock` |
-| jsonschema | dev/test only | not stated in results | **UNVERIFIED**; supports Draft 2020-12 ([docs](https://python-jsonschema.readthedocs.io/)); a 4.26.0 release exists, S3 records the resolved version in ADR-0004 |
+| jsonschema | dev/test only | MIT | **VERIFIED** for 4.26.0 ([PyPI metadata](https://pypi.org/pypi/jsonschema/4.26.0/json): `license_expression` `MIT`); supports Draft 2020-12 ([docs](https://python-jsonschema.readthedocs.io/)); S3 records the resolved version in ADR-0004 and rechecks the licence if it differs |
 | Jackson 3 (databind) | runtime, Boot-managed | Apache-2.0 | **VERIFIED** ([LICENSE, 3.x](https://github.com/FasterXML/jackson-databind/blob/3.x/LICENSE)) |
 
 A licence that is missing or not permissive stops C1-S3 before the dependency is added. Generated output is ours to commit under MIT terms as far as the repository licence says; no legal review was done.
@@ -49,7 +49,7 @@ A licence that is missing or not permissive stops C1-S3 before the dependency is
 - Tests of sections 5 and 6, plus goldens, negatives and mutations on both planes. C1-S7 shows a broken golden turning both CI jobs red.
 - **VERIFIED:** Jackson 3 is Boot's default and Jackson 2 support is deprecated ([Boot JSON reference](https://docs.spring.io/spring-boot/reference/features/json.html)); packages move to `tools.jackson`, annotations keep theirs ([Boot 4.0 migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)). The current generator docs list [`--base-class`](https://datamodel-code-generator.koxudaxi.dev/cli-reference/model-customization/) and [`--formatters`](https://datamodel-code-generator.koxudaxi.dev/cli-reference/template-customization/) with `builtin`, `ruff-format`.
 - **From our spikes, not official sources:** generator 0.101.0 results (TES-21); Jackson 3.1.8 resolved with Boot 4.2.0 (C2 spike).
-- **UNVERIFIED:** those flags on 0.101.0; byte equality across operating systems; Jackson 3 null/duplicate-key behaviour; licences marked above.
+- **UNVERIFIED:** those flags on 0.101.0; byte equality across operating systems; Jackson 3 null/duplicate-key behaviour; transitive package licences.
 
 ## Revisit when
 A maintained generator emits sealed Java records for our subset; the structural test proves costly to maintain; or a second consumer needs generated Java.

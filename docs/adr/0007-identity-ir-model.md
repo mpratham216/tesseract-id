@@ -24,7 +24,7 @@ We will describe identity state in one closed, versioned IR in which **exactness
 - **Positive:** an unknown vendor value can cost a PASS, never produce a wrong one; both planes compare documents as trees.
 - **Negative:** more RISK, especially early: UNVERIFIED mappings stay approximated. Sorting discards order and repeats. Truncating finer vendor timestamps would lose precision (vendor precision UNVERIFIED; C3 must decide before mapping). Strict versions mean re-normalising or recollecting after each change.
 - **Limits:** the schema cannot know what a computation read; C5 must report `used` truthfully and is tested for it.
-- **Follow-ups:** findings F1 to F6 of the evidence change field shapes and need a plan amendment before C1-S2a/S2b.
+- **Follow-ups:** findings F1 to F10 of the evidence change field shapes and need a plan amendment before C1-S2a/S2b.
 
 ## Alternatives considered
 | Option | Why not |
@@ -38,7 +38,7 @@ We will describe identity state in one closed, versioned IR in which **exactness
 ## Verification
 - Goldens, negatives (`parser`, `schema`, `contract`) and mutations on both planes; canonical-order test (C1-S2 to S5).
 - C1-S6: Hypothesis property that non-empty `used` always gives RISK; AST test for the single constructor.
-- Vendor facts: each row is marked in the [evidence table](../research/c1-vendor-evidence.md), from search summaries of official pages. Vendor ids other than `CaPolicy` and `Domain` are not fully **VERIFIED**; id case and timestamp precision are **UNVERIFIED**.
+- Vendor facts: each row is marked in the [evidence table](../research/c1-vendor-evidence.md), from search summaries of official pages and, for 13 Graph v1.0 pages, full reads (2026-11-26). Every entity id is stated on an official page; only `Domain`'s is stated to be immutable. Id immutability otherwise, id case and timestamp precision are **UNVERIFIED**.
 
 ## Revisit when
 C5 shows that strict "used" makes most verdicts RISK; a field with meaningful order appears; C3 needs a state hash; or a second vendor (C7) does not fit the id form.
