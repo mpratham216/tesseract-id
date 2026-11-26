@@ -17,7 +17,7 @@
 .hero .big{width:168px;height:168px;display:block}.hero .nm{width:292px;height:48px;display:block}
 .hero p{font-size:var(--t2);max-width:30ch;line-height:1.35}.hero .meta{font-size:var(--t0);max-width:52ch}
 .panel{padding:56px 56px 40px;display:flex;flex-direction:column;justify-content:center}
-.panel section{display:grid;gap:16px;max-width:440px}.panel h1{font-size:var(--t3)}.panel h1:focus{outline:none}.panel h1:focus-visible{outline:3px solid var(--focus)}
+.panel section{display:grid;gap:16px;max-width:440px}.panel h1{font-size:var(--t3)}.panel h1:focus{outline:none}
 .fld{display:grid;gap:6px}.fld label{font-weight:700}
 .fld input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;background:var(--surface);color:var(--text);border:max(1px,var(--lw)) solid var(--control);border-radius:var(--rad);width:100%}
 .fld input[aria-invalid=true]{border:2px solid var(--verdict-fail)}
@@ -35,14 +35,14 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .hand .idp.at .box{border:2px solid var(--text);background:var(--surface-sunken)}
 .hand .tr{position:relative;height:40px;margin:0 8px;align-self:start}.hand .tr::before{content:"";position:absolute;left:0;right:0;top:19px;border-top:2px dashed var(--control)}
 .hand .dot{position:absolute;left:0;top:13px;width:14px;height:14px;border-radius:50%;background:var(--text);opacity:0}
-.go{list-style:none;padding:0;display:grid;gap:6px;counter-reset:g}.go li{display:grid;grid-template-columns:24px 1fr;counter-increment:g}.go li::before{content:counter(g);font-weight:700}
+.go{list-style:none;padding:0;display:grid;gap:6px;counter-reset:g}.go li{position:relative;padding-left:24px;counter-increment:g}.go li::before{content:counter(g);position:absolute;left:0;font-weight:700}
 .go li.wait{visibility:hidden}.go li.done::before{content:"\2713"}
 .hd{display:flex;align-items:center;gap:12px}.hd svg{width:32px;height:32px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
 .ok{color:var(--verdict-pass)}.no{color:var(--verdict-fail)}.warn{color:var(--verdict-risk)}
 .hd .w{display:block;font-size:var(--t0);font-weight:700;letter-spacing:.04em}
 .ask{border-left:3px solid var(--line);padding-left:12px;display:grid;gap:4px}.ask h2{font-size:var(--t1);font-weight:700}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:var(--t0)}dt{color:var(--text-muted)}dd{margin:0}
-@media(max-width:900px){.si{grid-template-columns:minmax(0,1fr)}.hero{border-right:0;border-bottom:var(--rule);padding:20px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 16px}
+@media(max-width:900px){.si{grid-template-columns:minmax(0,1fr);align-content:start}.hero{border-right:0;border-bottom:var(--rule);padding:20px;justify-content:flex-start;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 16px}
  .hero .big{width:56px;height:56px}.hero .nm{width:170px;height:28px}.hero p{font-size:var(--t1);flex-basis:100%}.hero .meta{display:none}.panel{padding:24px 20px 32px;justify-content:start}}
 @media(max-width:720px){.bar .dn{flex-basis:100%;min-height:36px;border-bottom:var(--rule)}.bar label{border-left:0;padding-left:16px}.bar .sp{flex:1}}
 /* the large-size timeline of the moving logo, from logo-motion.html */
@@ -52,7 +52,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:v
 <body>
 <script>
 /* before the first paint: the same theme and motion choices as the console */
-(function(){var r=document.documentElement,t,m;try{t=localStorage.getItem('theme');m=localStorage.getItem('motion')}catch(e){}
+(function(){var r=document.documentElement,q=new URLSearchParams(location.search),t=q.get('theme'),m=q.get('motion');try{t=t||localStorage.getItem('theme');m=m||localStorage.getItem('motion')}catch(e){}
 if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.dataset.theme=t;r.toggleAttribute('data-still',m==='off')})();
 </script>
 <a class="skip" href="#main">Skip to content</a>
@@ -94,7 +94,7 @@ if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?
 <section data-s="look" aria-labelledby="h-look" hidden>
 <h1 id="h-look" tabindex="-1">Signing you in</h1>
 <div class="hand" aria-hidden="true">
-<div class="us"><svg class="mk" viewBox="0 0 14 14"><path class="k" d="M0 0H14V14H0Z"/><path class="w" transform="translate(8.472,5.528) scale(3.52)" d="M-1 -1H1V1H-1Z"/><path class="k" transform="translate(8.472,5.528) scale(2.52)" d="M-1 -1H1V1H-1Z"/></svg>Tesseract</div>
+<div class="us"><svg class="mk" viewBox="0 0 14 14"><path class="k" d="M0 0H14V14H0Z"/><path class="ln jn s" transform="translate(5.592 2.648) scale(0.64)" d="M3.09 1.71L-10.3 -5.7"/><path class="ln jn s" transform="translate(11.352 2.648) scale(0.64)" d="M-1.71 1.71L5.7 -5.7"/><path class="ln jn s" transform="translate(5.592 8.408) scale(0.64)" d="M3.09 -3.09L-10.3 10.3"/><path class="ln jn s" transform="translate(11.352 8.408) scale(0.64)" d="M-1.71 -3.09L5.7 10.3"/><path class="w" transform="translate(8.472,5.528) scale(3.52)" d="M-1 -1H1V1H-1Z"/><path class="k" transform="translate(8.472,5.528) scale(2.52)" d="M-1 -1H1V1H-1Z"/></svg>Tesseract</div>
 <div class="tr"><span class="dot"></span></div>
 <div class="idp"><span class="box" data-f="idp">Kestrel ID</span><span data-f="org">Halden Freight</span></div>
 </div>
@@ -174,7 +174,7 @@ var h=document.querySelector('[data-s="'+s+'"] h1');if(!quiet)h.focus();if(s==='
 /* the hand-off: three lines, the dot goes to the provider and back. Paused or reduced: the last frame at once. */
 function look(){var li=all('.go li'),dot=document.querySelector('.dot'),tr=dot.parentNode,idp=document.querySelector('.hand .idp');
 function line(i){li[i].classList.remove('wait');if(i)li[i-1].classList.add('done');say.textContent=li[i].textContent}
-function end(){stop();li.forEach(function(x,i){x.classList.remove('wait');x.classList.toggle('done',i<2)});idp.classList.add('at');say.textContent=li.map(function(x){return x.textContent}).join('. ')}
+function end(){stop();li.forEach(function(x,i){x.classList.remove('wait');x.classList.toggle('done',i<2)});idp.classList.add('at');say.textContent=li.map(function(x){return x.textContent}).join(' ')}
 idp.classList.remove('at');if(still())return end();
 li.forEach(function(x){x.classList.add('wait');x.classList.remove('done')});
 var w=tr.clientWidth-14,E='cubic-bezier(.45,0,.55,1)';
