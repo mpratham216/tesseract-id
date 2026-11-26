@@ -1,0 +1,121 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: directory entities",
+ "description": "C1 plan section 3; ADR-0007 rule 8 (F1, F5, F7). No names, UPNs or email addresses (D4).",
+ "$defs": {
+  "FactUserType": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"type": "string", "enum": ["guest", "member"]}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "User": {
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "accountEnabled": {"$ref": "common.json#/$defs/FactBoolean"},
+    "userType": {"$ref": "#/$defs/FactUserType"},
+    "domainId": {
+     "description": "F7: exact only when the userPrincipalName suffix equals a Domain.name in the same snapshot; else approximated (danglingReference).",
+     "$ref": "common.json#/$defs/FactEntityId"
+    }
+   },
+   "required": ["id", "provenance", "fidelity", "accountEnabled", "userType", "domainId"],
+   "additionalProperties": false
+  },
+  "Group": {
+   "description": "A dynamic group is a list of members; its rule is not evaluated in v0.",
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "membershipKind": {"type": "string", "enum": ["assigned", "dynamic"]}
+   },
+   "required": ["id", "provenance", "fidelity", "membershipKind"],
+   "additionalProperties": false
+  },
+  "MemberId": {
+   "description": "F5. Every arm carries the member's full id, because the membership id is the composite groupId:memberId.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "user"}, "ref": {"$ref": "common.json#/$defs/EntityId"}},
+     "required": ["kind", "ref"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "group"}, "ref": {"$ref": "common.json#/$defs/EntityId"}},
+     "required": ["kind", "ref"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "device"}, "ref": {"$ref": "common.json#/$defs/EntityId"}},
+     "required": ["kind", "ref"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "opaque"},
+      "reason": {"$ref": "common.json#/$defs/Reason"},
+      "sourcePointer": {"$ref": "common.json#/$defs/SourcePointer"},
+      "ref": {"$ref": "common.json#/$defs/EntityId"}
+     },
+     "required": ["kind", "reason", "sourcePointer", "ref"],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "GroupMembership": {
+   "description": "One per (group, member) pair; direct is true if any direct membership exists.",
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "groupId": {"$ref": "common.json#/$defs/EntityId"},
+    "memberId": {"$ref": "#/$defs/MemberId"},
+    "direct": {"type": "boolean"}
+   },
+   "required": ["id", "provenance", "fidelity", "groupId", "memberId", "direct"],
+   "additionalProperties": false
+  },
+  "RoleScope": {
+   "description": "F1: tenant only when directoryScopeId is exactly '/' and appScopeId is null; anything else, or either absent, is opaque.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "tenant"}},
+     "required": ["kind"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "RoleAssignment": {
+   "description": "D3. active false rows come only from unifiedRoleEligibilitySchedule (F1).",
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "roleId": {"$ref": "common.json#/$defs/EntityId"},
+    "principalId": {"$ref": "common.json#/$defs/EntityId"},
+    "active": {"$ref": "common.json#/$defs/FactBoolean"},
+    "scope": {"$ref": "#/$defs/RoleScope"}
+   },
+   "required": ["id", "provenance", "fidelity", "roleId", "principalId", "active", "scope"],
+   "additionalProperties": false
+  }
+ }
+}

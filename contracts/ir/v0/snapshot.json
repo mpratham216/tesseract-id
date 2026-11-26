@@ -1,0 +1,22 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: Snapshot",
+ "description": "C1 plan section 4. Every array is a set: entity arrays sorted by id, others by value (checked by contract tests, not keywords). A read is not atomic, hence startedAt/finishedAt.",
+ "type": "object",
+ "properties": {
+  "irVersion": {"$ref": "common.json#/$defs/IrVersion"},
+  "tenants": {"type": "array", "items": {"$ref": "common.json#/$defs/TenantId"}, "minItems": 1},
+  "startedAt": {"$ref": "common.json#/$defs/Timestamp"},
+  "finishedAt": {"$ref": "common.json#/$defs/Timestamp"},
+  "coverage": {"type": "array", "items": {"$ref": "common.json#/$defs/Coverage"}},
+  "users": {"type": "array", "items": {"$ref": "directory.json#/$defs/User"}},
+  "groups": {"type": "array", "items": {"$ref": "directory.json#/$defs/Group"}},
+  "groupMemberships": {"type": "array", "items": {"$ref": "directory.json#/$defs/GroupMembership"}},
+  "roleAssignments": {"type": "array", "items": {"$ref": "directory.json#/$defs/RoleAssignment"}}
+ },
+ "required": [
+  "irVersion", "tenants", "startedAt", "finishedAt", "coverage",
+  "users", "groups", "groupMemberships", "roleAssignments"
+ ],
+ "additionalProperties": false
+}

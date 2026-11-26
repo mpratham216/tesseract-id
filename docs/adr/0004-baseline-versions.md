@@ -70,6 +70,11 @@ The exact constraint strings are in `pyproject.toml`; the column below shows the
 | pyright | 1.1.414 | 1.1.x per `pyproject.toml` | strict mode; pyright ships rule changes in patch releases, so `uv.lock` is the real pin |
 | **httpx2** | 2.16.2 | 2.x (`~=2.16`) | **Required** test client transport for Starlette 1.10. Provenance: PyPI `httpx2`, source github.com/pydantic/httpx2, author Tom Christie. Do not add the legacy `httpx` (it only triggers the deprecated fallback). |
 | uvicorn | 0.54.0 (C0-S5) | `uvicorn~=0.54.0` = `>=0.54.0, <0.55` | ASGI server for the engine container (`deploy/local/engine.Dockerfile` CMD); 0.55 is a lit line change |
+| **jsonschema** (C1-S2a, TES-41) | 4.26.0 | 4.x (`~=4.26`) | **Dev only** (IR contract tests). Licence MIT, **VERIFIED**: https://pypi.org/project/jsonschema/ |
+| attrs | 26.1.0 | via jsonschema | MIT, **VERIFIED**: https://pypi.org/project/attrs/ |
+| jsonschema-specifications | 2025.9.1 | via jsonschema | MIT, **VERIFIED**: https://pypi.org/project/jsonschema-specifications/ |
+| referencing | 0.37.0 | via jsonschema | MIT, **VERIFIED**: https://pypi.org/project/referencing/ (also imported directly by the contract tests) |
+| rpds-py | 2026.9.1 | via referencing | MIT, **VERIFIED** on the PyPI project page (https://pypi.org/project/rpds-py/); the licence of this exact version was not read: **UNVERIFIED** |
 
 ## Container images (local stack, C0-S5)
 Pinned in `deploy/local/`. Digests **VERIFIED**: read from `docker pull` by the Platform engineer on 2026-11-23. Upgrade rule: decision 7.
