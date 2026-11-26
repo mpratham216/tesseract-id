@@ -41,7 +41,6 @@ import org.springframework.web.client.RestClient;
 public final class EgressClients {
 
   private static final int MAX_BODY_BYTES = 32 * 1024 * 1024;
-  private static final String JDK_HTTP_LOG = "jdk.httpclient.HttpClient.log";
 
   public interface VendorGet {
     EgressResponse get(URI uri);
@@ -69,9 +68,16 @@ public final class EgressClients {
   private final JdkClientHttpRequestFactory transport;
 
   EgressClients(Settings settings, VaultSettings vaultSettings, HostResolver resolver) {
-    if (System.getProperty(JDK_HTTP_LOG) != null) {
-      throw new IllegalStateException(
-          JDK_HTTP_LOG + " must not be set: it logs Authorization headers");
+    // each makes the JDK HttpClient log request headers
+    for (String property :
+        List.of(
+            "jdk.httpclient.HttpClient.log",
+            "jdk.internal.httpclient.debug",
+            "jdk.internal.httpclient.hpack.debug")) {
+      if (System.getProperty(property) != null) {
+        throw new IllegalStateException(
+            property + " must not be set: it logs Authorization headers");
+      }
     }
     this.settings = settings;
     this.vaultSettings = vaultSettings;
@@ -97,10 +103,11 @@ public final class EgressClients {
           require(sameOrigin(origin, target));
         };
     ClientHttpRequestInterceptor interceptor = refusalAware(authorizer);
-    return uri ->
-        exchange(
-            guard,
-            client -> client.mutate().requestInterceptor(interceptor).build().get().uri(uri));
+    return uri -> {
+      require(uri != null);
+      return exchange(
+          guard, client -> client.mutate().requestInterceptor(interceptor).build().get().uri(uri));
+    };
   }
 
   /** POSTs a form to exactly this URI and nowhere else. */
@@ -111,6 +118,11 @@ public final class EgressClients {
           requireAllowedHttps(target);
         };
     return form -> {
+      require(
+          uri != null
+              && form != null
+              && form.entrySet().stream()
+                  .allMatch(field -> field.getKey() != null && field.getValue() != null));
       byte[] body =
           form.entrySet().stream()
               .map(field -> encode(field.getKey()) + "=" + encode(field.getValue()))
@@ -126,6 +138,7 @@ public final class EgressClients {
   /** GET from the configured Vault address only; exempt from the https and address rules. */
   public VaultGet vault() {
     return (path, token) -> {
+      require(path != null && token != null);
       URI uri = vaultUri(path);
       BiConsumer<HttpMethod, URI> guard =
           (method, target) -> require(method == HttpMethod.GET && target.equals(uri));
@@ -163,7 +176,12 @@ public final class EgressClients {
     } catch (RuntimeException failure) {
       // always a new exception: nothing from the HTTP client may travel with it
       EgressException.Category category =
-          failure instanceof EgressException own ? own.category() : IO_ERROR;
+          switch (failure) {
+            case EgressException own -> own.category();
+            // the JDK rejecting the URI or a header value: nothing was sent
+            case IllegalArgumentException unsendable -> BINDING_REJECTED;
+            default -> IO_ERROR;
+          };
       throw new EgressException(category == IO_ERROR && expired(start) ? TIMEOUT : category);
     }
   }
