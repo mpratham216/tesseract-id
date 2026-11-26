@@ -1,7 +1,7 @@
 # C1 · Identity IR v0: Plan
-*Status: **Approved (PO, 2026-11-25)** · Linear: TES-21 · Owner: Architect · 24 Nov 2026* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval. **Amended after code review (PR 25); re-approval pending** for sections 4, 6.4, 7, 9, 10 (S2a/b, S3) and 11.
+*Status: **Approved (PO, 2026-11-25)**; the PR 25 amendments (sections 4, 6.4, 7, 9, 10, 11) and the C1-S1 findings (D8) **re-approved (PO, 2026-11-26)** · Linear: TES-21 · Owner: Architect · 24 Nov 2026* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval.
 
-**Evidence rule.** Every vendor field name, enum value and behaviour in this plan is **UNVERIFIED** unless marked otherwise: no web research was done. Two names are attested by our own docs only (`federatedIdpMfaBehavior`, `appliedConditionalAccessPolicies`), which is not official evidence. C1-S1 verifies each against official docs before a schema uses it. Tool claims cite the TES-21 spike (`spike/REPORT.md` in the throwaway `spike-py` worktree), read in full.
+**Evidence rule.** Every vendor field name, enum value and behaviour in this plan is **UNVERIFIED** unless the [evidence file](../research/c1-vendor-evidence.md) marks it otherwise: C1-S1 read the public vendor docs and records each status there. Tool claims cite the TES-21 spike (`spike/REPORT.md` in the throwaway `spike-py` worktree), read in full.
 
 ## 1. Goal
 > As the two planes, we need one strict, versioned description of identity state that both read and write identically, and in which anything we cannot model exactly is impossible to mistake for fact.
@@ -18,32 +18,34 @@ Every entity also has `id`, `provenance` and `fidelity` (sections 4-6). `Fact<X>
 
 | Entity | Fields | C3 (Entra read) | C5 (CA evaluator) | C6 (accuracy) |
 |---|---|---|---|---|
-| `User` | `accountEnabled: Fact<bool>`, `userType: Fact<member\|guest>`, `domainId` | Normalises users | User include/exclude; guest targeting; domain selects the federation trust | Subject of each replayed sign-in |
+| `User` | `accountEnabled: Fact<bool>`, `userType: Fact<member\|guest>`, `domainId: Fact<ref>` (F7) | Normalises users | User include/exclude; guest targeting; domain selects the federation trust | Subject of each replayed sign-in |
 | `Group` | `membershipKind: assigned\|dynamic` | Normalises groups | Group targets; a dynamic group is a list of members, its rule is not evaluated in v0 | Same |
-| `GroupMembership` | `groupId`, `memberId` (user or group), `direct: bool` | Normalises membership; separate from `Group` so large groups page | Include/exclude by group, nested closure | Same |
-| `RoleAssignment` (D3) | `roleId`, `principalId`, `active: Fact<bool>` | **Not in the C3 list today** | Role-targeted policies | Same |
+| `GroupMembership` | `groupId`, `memberId` (user, group, device or `opaque`, F5), `direct: bool` | Normalises membership; separate from `Group` so large groups page | Include/exclude by group, nested closure | Same |
+| `RoleAssignment` (D3) | `roleId`, `principalId`, `active: Fact<bool>`, `scope: tenant\|opaque` (F1) | **Not in the C3 list today** | Role-targeted policies | Same |
 | `CaPolicy` | `state: Fact<on\|off\|reportOnly>`, `conditions[]`, `grant`, `sessionControls[]` | Normalises CA policies | The evaluator's program | Joined by id to the logged policy result |
 | `NamedLocation` | `definition`: `ipRanges` {`cidrs[]`, `trusted`} \| `countries` {`codes[]`, `includeUnknown`} \| `opaque` | Normalises named locations | Location conditions | Match the logged IP or country |
 | `AuthStrength` | `allowedCombinations[]`: each a list of method names, or `opaque` | Normalises auth strengths | Strength grant control | Compare with logged outcome |
-| `AuthMethodPolicy` | `method`, `enabled: Fact<bool>`, `targets[]` | Normalises auth-methods policy | Which methods a user may use | Explains method mismatches |
+| `AuthMethodPolicy` | `method`, `enabled: Fact<bool>`, `targets` {`include[]`, `exclude[]`} (F3) | Normalises auth-methods policy | Which methods a user may use | Explains method mismatches |
 | `UserAuthMethods` | `userId`, `methods: Fact<method[]>` | Per-user registration; **not in the C3 list** (D3) | Whether a strength is satisfiable | Not needed to replay logged methods |
 | `Domain` | `name`, `authentication: managed\|federated\|opaque`, `federation?` {`issuer`, `mfaBehavior: Fact<MfaBehavior>`} | Normalises domain federation | MFA-claim input (the trust seam itself is C7) | Separates federated sign-ins |
-| `Device` | `userIds[]`, `trustType`, `compliant`, `managed`, `os`, `osVersion`, all `Fact` | Normalises devices | Device and platform conditions | Current device state only; a past sign-in uses its own logged context |
-| `SignIn` (D2) | `occurredAt`, `userId`, `context` {`appId`, `clientApp`, `ip`, `country`, `device`, `risk`, `methodsUsed[]`, all `Fact`}, `observed` {`result`, `policyResults[]`} | Reads sign-in logs | Reads `context` **only** | Compares C5's answer with `observed` |
+| `Device` | `userIds[]` (= `registeredUsers`, F5), `trustType`, `compliant`, `managed`, `os`, `osVersion`, all `Fact` | Normalises devices | Device and platform conditions | Current device state only; a past sign-in uses its own logged context |
+| `SignIn` (D2) | `occurredAt`, `userId`, `context` {`appId`, `clientApp`, `ip`, `country`, `device`, `signInRisk`, `userRisk` (F2), `methodsUsed[]`, all `Fact`}, `observed` {`result`, `policyResults: Fact<[]>` (F4)} | Reads sign-in logs | Reads `context` **only** | Compares C5's answer with `observed` |
 
-**Policy conditions are a closed union, not open bags:** `users`, `applications`, `locations`, `platforms`, `clientApps`, `devices`, `riskLevels`, `opaque`. Conditions are `include`/`exclude` sets whose members are a discriminated union: `all`, `none`, `id` {`ref`}, `named` {`value`}, `opaque`. `grant` is `none`, `block`, `controls` {`operator`, `items[]`} or `opaque`; each item is `mfa`, `compliantDevice`, `hybridJoinedDevice`, `authStrength` {`ref`} or `opaque`. Operator and item meaning are C5's, never the schema's.
+**Policy conditions are a closed union, not open bags:** `users`, `applications`, `locations`, `platforms`, `clientApps`, `devices`, `signInRiskLevels`, `userRiskLevels` (F2), `opaque`. Conditions are `include`/`exclude` sets whose members are a discriminated union: `all`, `none`, `id` {`ref`}, `named` {`value`}, `opaque`. `grant` is `none`, `block`, `controls` {`operator`, `items[]`} or `opaque`; each item is `mfa`, `compliantDevice`, `hybridJoinedDevice`, `authStrength` {`ref`} or `opaque`. Operator and item meaning are C5's, never the schema's.
 
 **`observed` and `context` are separate objects** so C5 cannot see the answer it is graded on. Application and service-principal entities are not in v0: policies refer to apps by id only.
+
+**C1-S1 findings applied (D8; F-numbers of the [evidence](../research/c1-vendor-evidence.md); rules in ADR-0007 rule 8).** F1: `scope` is `tenant` only when `directoryScopeId` is exactly `/` and `appScopeId` is null or absent; `active: false` rows come only from `unifiedRoleEligibilitySchedule` (C3 names both resources). F2/F8: risk `hidden` is an `opaque` condition member and an approximated context value; the sign-in log source of `userRisk` is **UNVERIFIED** (approximated until verified). F4: C3 always sends `Prefer: include-unknown-enum-members`. F7: `domainId` is exact only when the `userPrincipalName` suffix equals a `Domain.name` in the same snapshot (exact string match), else approximated (`danglingReference`); that the suffix selects the federation trust is **UNVERIFIED** and the C5 plan verifies it before a verdict relies on it. F9: a grant read without the `authenticationStrength` relationship is `opaque`. F6: no Graph beta reads; `methodsUsed` stays `notCollected`.
 
 **Data minimisation (D4):** no display names, UPNs or email addresses in the IR. `domainId` covers what evaluation needs. `ip` is needed for locations and is PII: never logged. Fixtures use documentation IP ranges and invented ids.
 
 ## 4. Identifiers, provenance, snapshots
 - **Entity id:** string `<vendor>/<tenant>/<type>/<vendorId>`, each segment percent-encoded (UTF-8, upper-case hex, only RFC 3986 unreserved characters left as is), e.g. `entra/<tenant-uuid>/user/<object-id>`. Built from the vendor's immutable id, never from a display name. Equality is exact; lower-case the segments only where C1-S1 proves the vendor id case-insensitive.
-- **Composite id:** where the vendor gives no id, the last segment is the key references, each a full entity id percent-encoded once more, joined by a literal `:` and not encoded again: `GroupMembership` = `groupId:memberId`, `UserAuthMethods` = `userId`. Vendor and tenant are those of the first reference. One `GroupMembership` per pair; `direct` is true if any direct membership exists. C1-S1 confirms that every other entity has an immutable vendor id; one that has none needs its key approved in C1-S1.
+- **Composite id:** where the vendor gives no id, the last segment is the key references, each a full entity id percent-encoded once more, joined by a literal `:` and not encoded again: `GroupMembership` = `groupId:memberId`, `UserAuthMethods` = `userId`. Vendor and tenant are those of the first reference. One `GroupMembership` per pair; `direct` is true if any direct membership exists. Only `Domain`'s vendor id is documented as immutable; the PO accepted the keys of evidence section 5 as stable for v0 (F11): a changed id dangles and fails closed.
 - **References** are ids. A reference that resolves to nothing in the snapshot is an approximation, never "empty set" and never an error that drops the policy.
 - **`provenance`** (required, per entity): `connector`, `connectorVersion`, `operation` (path template, no query string, no identifiers), `retrievedAt`, `rawHash` (hash of the native object; can be C2's `v1:` content hash, ADR-0009 rule 7). No tokens, headers or URLs with parameters.
 - **`Snapshot`:** `irVersion`, `tenants[]`, `startedAt`, `finishedAt`, `coverage[]`, and one sorted array per state entity type. A read is not atomic, hence the start/finish pair; C3 marks coverage incomplete if it detects a change in between.
-- **`coverage[]`** holds exactly one item per entity type per tenant: `complete`, or `incomplete` {`reason`}. **Absence counts as a fact only when coverage is complete**: "user is not in group G" needs complete `GroupMembership`. A missing coverage item reads as incomplete.
+- **`coverage[]`** holds exactly one item per entity type per tenant: `complete`, or `incomplete` {`reason`}. **Absence counts as a fact only when coverage is complete**: "user is not in group G" needs complete `GroupMembership`. A missing coverage item reads as incomplete. An item may carry `memberKinds[]` (`user`, `group`, `device`; absent = all kinds): `complete` then covers only those kinds. The v1.0 `GroupMembership` read claims all three, since it omits service principals (F10).
 - **`SnapshotRef`:** `snapshotId`, `irVersion`, `contentHash` (`sha256:` + 64 hex). The hash is not part of the hashed document. It identifies **one document, not a state**: `startedAt` and `retrievedAt` are inside the document, so two reads of an unchanged tenant hash differently. **Owner:** whatever produces the IR document, which the C3 plan names together with the exact hashed bytes and where it is stored. It is not a C2 hash: C2 hashes native objects (`v1:`, ADR-0009 rule 7, proposed in TES-36). C1 fixes only the string form and no C1 story computes it.
 - **Sign-ins** are log data, not state: a `SignInBatch` {`irVersion`, `tenant`, `from`, `to`, `coverage`, `signIns[]`, `stateRef: SnapshotRef`}. Today's snapshot may differ from policy at `occurredAt`; C6 must exclude or report those, not count them as matches.
 
@@ -138,13 +140,15 @@ Flow per story: QA commits failing tests first, then the dev. Guide: ≤ 400 cha
 | Id | Story | Agent | Lit/dark | Size | Depends on |
 |---|---|---|---|---|---|
 | C1-S1 | Vendor-evidence table, ADR-0006 (codegen) and ADR-0007 (IR model) | Architect | **Lit** | ~300 | PO approval |
-| C1-S2a | Schemas: common, directory, snapshot; minimal golden | Architect (schema), QA (goldens, tests) | **Lit** | ~400 | S1 |
-| C1-S2b | Schemas: policy, auth, domain, device, sign-in, verdict; remaining goldens and negatives | Architect, QA | **Lit** | ~700, **exception**: one reviewable contract; split again if the PO prefers | S2a |
+| C1-S2a | Schemas: common, directory, snapshot; minimal golden | Architect (schema), QA (goldens, tests) | **Lit** | ~430 (F1, F5, F7, F10) | S1 |
+| C1-S2b | Schemas: policy, auth, domain, device, sign-in, verdict; remaining goldens and negatives | Architect, QA | **Lit** | ~750 (F2-F4, F8, F9), **exception** (D7): one reviewable contract; split again if the PO prefers | S2a |
 | C1-S3 | Pydantic codegen, null-rejecting base, freshness and schema-validation tests | Python dev | Generated dark; base and dependencies **lit** | ~200 | S2b |
-| C1-S4 | Java records, common + directory + snapshot; structural and round-trip harness | Java dev | **Lit** | ~400 | S2b |
-| C1-S5 | Java records, policy + auth + domain + device + sign-in + verdict | Java dev | Dark once S4's test is merged | ~400 | S4 |
+| C1-S4 | Java records, common + directory + snapshot; structural and round-trip harness | Java dev | **Lit** | ~450 | S2b |
+| C1-S5 | Java records, policy + auth + domain + device + sign-in + verdict | Java dev | Dark once S4's test is merged | ~420 | S4 |
 | C1-S6 | `build_verdict` and approximation collection | Python dev (`model:opus`) | **Lit** (verdict rule) | ~150 | S3 |
 | C1-S7 | CI proof, `CLAUDE.md`/delivery-plan text, tag `c1-done` | Platform, Architect | **Lit** | ~80 | S3-S6 |
+
+**Sizes after D8** (estimates): S2a, S4 and S5 exceed ~400. S4 **needs a split**: S4a (common, snapshot, harness) and S4b (directory records, incl. `RoleAssignment.scope` and the `memberId` union). S2a (~430) and S5 (~420) are within "about 400"; if the PO holds to 400, S2a moves `RoleAssignment` into S2b. S3, S6, S7 are unchanged (generated code and verdict logic do not grow).
 
 S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the same model as the reviewer, so PO review is mandatory; it is lit anyway.
 
@@ -170,6 +174,7 @@ S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the 
 | Hand-written Java drifts | Structural test and mutations; both run in CI |
 | Jackson 3 null/absent or duplicate-key behaviour differs from the spike | Proved in S4 before S5 starts; stop and report if it fails |
 | Large snapshots (membership) as one JSON document | Not measured. C2 stores native objects, not IR; the C3 plan revisits the document boundary |
+| UPN suffix does not select the federation trust (F7, UNVERIFIED) | `domainId` fails closed on mismatch; the C5 plan verifies it before a verdict relies on it |
 | Null-rejecting base class not pluggable in the generator | S3 stops and reports; fallback is validating input with `jsonschema` at the boundary |
 
 ## 12. Product Owner decisions
@@ -182,3 +187,4 @@ S3 and S4 can run in parallel (the cap of two dev stories). S6 runs `opus`, the 
 | D5 | "Used" = consulted (strict), refined later only with proof | **Decided:** strict; refine only with proof and PO approval |
 | D6 | No null, no floats, closed enums, lock-step `0.x` versions | **Decided:** accepted, all four |
 | D7 | Size exception for C1-S2b | **Decided:** exception granted; no split |
+| D8 | C1-S1 findings F1 to F11 ([evidence](../research/c1-vendor-evidence.md) section 6) | **Decided (PO, 2026-11-26):** F1-F5, F8, F9 yes; F7 option (a); F10 option (a); F11 keys stable for v0; F6 no beta reads. Applied in sections 3, 4 and ADR-0007 rule 8 |

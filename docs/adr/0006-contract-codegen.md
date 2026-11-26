@@ -1,6 +1,6 @@
 # ADR-0006: Contract code generation
 
-- **Status:** Proposed (D1 accepted by the PO on 2026-11-25; the plan's later amendments await re-approval)
+- **Status:** Accepted (PO, 2026-11-26)
 - **Date:** 2026-11-25
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C1-S1] TES-37 · [C1 plan](../plans/C1-identity-ir.md) sections 7 to 9
