@@ -30,17 +30,18 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 3. **Tests first:** QA writes failing tests from the plan as the **first commit** on the story branch `tes-<N>-<slug>` (cut from `main`) and pushes it.
 4. **Implement:** dev works in its **own worktree** on the same story branch, adding commits after QA's, until QA's tests pass.
 5. **Automated gates:** see "Gates" below, plus gitleaks and CI green.
-6. **Code review, two reviewers:**
+6. **Code review, two reviewers.** Nothing reaches `main` (no merge, no direct push) until both have reviewed the PR's latest commit; branches are pushed only so the reviewers can read them.
    - **Greptile** (AI review GitHub App, external) comments on every PR on open and push, using `.greptile/config.json` and `.greptile/rules.md`. `@greptileai` in a PR comment re-runs it.
-   - **`code-reviewer`** (Opus, read-only) returns APPROVE / REQUEST_CHANGES and answers every Greptile finding: agree (fix required) or dismiss with a reason. The dev replies on the PR thread for each finding it fixes.
-   - The reviewer runs on a different model from the dev where possible; **when dev and code-reviewer share a model, PO review (step 7) is mandatory**, even for dark stories. Greptile does not replace that rule.
+   - **Backup when Greptile cannot review** (out of credits, outage, or it did not review the latest commit): the Orchestrator runs Claude Code's built-in **`/code-review`** skill on the PR (`/code-review high <PR#>` for lit or security changes, `medium` otherwise) and puts its findings on the PR. They are handled exactly like Greptile's. When Greptile can review again, it is the second reviewer again.
+   - **`code-reviewer`** (Opus, read-only) returns APPROVE / REQUEST_CHANGES and answers every Greptile (or backup) finding: agree (fix required) or dismiss with a reason. The dev replies on the PR thread for each finding it fixes.
+   - The reviewer runs on a different model from the dev where possible; **when dev and code-reviewer share a model, PO review (step 7) is mandatory**, even for dark stories. Neither Greptile nor the backup replaces that rule.
 7. **Human review:** Product Owner reads the diff if the story is lit (or per step 6).
 8. **Merge:** story PR into `main` with a merge commit (never squash, so QA's commit stays visible); the branch is deleted automatically.
 9. **Regression:** QA runs the full suite and the local stack; exploratory testing.
 10. **Sprint review:** weekly demo every **Saturday 2:00 PM IST**, run by the Project Manager (scheduled task `weekly-sprint-demo`): a run-through of every agent's work that week, the report `docs/sprints/sprint-NN.md` (PR into `main`), and next week's goals.
 
 **Definition of Ready:** acceptance criteria, an approved plan, named contracts.
-**Definition of Done:** QA's tests pass · gates and CI green · code review passed (code-reviewer APPROVE, no open Greptile finding, plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
+**Definition of Done:** QA's tests pass · gates and CI green · code review passed (code-reviewer APPROVE, no open Greptile or backup finding, plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
 
 ## Lit / dark map (single source; other docs link here)
 | Dark: machine-verified only | Lit: Product Owner reads it before it ships |
