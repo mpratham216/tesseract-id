@@ -35,10 +35,22 @@ C0 sets up both planes on new major lines (Java 25, Spring Boot 4, Spring Framew
 | JUnit | JUnit 6, Boot-managed: Boot 4.2.0 resolves **6.1.3** | **VERIFIED** (C0-S3 resolved classpath) | https://docs.junit.org/6.1.0/release-notes/ |
 | Testcontainers | 2.0.x, Boot-managed. Artifacts prefixed `testcontainers-` (`org.testcontainers:testcontainers-postgresql`); container classes moved (`org.testcontainers.postgresql.PostgreSQLContainer`); no JUnit 4 | **VERIFIED** by C0-S3: Boot 4.2.0 manages **2.0.5**; `testcontainers-junit-jupiter` + `testcontainers-postgresql`; `org.testcontainers.postgresql.PostgreSQLContainer` compiles and runs | own build |
 | ArchUnit | 1.4.1+ reportedly supports Java 25; 1.5.0 reportedly adds `archunit-junit6`. Prefer 1.5.x + `archunit-junit6` if on Maven Central, else 1.4.x + `archunit-junit5` | C0-S3 uses **`archunit-junit6` 1.5.1** on JUnit 6.1.3: **VERIFIED** (own build, `c0-s3-platform` 312e878, after review) | own build; Maven Central |
-| jqwik | 1.10.x (user guide "current" is 1.10.1) | Version **VERIFIED**; JUnit Platform 6 compatibility **UNVERIFIED** (risk) | https://jqwik.net/docs/current/user-guide |
+| jqwik (not used in C2, see below) | 1.10.x (user guide "current" is 1.10.1) | Version **VERIFIED**; JUnit Platform 6 compatibility **UNVERIFIED** (risk) | https://jqwik.net/docs/current/user-guide |
 | Spotless Gradle plugin | id `com.diffplug.spotless`, 8.x | 8.x **VERIFIED**; exact latest **UNVERIFIED** | https://plugins.gradle.org/plugin/com.diffplug.spotless |
 | Flyway | Boot-managed. Needs Boot's `spring-boot-flyway` module (or its starter) **and** `org.flywaydb:flyway-database-postgresql` | Module requirement **VERIFIED**; Boot 4.2.0 manages Flyway **12.11.0**, which works on JDK 25: **VERIFIED** (C0-S3) | https://docs.spring.io/spring-boot/4.1/how-to/data-initialization.html |
 | PostgreSQL | 17 (17.11 released 2026-08-13). Image: see [Container images](#container-images-local-stack-c0-s5) | Server version **VERIFIED** | https://www.postgresql.org/docs/release/17.11 |
+
+### Not used in C2 (PO, 2026-11-25; C2 plan D1, D2, D8)
+Adopting any of these later is a lit change, recorded here.
+
+| Library | Used instead | Notes |
+|---|---|---|
+| Spring Cloud Vault, spring-vault | `RestClient` inside `egress` | spring-vault 4.0.0 worked in the spike (reported, not re-run: UNVERIFIED) |
+| Resilience4j | Retry loop and semaphore | Revisit on a measured need |
+| Spring Data JDBC | `JdbcClient` (`spring-boot-starter-jdbc`, already declared) | Revisit on a measured need |
+| jqwik | Seeded generators in JUnit | Only once JUnit 6 support is verified |
+
+C2 expects no new runtime dependency. Whether Jackson 3 is already on the platform classpath is UNVERIFIED until S2/S7 record it.
 
 ## Python plane (resolved in C0-S4, story #4, approved by review)
 Versions: `engine/uv.lock` and `engine/pyproject.toml` on the C0-S4 branch (**VERIFIED**, own lockfile). Behaviour and provenance claims cite the installed package files, checked by the Orchestrator and the Code Reviewer on 2026-11-22: Starlette 1.10.0 `starlette/testclient.py` (imports `httpx2` first, warns on `httpx`) and `httpx2-2.16.2.dist-info/METADATA` (github.com/pydantic/httpx2, author Tom Christie). `pyproject.toml` uses `~=` floors at these lines.
@@ -110,7 +122,7 @@ If an import in a QA test is wrong for the resolved Boot version, the dev may ch
 - **Positive:** both planes start on current GA lines; Boot's BOM keeps Testcontainers, Flyway and JUnit consistent; the engine is fully pinned and reproducible.
 - **Negative:** Boot 4.2.0 and Modulith 2.2.0 are three days old; early patch releases are likely (dark if CI green). Several Java lines stay UNVERIFIED until C0-S3 resolves them.
 - **Risks:**
-  - **jqwik on JUnit Platform 6:** compatibility unconfirmed. If the engine fails to load, the S3 dev stops and reports; options are a compatible jqwik release, or deferring Java property tests (Hypothesis covers C0's property criterion). Do not downgrade JUnit.
+  - **jqwik on JUnit Platform 6:** compatibility unconfirmed. If the engine fails to load, the S3 dev stops and reports; options are a compatible jqwik release, or deferring Java property tests (Hypothesis covers C0's property criterion). Do not downgrade JUnit. **2026-11-25 (C2 D8):** C2 uses seeded JUnit generators instead.
   - **Flyway + JDK 25:** an issue reported a failure with Flyway 11.15 + Boot 4 + JDK 25 (https://github.com/flyway/flyway/issues/4165, resolution UNVERIFIED). C0-S3 test 3 covers it.
   - **httpx2** is a young renamed package; track its releases alongside Starlette's.
 

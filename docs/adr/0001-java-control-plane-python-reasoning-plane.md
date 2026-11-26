@@ -16,7 +16,7 @@ If both live in one process, any bug or prompt-injected script on the reasoning 
 ## Decision
 We will build two planes with a hard trust boundary between them:
 
-1. **Control plane: `platform/` (Java 25, Spring Boot 4, Spring Modulith).** The **only** component that holds vendor credentials. Vendor credentials live only in Vault and are read only by the `credentials` module (Spring Cloud Vault, from C2); they never appear in `.env`, compose env files or config. It hosts the Wormhole connectors (read-only by default, paging, throttling, retries, audit of every vendor call), snapshots, intake, decisions, evidence and the public API.
+1. **Control plane: `platform/` (Java 25, Spring Boot 4, Spring Modulith).** The **only** component that holds vendor credentials. Vendor credentials live only in Vault and are read only by the `credentials` module (plain `RestClient` through `egress`, no Spring Cloud Vault; amended 2026-11-25, C2 D1, [ADR-0008](0008-credential-broker-and-egress.md)); they never appear in `.env`, compose env files or config. It hosts the Wormhole connectors (read-only by default, paging, throttling, retries, audit of every vendor call), snapshots, intake, decisions, evidence and the public API.
 2. **Reasoning plane: `engine/` (Python 3.13, FastAPI, Pydantic v2).** IR normalisation, vendor-semantics evaluators, replay, Z3, verdicts, the code-mode runner and AI edges. It **never** holds vendor credentials and has no vendor SDKs. It reaches vendor data only through **bindings**: typed Python functions that call the Wormhole broker in `platform/`. Code-mode scripts run in a sandbox with no network and can only call those bindings.
 3. **Contracts are the seam.**
    - The Identity IR is defined once in **JSON Schema** (`contracts/ir/`). Java records and Pydantic v2 models are **generated** from it (dark loop); the schema itself is lit.
@@ -52,7 +52,7 @@ We will build two planes with a hard trust boundary between them:
 | Protobuf/gRPC instead of JSON Schema + OpenAPI | IR is document-shaped and stored as JSONB; JSON Schema feeds Pydantic and OpenAPI directly. Revisit if payload size or latency becomes a measured problem. |
 
 ## Verification
-- ArchUnit: only the `credentials` module may depend on secret-store classes (C0-S3 test 2; extended in C2).
+- ArchUnit: only the `credentials` module may depend on secret-store classes (C0-S3 test 2). That rule names `org.springframework.vault..` and guards nothing without spring-vault; C2-S2 and S4 replace it ([ADR-0008](0008-credential-broker-and-egress.md)).
 - `ApplicationModules.verify()` passes (C0-S3).
 - Engine has no vendor SDK or vendor-credential dependency: proposed check for the reviewer rubric and a later CI rule (UNVERIFIED that a tool exists for it; a simple dependency allow-list test in `engine/tests/` would do).
 - gitleaks in CI and pre-commit (C0-S6, C0-S7).

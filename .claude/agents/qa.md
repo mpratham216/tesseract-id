@@ -23,7 +23,7 @@ Versions are pinned in [ADR-0004](../../docs/adr/0004-baseline-versions.md). Add
 | Spring HTTP endpoints, actuator | **Spring Boot Test** (`@SpringBootTest`, MockMvc) | in use (C0-S3) |
 | Database, migrations | **Testcontainers 2** (`testcontainers-postgresql`, `@ServiceConnection`) on real Postgres 17. No H2 or in-memory substitutes | in use (C0-S3) |
 | Module boundaries, credential isolation | **ArchUnit** (`archunit-junit6`) + **Spring Modulith test** (`ApplicationModules.verify()`) | in use (C0-S3) |
-| Java property tests | **jqwik** | not yet: JUnit 6 support unverified (ADR-0004). Until verified, write property tests in the engine with Hypothesis |
+| Java property tests | **jqwik** | not yet: JUnit 6 support unverified (ADR-0004). Until verified, use seeded JUnit generators that print the seed on failure (C2 D8, ADR-0009) |
 | Python unit and integration | **pytest** | in use (C0-S4) |
 | Python property tests (IR, evaluators, solver invariants) | **Hypothesis** | in use (C0-S4) |
 | FastAPI endpoints | Starlette **TestClient** (needs `httpx2`; never add legacy `httpx`) | in use (C0-S4) |
