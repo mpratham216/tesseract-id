@@ -1,0 +1,20 @@
+[
+ {"file": "duplicate-key.json", "root": "snapshot.json", "stage": "parser", "reason": "duplicateKey"},
+ {"file": "trailing-text.json", "root": "snapshot.json", "stage": "parser", "reason": "trailingText"},
+ {"file": "float-token.json", "root": "snapshot.json", "stage": "parser", "reason": "floatToken"},
+ {"file": "exponent-token.json", "root": "snapshot.json", "stage": "parser", "reason": "floatToken"},
+ {"file": "extra-property.json", "root": "snapshot.json", "stage": "schema", "reason": "extraProperty", "fix": {"pointer": "/users/0/displayName"}},
+ {"file": "bad-id.json", "root": "snapshot.json", "stage": "schema", "reason": "badId", "fix": {"pointer": "/users/0/id", "value": "entra/contoso-fictional/user/u-1"}},
+ {"file": "unknown-discriminator.json", "root": "snapshot.json", "stage": "schema", "reason": "unknownDiscriminator", "fix": {"pointer": "/users/0/accountEnabled/kind", "value": "exact"}},
+ {"file": "open-enum.json", "root": "snapshot.json", "stage": "schema", "reason": "unknownEnumValue", "fix": {"pointer": "/users/0/userType/value", "value": "member"}},
+ {"file": "fact-with-value.json", "root": "snapshot.json", "stage": "schema", "reason": "approximatedFactWithValue", "fix": {"pointer": "/users/0/accountEnabled/value"}},
+ {"file": "empty-causes.json", "root": "snapshot.json", "stage": "schema", "reason": "emptyCauses", "fix": {"pointer": "/users/0/fidelity", "value": {"kind": "exact"}}},
+ {"file": "null-optional.json", "root": "snapshot.json", "stage": "schema", "reason": "nullOptional", "fix": {"pointer": "/coverage/0/memberKinds"}},
+ {"file": "offset-timestamp.json", "root": "snapshot.json", "stage": "schema", "reason": "offsetTimestamp", "fix": {"pointer": "/startedAt", "value": "2026-01-15T10:00:00.000Z"}},
+ {"file": "wrong-ir-version.json", "root": "snapshot.json", "stage": "schema", "reason": "wrongIrVersion", "fix": {"pointer": "/irVersion", "value": "0.1"}},
+ {"file": "short-content-hash.json", "root": "common.json#/$defs/SnapshotRef", "stage": "schema", "reason": "badContentHash", "fix": {"pointer": "/contentHash", "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000"}},
+ {"file": "unsorted-set.json", "root": "snapshot.json", "stage": "contract", "reason": "unsorted", "pointer": "/coverage/1/memberKinds"},
+ {"file": "unsorted-entities.json", "root": "snapshot.json", "stage": "contract", "reason": "unsorted", "pointer": "/users"},
+ {"file": "duplicate-member.json", "root": "snapshot.json", "stage": "contract", "reason": "duplicateMember", "pointer": "/tenants"},
+ {"file": "duplicate-entity-id.json", "root": "snapshot.json", "stage": "contract", "reason": "duplicateMember", "pointer": "/users"}
+]

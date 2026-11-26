@@ -1,0 +1,184 @@
+{
+ "irVersion": "0.1",
+ "tenants": ["entra/contoso-fictional"],
+ "startedAt": "2026-01-15T10:00:00.000Z",
+ "finishedAt": "2026-01-15T10:05:00.000Z",
+ "coverage": [
+  {"tenant": "entra/contoso-fictional", "entityType": "group", "kind": "complete"},
+  {
+   "tenant": "entra/contoso-fictional",
+   "entityType": "groupMembership",
+   "kind": "complete",
+   "memberKinds": ["device", "group", "user"]
+  },
+  {
+   "tenant": "entra/contoso-fictional",
+   "entityType": "roleAssignment",
+   "kind": "incomplete",
+   "reason": "notCollected"
+  },
+  {"tenant": "entra/contoso-fictional", "entityType": "user", "kind": "complete"}
+ ],
+ "users": [
+  {
+   "id": "entra/contoso-fictional/user/u-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/users/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "accountEnabled": {"kind": "exact", "value": true},
+   "userType": {"kind": "exact", "value": "member"},
+   "domainId": {"kind": "exact", "value": "entra/contoso-fictional/domain/contoso.example"}
+  },
+  {
+   "id": "entra/contoso-fictional/user/u-2",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/users/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {
+    "kind": "approximated",
+    "causes": [{"reason": "unmodelled", "detailCode": "unmapped-property"}]
+   },
+   "accountEnabled": {"kind": "approximated", "reason": "notCollected", "detailCode": "not-selected"},
+   "userType": {
+    "kind": "approximated",
+    "reason": "unrecognisedValue",
+    "detailCode": "unknown-user-type"
+   },
+   "domainId": {
+    "kind": "approximated",
+    "reason": "danglingReference",
+    "detailCode": "no-matching-domain"
+   }
+  }
+ ],
+ "groups": [
+  {
+   "id": "entra/contoso-fictional/group/g-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/groups/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "membershipKind": "assigned"
+  },
+  {
+   "id": "entra/contoso-fictional/group/g-2",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/groups/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "membershipKind": "dynamic"
+  }
+ ],
+ "groupMemberships": [
+  {
+   "id": "entra/contoso-fictional/groupMembership/entra%2Fcontoso-fictional%2Fgroup%2Fg-1:entra%2Fcontoso-fictional%2Fdevice%2Fd-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/groups/{id}/members",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "groupId": "entra/contoso-fictional/group/g-1",
+   "memberId": {"kind": "device", "ref": "entra/contoso-fictional/device/d-1"},
+   "direct": false
+  },
+  {
+   "id": "entra/contoso-fictional/groupMembership/entra%2Fcontoso-fictional%2Fgroup%2Fg-1:entra%2Fcontoso-fictional%2Fgroup%2Fg-2",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/groups/{id}/members",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "groupId": "entra/contoso-fictional/group/g-1",
+   "memberId": {"kind": "group", "ref": "entra/contoso-fictional/group/g-2"},
+   "direct": true
+  },
+  {
+   "id": "entra/contoso-fictional/groupMembership/entra%2Fcontoso-fictional%2Fgroup%2Fg-1:entra%2Fcontoso-fictional%2FservicePrincipal%2Fsp-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/groups/{id}/members",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "groupId": "entra/contoso-fictional/group/g-1",
+   "memberId": {
+    "kind": "opaque",
+    "reason": "unmodelled",
+    "sourcePointer": "/@odata.type",
+    "ref": "entra/contoso-fictional/servicePrincipal/sp-1"
+   },
+   "direct": true
+  },
+  {
+   "id": "entra/contoso-fictional/groupMembership/entra%2Fcontoso-fictional%2Fgroup%2Fg-1:entra%2Fcontoso-fictional%2Fuser%2Fu-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/groups/{id}/members",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "groupId": "entra/contoso-fictional/group/g-1",
+   "memberId": {"kind": "user", "ref": "entra/contoso-fictional/user/u-1"},
+   "direct": true
+  }
+ ],
+ "roleAssignments": [
+  {
+   "id": "entra/contoso-fictional/roleAssignment/ra-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/roleManagement/directory/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "roleId": "entra/contoso-fictional/roleDefinition/r-1",
+   "principalId": "entra/contoso-fictional/user/u-1",
+   "active": {"kind": "exact", "value": true},
+   "scope": {"kind": "tenant"}
+  },
+  {
+   "id": "entra/contoso-fictional/roleAssignment/ra-2",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/roleManagement/directory/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "roleId": "entra/contoso-fictional/roleDefinition/r-1",
+   "principalId": "entra/contoso-fictional/user/u-2",
+   "active": {"kind": "approximated", "reason": "stale", "detailCode": "schedule-unread"},
+   "scope": {"kind": "opaque", "reason": "unmodelled", "sourcePointer": "/directoryScopeId"}
+  }
+ ]
+}
