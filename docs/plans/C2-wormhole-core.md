@@ -1,10 +1,10 @@
 # C2 · Wormhole core: Plan
-*Linear TES-22 · 2026-11-24 · status: **Approved (PO, 2026-11-25); re-approval pending** for the C2-S1 amendments: authorizer per attempt and its ordering, origin pin and cursor origin, audit columns, retry rules, story split and sizes (S2b, S5b), JSON-escape check, and (recommended, not yet decided by the PO) strict UTF-8 body check, no body outside 2xx, strict JSON from bytes with an object root, `MALFORMED_BODY` on Vault and token bodies, `stage` taking each object's original bytes, duplicate-key detection in every mapper; D10 is open. S2 does not start before it · Lit* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval.
+*Linear TES-22 · 2026-11-24 · status: **Approved (PO, 2026-11-25); C2-S1 amendments approved (PO, 2026-11-26)**, including ADR-0008 rules 10 and 11, the story split (S2b, S2c, S5b, S7b) and D10 · Lit* · **Approval does not cover:** the backlog (TES-18), reading a real tenant, or login. Each needs its own PO approval.
 
 ## Goal
 The platform can read a vendor safely: fetch a credential from Vault, make read-only calls to an allow-listed host, audit every call, and store the result as a versioned, hashed snapshot. **Done when** ([delivery plan](../01-delivery-plan.md), C2): a snapshot from a **mock** vendor is stored and versioned, and tests prove that secrets never appear in logs or responses.
 
-**Out of scope:** real connectors and certificate or private-key client auth (C3/C7), engine bindings (C4), any vendor write, HTTP endpoints, a scheduler, sign-in logs (event data, not snapshot objects; C3/C6), IR normalisation, retention and purge jobs, encryption at rest and network-level egress rules (C16).
+**Out of scope:** real connectors and certificate or private-key client auth (C3/C7), engine bindings (C4) and the guard on everything the platform sends to the engine (ADR-0008 rule 12; a C4 story, must land before C4 sends data), any vendor write, HTTP endpoints, a scheduler, sign-in logs (event data, not snapshot objects; C3/C6), IR normalisation, retention and purge jobs, encryption at rest and network-level egress rules (C16).
 
 **Contracts:** none change. C2 adds no HTTP API; module APIs are Java. Snapshots hold *vendor-native* JSON, so C2 does not need C1's IR.
 
@@ -57,7 +57,7 @@ Why a fifth module: both `credentials` (token endpoint) and `wormhole` (reads) n
 | Entry missing, malformed, host not allowed, or `apiOrigin` differs from the running sync's pinned origin | `NOT_CONFIGURED` / `BINDING_REJECTED`; no vendor call |
 | Token endpoint 4xx / 5xx | `REJECTED` (no retry) / retry policy below, then `UNAVAILABLE` |
 | Vault or token endpoint 2xx whose body is not strict JSON or has no object root (empty, whitespace, `null`, array, scalar) | Vault `NOT_CONFIGURED`, token `UNAVAILABLE`; no retry, nothing cached. Audit category `MALFORMED_BODY`, a "response" category: status and bytes kept, object count and request id empty |
-| Vendor or Vault response contains the token just sent, verbatim (any status, body or returned header) or JSON-escaped once (body, valid JSON or not) | `CREDENTIAL_ECHO`, no status, no retry; nothing of the response is stored, logged or returned; the sync aborts and publishes nothing (Vault: the exchange fails). The same for a 2xx body that is not strict UTF-8 or holds a raw NUL, as `UNSUPPORTED_ENCODING` (an echo wins) |
+| Vendor or Vault response contains the token just sent, verbatim (any status, body or returned header), JSON-escaped once (body, valid JSON or not), or from S2c in base64, hex or percent form (ADR-0008 rule 9) | `CREDENTIAL_ECHO`, no status, no retry; nothing of the response is stored, logged or returned; the sync aborts and publishes nothing (Vault: the exchange fails). The same for a 2xx body that is not strict UTF-8 or holds a raw NUL, as `UNSUPPORTED_ENCODING` (an echo wins) |
 | Any other exception | Rethrown with reason and status only. No body, no cause chain from the HTTP client |
 
 ## Vendor HTTP host
@@ -103,7 +103,7 @@ Assets: vendor credentials, Vault token, customer directory data, audit integrit
 |---|---|---|
 | Secret in log, exception, health or DB | `Secret`, body-free errors, TRACE sentinel sweep (S9) | Heap dumps; `jdk.httpclient.HttpClient.log` (S2 refuses to start if set) |
 | Malicious `nextLink` or redirect steals the bearer (SSRF) | Origin binding, allow-list, no redirects, address check | DNS timing gap |
-| Vendor echoes the token into a body or request id | Echo guard and strict UTF-8 in `egress` (S2b), strict JSON from bytes (S4, S5b, S7) | Encoded inside a string (base64, URL, hex), double-escaped, split, hashed or different tokens (ADR-0008 limits) |
+| Vendor echoes the token into a body or request id | Echo guard and strict UTF-8 in `egress` (S2b), encoded forms (S2c), strict JSON from bytes (S4, S5b, S7) | Double-escaped or double-encoded, mixed-case hex, split, hashed or different tokens (ADR-0008 limits); engine guarded from C4 (rule 12) |
 | Config or DB edit redirects a secret | Binding lives in Vault **and** allow-list | Vault admin compromise |
 | Connector bug writes to the customer | GET-only factory, ArchUnit, read-only scopes | A vendor GET with side effects |
 | Other module takes credentials | ArchUnit dependents rule, Modulith | Reflection, malicious dependency (SCA and review) |
@@ -121,6 +121,7 @@ All estimates are at most 400 changed lines and 10 steps, tests included; a stor
 | **S1** ADR-0008 (broker and egress), ADR-0009 (data ownership and snapshots), ADR-0002/0004 notes, draw.io C2 diagram | Architect | docs | plan approval |
 | **S2** `egress` guarded clients and boundary rules | Java | 380 | S1 |
 | **S2b** `egress` echo guard, JSON escapes and strict UTF-8 included (split: S2 is full) | Java | 340 | S2 |
+| **S2c** `egress` encoded echo: base64, hex, percent (D10; must land before C3) | Java | 300 | S2b |
 | **S3** `audit` append-only log | Java | 255 | S1 |
 | **S4** `credentials`: Vault read, `Secret`, binding checks, strict JSON and boundary rule 6 | Java | 400 | S2b, S3 |
 | **S5** `credentials`: token exchange, cache, rotation, authorizer | Java | 365 | S4 |
@@ -139,7 +140,7 @@ All estimates are at most 400 changed lines and 10 steps, tests included; a stor
 3. A 302 is not followed; an ambient proxy is ignored; a TLS name mismatch fails.
 4. Slow headers **and** slow-drip body end at the exchange timeout; a 32 MB + 1 byte body fails.
 5. `tokenEndpoint` accepts POST to that exact URI only. Startup fails if JDK HTTP logging is set. Boundary rules 1-5 with bad fixtures. Every S2 authorizer stub sets one valid Bearer header (S2b refuses to send without it).
-6. **S2b (echo guard):** the six S2b rows of ADR-0008's test table ("keeps nothing", "echoes the sent token", "JSON-escaped echo", "another encoding", "cannot be blinded", "unscanned response").
+6. **S2b (echo guard):** the six S2b rows of ADR-0008's test table ("keeps nothing", "echoes the sent token", "JSON-escaped echo", "another encoding", "cannot be blinded", "unscanned response"). 7. **S2c (encoded echo):** ADR-0008's "encoded echo" row.
 
 **S3 (audit)** 1. ATTEMPT and OUTCOME survive rollback of a surrounding transaction. 2. UPDATE, DELETE and TRUNCATE fail. 3. A hostile vendor request id is dropped. 4. The API has no free-text parameter, and the columns equal the approved list exactly. 5. A failed write throws to the caller. 6. `VAULT_READ` and `TOKEN` rows are accepted only without sync run id, vendor, object count and vendor request id, `READ` only with sync run id and vendor; `host` is refused for `VAULT_READ` and required for the others; an ATTEMPT with any result column is rejected (direct SQL). 7. For every category without a response, an OUTCOME with a status, bytes, object count or request id is rejected (direct SQL, each column alone); `MALFORMED_BODY` keeps its status, and with an object count is rejected. 8. Per purpose, OUTCOME's identity columns equal the ATTEMPT's; an unknown call id or a second OUTCOME throws and writes nothing.
 
@@ -165,14 +166,13 @@ All estimates are at most 400 changed lines and 10 steps, tests included; a stor
 **S10 (local stack)** 1. A one-shot init creates the read-only policy and a scoped token from `.env`; the platform has no root token. 2. That token cannot write, list or read elsewhere. 3. The engine has no Vault address, token or route. 4. The init never prints a token and is safe to re-run. This updates `CLAUDE.md`'s "Vault dev token (given to the platform only)" wording (Architect).
 
 ## Order and parallelism with C1
-- No C2 story consumes C1 output, so **all can overlap C1**. Best first: **S1, S2, S2b, S3, S7** (no dependencies between S2, S3 and S7), and S8 after S7.
+- No C2 story consumes C1 output, so **all can overlap C1**. Best first: **S1, S2, S2b, S2c, S3, S7** (no dependencies between S2, S3 and S7), and S8 after S7.
 - Limits: 2 dev stories in flight across C1 + C2, and **one** Java dev. While C1 has a Java codegen story running, C2 Java work waits; C1 contract and Python stories overlap freely.
-- Suggested order: S1 → S2 → S2b → S3 → S4 → S7 → S7b → S5 → S5b → S6 → S8 → S9; S10 (Platform) beside S5. Do S2 to S5 serially because each defines the next security boundary.
+- Suggested order: S1 → S2 → S2b → S2c → S3 → S4 → S7 → S7b → S5 → S5b → S6 → S8 → S9; S10 (Platform) beside S5. Do S2 to S5 serially because each defines the next security boundary.
 - Conflict points: `platform/build.gradle.kts` (C1 codegen; C2 should not need it), `application.yml`, `ArchitectureRulesTest`, and ADR numbers (fixed: C1 has 0006 and 0007, C2 has 0008 and 0009; 0005 is the UI stack).
 
 ## Dependencies and ADR-0004
-- **New runtime dependencies: none expected.** `RestClient` (spring-web), `JdbcClient` (Boot JDBC starter) and Jackson 3 should already be on the platform classpath; the platform classpath itself is **UNVERIFIED** and S2 and S7 record what resolves. If Jackson is only transitive, the Boot-managed starter is declared and recorded.
-- **Test:** Testcontainers `GenericContainer` with the already pinned Vault image digest; mock vendor on the JDK `HttpServer`. No new library.
+- **New runtime dependencies: none expected.** `RestClient` (spring-web), `JdbcClient` (Boot JDBC starter) and Jackson 3 should already be on the platform classpath; the platform classpath itself is **UNVERIFIED** and S2 and S7 record what resolves. If Jackson is only transitive, the Boot-managed starter is declared and recorded. **Test:** Testcontainers `GenericContainer` with the already pinned Vault image digest; mock vendor on the JDK `HttpServer`. No new library.
 - **ADR-0004 lines to add in S1:** "not used in C2": spring-vault (4.0.0 worked in the spike), Spring Cloud Vault, Resilience4j, Spring Data JDBC, jqwik (JUnit 6 compatibility still UNVERIFIED). Adopting any later is a lit change.
 
 ## Risks
@@ -197,4 +197,4 @@ All estimates are at most 400 changed lines and 10 steps, tests included; a stor
 | D7 | Retention of snapshots and audit | **Decided for synthetic data only:** keep everything. **Open condition:** the PO must set retention before C3 reads a real tenant |
 | D8 | Property tests | **Decided:** seeded generators in JUnit now; jqwik only once verified on JUnit 6 |
 | D9 | C2-S1 questions: `VendorAuthorizer`; audit rows without sync run id; token echo; number caps | **Decided:** yes; yes; echo risk **not accepted**, `egress` refuses it, JSON-escaped copies too ("add it"); yes |
-| D10 | Token copies in base64, URL or hex form inside vendor fields (ADR-0008 limits; Greptile 4699108668): (a) before C3 reads a real tenant, accept storing them or require a scan for encoded forms; (b) before C4, a guard on what reaches the engine, or explicit acceptance | **Open.** Recommendation only: (a) scan in `egress`, which alone holds the token, for its base64 (all three alignments, standard and URL-safe), percent-encoded and hex forms as raw bytes, no parser; (b) if (a) is built, accept explicitly; if not, the C4 plan designs the guard |
+| D10 | Token copies in base64, URL or hex form inside vendor fields (ADR-0008 limits; Greptile 4699108668): (a) before C3 reads a real tenant, accept storing them or require a scan for encoded forms; (b) before C4, a guard on what reaches the engine, or explicit acceptance | **Decided (PO, 2026-11-26):** (a) `egress` also scans for base64, hex and percent-encoded copies (ADR-0008 rule 9), story S2c, before C3 reads a real tenant; (b) nothing the platform sends to the engine may hold a vendor secret, verbatim, escaped or encoded (ADR-0008 rule 12), owned by a C4 story; it does not grow C2 |
