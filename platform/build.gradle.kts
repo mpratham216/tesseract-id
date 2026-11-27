@@ -47,6 +47,8 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // the IR tests read the schemas and goldens, so a change there must re-run them
+    inputs.dir("../contracts")
 }
 
 spotless {

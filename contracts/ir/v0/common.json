@@ -1,0 +1,178 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: common types",
+ "description": "C1 plan sections 4-5, ADR-0007. Patterns end in $(?![\\s\\S]) because Python's $ also matches before a trailing newline; [0-9] not \\d, which matches non-ASCII digits in Python.",
+ "$defs": {
+  "IrVersion": {"type": "string", "const": "0.1"},
+  "TenantId": {
+   "description": "<vendor>/<tenant>, each segment percent-encoded (upper-case hex, RFC 3986 unreserved left as is).",
+   "type": "string",
+   "maxLength": 512,
+   "pattern": "^(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+$(?![\\s\\S])"
+  },
+  "EntityId": {
+   "description": "<vendor>/<tenant>/<type>/<vendorId>, each segment percent-encoded. A composite last segment joins full ids, encoded once more, with a literal ':'.",
+   "type": "string",
+   "maxLength": 2048,
+   "pattern": "^(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?::(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*$(?![\\s\\S])"
+  },
+  "Timestamp": {
+   "description": "UTC, fixed width YYYY-MM-DDTHH:MM:SS.mmmZ.",
+   "type": "string",
+   "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]\\.[0-9]{3}Z$(?![\\s\\S])"
+  },
+  "Reason": {
+   "type": "string",
+   "enum": ["danglingReference", "notCollected", "predicted", "stale", "unmodelled", "unrecognisedValue"]
+  },
+  "DetailCode": {
+   "description": "Short slug, never free text, so it cannot carry vendor content or PII.",
+   "type": "string",
+   "maxLength": 64,
+   "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$(?![\\s\\S])"
+  },
+  "SourcePointer": {
+   "description": "JSON Pointer into the native object; property names and indices only.",
+   "type": "string",
+   "maxLength": 256,
+   "pattern": "^(?:/(?:[A-Za-z0-9@._$-]|~[01])*)*$(?![\\s\\S])"
+  },
+  "Provenance": {
+   "type": "object",
+   "properties": {
+    "connector": {"type": "string", "maxLength": 32, "pattern": "^[a-z][a-z0-9-]*$(?![\\s\\S])"},
+    "connectorVersion": {"type": "string", "maxLength": 32, "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$(?![\\s\\S])"},
+    "operation": {
+     "description": "Path template: no query string, no identifiers.",
+     "type": "string",
+     "maxLength": 256,
+     "pattern": "^(?:/(?:[A-Za-z0-9._~$-]+|\\{[A-Za-z]+\\}))+$(?![\\s\\S])"
+    },
+    "retrievedAt": {"$ref": "#/$defs/Timestamp"},
+    "rawHash": {
+     "description": "C2's content hash of the native object (ADR-0009 rule 7).",
+     "type": "string",
+     "pattern": "^v1:[0-9a-f]{64}$(?![\\s\\S])"
+    }
+   },
+   "required": ["connector", "connectorVersion", "operation", "retrievedAt", "rawHash"],
+   "additionalProperties": false
+  },
+  "Cause": {
+   "type": "object",
+   "properties": {"reason": {"$ref": "#/$defs/Reason"}, "detailCode": {"$ref": "#/$defs/DetailCode"}},
+   "required": ["reason", "detailCode"],
+   "additionalProperties": false
+  },
+  "Fidelity": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}},
+     "required": ["kind"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "approximated"},
+      "causes": {"type": "array", "items": {"$ref": "#/$defs/Cause"}, "minItems": 1}
+     },
+     "required": ["kind", "causes"],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "Approximated": {
+   "description": "The approximated arm of every Fact: no value, so typed code cannot read one without narrowing.",
+   "type": "object",
+   "properties": {
+    "kind": {"const": "approximated"},
+    "reason": {"$ref": "#/$defs/Reason"},
+    "detailCode": {"$ref": "#/$defs/DetailCode"}
+   },
+   "required": ["kind", "reason", "detailCode"],
+   "additionalProperties": false
+  },
+  "FactBoolean": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"type": "boolean"}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "#/$defs/Approximated"}
+   ]
+  },
+  "FactEntityId": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"$ref": "#/$defs/EntityId"}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "#/$defs/Approximated"}
+   ]
+  },
+  "Opaque": {
+   "description": "The opaque arm of a union: a construct we do not model.",
+   "type": "object",
+   "properties": {
+    "kind": {"const": "opaque"},
+    "reason": {"$ref": "#/$defs/Reason"},
+    "sourcePointer": {"$ref": "#/$defs/SourcePointer"}
+   },
+   "required": ["kind", "reason", "sourcePointer"],
+   "additionalProperties": false
+  },
+  "CountryCode": {"description": "Two upper-case letters.", "type": "string", "pattern": "^[A-Z]{2}$(?![\\s\\S])"},
+  "EntityType": {
+   "type": "string",
+   "enum": [
+    "authMethodPolicy", "authStrength", "caPolicy", "device", "domain", "group",
+    "groupMembership", "namedLocation", "roleAssignment", "user", "userAuthMethods"
+   ]
+  },
+  "MemberKind": {"type": "string", "enum": ["device", "group", "user"]},
+  "Coverage": {
+   "description": "One item per entity type per tenant. Absence is a fact only when complete; memberKinds limits complete to those kinds (absent = every vendor kind).",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "tenant": {"$ref": "#/$defs/TenantId"},
+      "entityType": {"$ref": "#/$defs/EntityType"},
+      "kind": {"const": "complete"},
+      "memberKinds": {"type": "array", "items": {"$ref": "#/$defs/MemberKind"}, "minItems": 1}
+     },
+     "required": ["tenant", "entityType", "kind"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "tenant": {"$ref": "#/$defs/TenantId"},
+      "entityType": {"$ref": "#/$defs/EntityType"},
+      "kind": {"const": "incomplete"},
+      "reason": {"$ref": "#/$defs/Reason"}
+     },
+     "required": ["tenant", "entityType", "kind", "reason"],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "SnapshotRef": {
+   "description": "Identifies one IR document, not a state (ADR-0007 rule 6).",
+   "type": "object",
+   "properties": {
+    "snapshotId": {"type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._~-]+$(?![\\s\\S])"},
+    "irVersion": {"$ref": "#/$defs/IrVersion"},
+    "contentHash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$(?![\\s\\S])"}
+   },
+   "required": ["snapshotId", "irVersion", "contentHash"],
+   "additionalProperties": false
+  }
+ }
+}

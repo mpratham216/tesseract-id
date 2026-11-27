@@ -1,0 +1,30 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: Snapshot",
+ "description": "C1 plan section 4. Every array is a set: entity arrays sorted by id, others by value (checked by contract tests, not keywords). A read is not atomic, hence startedAt/finishedAt.",
+ "type": "object",
+ "properties": {
+  "irVersion": {"$ref": "common.json#/$defs/IrVersion"},
+  "tenants": {"type": "array", "items": {"$ref": "common.json#/$defs/TenantId"}, "minItems": 1},
+  "startedAt": {"$ref": "common.json#/$defs/Timestamp"},
+  "finishedAt": {"$ref": "common.json#/$defs/Timestamp"},
+  "coverage": {"type": "array", "items": {"$ref": "common.json#/$defs/Coverage"}},
+  "users": {"type": "array", "items": {"$ref": "directory.json#/$defs/User"}},
+  "groups": {"type": "array", "items": {"$ref": "directory.json#/$defs/Group"}},
+  "groupMemberships": {"type": "array", "items": {"$ref": "directory.json#/$defs/GroupMembership"}},
+  "roleAssignments": {"type": "array", "items": {"$ref": "directory.json#/$defs/RoleAssignment"}},
+  "caPolicies": {"type": "array", "items": {"$ref": "policy.json#/$defs/CaPolicy"}},
+  "namedLocations": {"type": "array", "items": {"$ref": "policy.json#/$defs/NamedLocation"}},
+  "authStrengths": {"type": "array", "items": {"$ref": "auth.json#/$defs/AuthStrength"}},
+  "authMethodPolicies": {"type": "array", "items": {"$ref": "auth.json#/$defs/AuthMethodPolicy"}},
+  "userAuthMethods": {"type": "array", "items": {"$ref": "auth.json#/$defs/UserAuthMethods"}},
+  "domains": {"type": "array", "items": {"$ref": "domain.json#/$defs/Domain"}},
+  "devices": {"type": "array", "items": {"$ref": "device.json#/$defs/Device"}}
+ },
+ "required": [
+  "irVersion", "tenants", "startedAt", "finishedAt", "coverage",
+  "users", "groups", "groupMemberships", "roleAssignments",
+  "caPolicies", "namedLocations", "authStrengths", "authMethodPolicies", "userAuthMethods", "domains", "devices"
+ ],
+ "additionalProperties": false
+}

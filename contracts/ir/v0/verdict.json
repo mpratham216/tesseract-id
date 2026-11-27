@@ -1,0 +1,89 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: Verdict",
+ "description": "C1 plan section 5, layer 5; ADR-0007 rule 3. PASS and FAIL have no place for approximations; only build_verdict (C1-S6) constructs a verdict.",
+ "oneOf": [
+  {
+   "type": "object",
+   "properties": {
+    "irVersion": {"$ref": "common.json#/$defs/IrVersion"},
+    "result": {"const": "PASS"},
+    "snapshotRef": {"$ref": "common.json#/$defs/SnapshotRef"},
+    "proofRefs": {"type": "array", "items": {"$ref": "#/$defs/ArtifactRef"}, "minItems": 1}
+   },
+   "required": ["irVersion", "result", "snapshotRef", "proofRefs"],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "irVersion": {"$ref": "common.json#/$defs/IrVersion"},
+    "result": {"const": "FAIL"},
+    "snapshotRef": {"$ref": "common.json#/$defs/SnapshotRef"},
+    "counterexampleRef": {"$ref": "#/$defs/ArtifactRef"}
+   },
+   "required": ["irVersion", "result", "snapshotRef", "counterexampleRef"],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "irVersion": {"$ref": "common.json#/$defs/IrVersion"},
+    "result": {"const": "RISK"},
+    "snapshotRef": {"$ref": "common.json#/$defs/SnapshotRef"},
+    "reasons": {
+     "type": "array",
+     "items": {"type": "string", "enum": ["approximationUsed", "unintendedLoss"]},
+     "minItems": 1
+    },
+    "approximations": {
+     "description": "May be empty: an unintended replay loss is also RISK.",
+     "type": "array",
+     "items": {"$ref": "#/$defs/ApproximationRef"}
+    }
+   },
+   "required": ["irVersion", "result", "snapshotRef", "reasons", "approximations"],
+   "additionalProperties": false
+  }
+ ],
+ "$defs": {
+  "ArtifactRef": {
+   "description": "Id of a stored proof or counterexample; its store is decided by C11/C12.",
+   "type": "string",
+   "maxLength": 128,
+   "pattern": "^[A-Za-z0-9._~-]+$(?![\\s\\S])"
+  },
+  "ApproximationRef": {
+   "description": "One approximation the computation consulted (D5): a Fact, opaque arm, dangling reference or fidelity inside an entity, or a coverage item.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "entity"},
+      "entityId": {"$ref": "common.json#/$defs/EntityId"},
+      "pointer": {
+       "description": "JSON Pointer into the IR entity.",
+       "type": "string",
+       "maxLength": 256,
+       "pattern": "^(?:/(?:[A-Za-z0-9._-]|~[01])*)*$(?![\\s\\S])"
+      },
+      "reason": {"$ref": "common.json#/$defs/Reason"}
+     },
+     "required": ["kind", "entityId", "pointer", "reason"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "coverage"},
+      "tenant": {"$ref": "common.json#/$defs/TenantId"},
+      "entityType": {"$ref": "common.json#/$defs/EntityType"},
+      "reason": {"$ref": "common.json#/$defs/Reason"}
+     },
+     "required": ["kind", "tenant", "entityType", "reason"],
+     "additionalProperties": false
+    }
+   ]
+  }
+ }
+}

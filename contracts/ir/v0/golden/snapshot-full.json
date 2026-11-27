@@ -1,0 +1,321 @@
+{
+ "irVersion": "0.1",
+ "tenants": ["entra/contoso-fictional"],
+ "startedAt": "2026-01-15T10:00:00.000Z",
+ "finishedAt": "2026-01-15T10:05:00.000Z",
+ "coverage": [
+  {"tenant": "entra/contoso-fictional", "entityType": "authMethodPolicy", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "authStrength", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "caPolicy", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "device", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "domain", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "group", "kind": "complete"},
+  {
+   "tenant": "entra/contoso-fictional",
+   "entityType": "groupMembership",
+   "kind": "complete",
+   "memberKinds": ["device", "group", "user"]
+  },
+  {"tenant": "entra/contoso-fictional", "entityType": "namedLocation", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "roleAssignment", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "user", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "userAuthMethods", "kind": "complete"}
+ ],
+ "users": [
+  {
+   "id": "entra/contoso-fictional/user/u-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/users/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "accountEnabled": {"kind": "exact", "value": true},
+   "userType": {"kind": "exact", "value": "member"},
+   "domainId": {"kind": "exact", "value": "entra/contoso-fictional/domain/contoso.example"}
+  },
+  {
+   "id": "entra/contoso-fictional/user/u-2",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/users/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "accountEnabled": {"kind": "exact", "value": false},
+   "userType": {"kind": "exact", "value": "guest"},
+   "domainId": {"kind": "exact", "value": "entra/contoso-fictional/domain/fed.contoso.example"}
+  }
+ ],
+ "groups": [
+  {
+   "id": "entra/contoso-fictional/group/g-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/groups/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "membershipKind": "assigned"
+  }
+ ],
+ "groupMemberships": [
+  {
+   "id": "entra/contoso-fictional/groupMembership/entra%2Fcontoso-fictional%2Fgroup%2Fg-1:entra%2Fcontoso-fictional%2Fuser%2Fu-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/groups/{id}/members",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "groupId": "entra/contoso-fictional/group/g-1",
+   "memberId": {"kind": "user", "ref": "entra/contoso-fictional/user/u-1"},
+   "direct": true
+  }
+ ],
+ "roleAssignments": [
+  {
+   "id": "entra/contoso-fictional/roleAssignment/ra-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/roleManagement/directory/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "roleId": "entra/contoso-fictional/roleDefinition/r-1",
+   "principalId": "entra/contoso-fictional/user/u-1",
+   "active": {"kind": "exact", "value": true},
+   "scope": {"kind": "tenant"}
+  }
+ ],
+ "caPolicies": [
+  {
+   "id": "entra/contoso-fictional/caPolicy/p-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/identity/conditionalAccess/policies/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "state": {"kind": "exact", "value": "on"},
+   "conditions": [
+    {"kind": "clientApps", "include": [{"kind": "all"}, {"kind": "named", "value": "browser"}], "exclude": []},
+    {"kind": "userRiskLevels", "include": [{"kind": "named", "value": "high"}], "exclude": []},
+    {
+     "kind": "signInRiskLevels",
+     "include": [{"kind": "named", "value": "high"}, {"kind": "named", "value": "medium"}],
+     "exclude": []
+    },
+    {
+     "kind": "users",
+     "include": [{"kind": "all"}],
+     "exclude": [
+      {"kind": "id", "ref": "entra/contoso-fictional/group/g-1"},
+      {"kind": "named", "value": "guestsOrExternalUsers"},
+      {"kind": "none"}
+     ]
+    },
+    {
+     "kind": "locations",
+     "include": [{"kind": "all"}, {"kind": "id", "ref": "entra/contoso-fictional/namedLocation/nl-1"}],
+     "exclude": [{"kind": "named", "value": "allTrusted"}]
+    },
+    {"kind": "platforms", "include": [{"kind": "all"}], "exclude": [{"kind": "named", "value": "iOS"}]},
+    {
+     "kind": "applications",
+     "include": [
+      {"kind": "all"},
+      {"kind": "id", "ref": "entra/contoso-fictional/application/app-1"},
+      {"kind": "named", "value": "office365"}
+     ],
+     "exclude": [{"kind": "named", "value": "microsoftAdminPortals"}, {"kind": "none"}]
+    }
+   ],
+   "grant": {
+    "kind": "controls",
+    "operator": "or",
+    "items": [
+     {"kind": "authStrength", "ref": "entra/contoso-fictional/authStrength/as-1"},
+     {"kind": "compliantDevice"},
+     {"kind": "hybridJoinedDevice"},
+     {"kind": "mfa"}
+    ]
+   },
+   "sessionControls": []
+  },
+  {
+   "id": "entra/contoso-fictional/caPolicy/p-2",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/identity/conditionalAccess/policies/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "state": {"kind": "exact", "value": "reportOnly"},
+   "conditions": [
+    {"kind": "users", "include": [{"kind": "id", "ref": "entra/contoso-fictional/user/u-2"}], "exclude": []}
+   ],
+   "grant": {"kind": "block"},
+   "sessionControls": []
+  },
+  {
+   "id": "entra/contoso-fictional/caPolicy/p-3",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/identity/conditionalAccess/policies/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "state": {"kind": "exact", "value": "off"},
+   "conditions": [],
+   "grant": {"kind": "none"},
+   "sessionControls": []
+  }
+ ],
+ "namedLocations": [
+  {
+   "id": "entra/contoso-fictional/namedLocation/nl-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/identity/conditionalAccess/namedLocations/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "definition": {"kind": "ipRanges", "cidrs": ["192.0.2.0/24", "2001:db8::/32"], "trusted": true}
+  },
+  {
+   "id": "entra/contoso-fictional/namedLocation/nl-2",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/identity/conditionalAccess/namedLocations/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "definition": {"kind": "countries", "codes": ["IN", "NZ"], "includeUnknown": false}
+  }
+ ],
+ "authStrengths": [
+  {
+   "id": "entra/contoso-fictional/authStrength/as-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/policies/authenticationStrengthPolicies/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "allowedCombinations": [
+    {"kind": "methods", "methods": ["fido2"]},
+    {"kind": "methods", "methods": ["password", "sms"]}
+   ]
+  }
+ ],
+ "authMethodPolicies": [
+  {
+   "id": "entra/contoso-fictional/authMethodPolicy/fido2",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/policies/authenticationMethodsPolicy/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "method": {"kind": "exact", "value": "fido2"},
+   "enabled": {"kind": "exact", "value": true},
+   "targets": {
+    "include": [{"kind": "all"}],
+    "exclude": [{"kind": "id", "ref": "entra/contoso-fictional/group/g-1"}]
+   }
+  }
+ ],
+ "userAuthMethods": [
+  {
+   "id": "entra/contoso-fictional/userAuthMethods/entra%2Fcontoso-fictional%2Fuser%2Fu-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/reports/authenticationMethods",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "userId": "entra/contoso-fictional/user/u-1",
+   "methods": {"kind": "exact", "value": ["fido2", "password"]}
+  }
+ ],
+ "domains": [
+  {
+   "id": "entra/contoso-fictional/domain/contoso.example",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/domains/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "name": "contoso.example",
+   "authentication": {"kind": "managed"}
+  },
+  {
+   "id": "entra/contoso-fictional/domain/fed.contoso.example",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/domains/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "name": "fed.contoso.example",
+   "authentication": {
+    "kind": "federated",
+    "federation": {
+     "issuer": "https://idp.contoso.example/trust",
+     "mfaBehavior": {"kind": "exact", "value": "acceptIfMfaDoneByFederatedIdp"}
+    }
+   }
+  }
+ ],
+ "devices": [
+  {
+   "id": "entra/contoso-fictional/device/d-1",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/devices/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "userIds": {"kind": "exact", "value": ["entra/contoso-fictional/user/u-1"]},
+   "trustType": {"kind": "exact", "value": "azureAd"},
+   "compliant": {"kind": "exact", "value": true},
+   "managed": {"kind": "exact", "value": true},
+   "os": {"kind": "exact", "value": "Windows"},
+   "osVersion": {"kind": "exact", "value": "10.0.0"}
+  }
+ ]
+}
