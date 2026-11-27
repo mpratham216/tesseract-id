@@ -98,7 +98,7 @@ final class Exchange implements ClientHttpRequest {
       boolean inHeader =
           SURVIVING_HEADERS.stream()
               .flatMap(name -> surviving.getOrEmpty(name).stream())
-              .anyMatch(value -> value.contains(token));
+              .anyMatch(value -> EchoGuard.echoes(value, token));
       if (inHeader || EchoGuard.echoes(body, token)) {
         throw new EgressException(CREDENTIAL_ECHO);
       }
