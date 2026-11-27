@@ -181,7 +181,7 @@ AC: both readers give the same outcome (accept or reject, at the same stage) for
 - `astral-string-at-limit.json` (2,048 × U+1F600 = 4,096 units) / `astral-string-too-long.json` (2,049, `stringTooLong`)
 - `key-too-long.json` (a 4,097-byte ASCII property name, `stringTooLong`)
 - `astral-key-at-limit.json` (a name of 1,024 × U+1F600 = 4,096 bytes) / `astral-key-too-long.json` (1,025, `stringTooLong`)
-- `latin-key-too-long.json` (2,049 × `é` = 4,098 bytes but 2,049 units: proves names count bytes, `stringTooLong`)
+- `latin-key-too-long.json` (2,049 × U+00E9 (precomposed `é`) = 4,098 bytes but 2,049 units: proves names count bytes, `stringTooLong`)
 - `integer-many-digits.json` (1,001 digits, `integerRange`, fix `/outOfForm`)
 
 **C1-S6**: AC: for every candidate and any non-empty `used`, the result is RISK; with empty `used`, the candidate is unchanged; incomplete coverage, dangling references, `opaque` arms and approximated Facts and entities each appear in the collected set; no other engine code constructs PASS or FAIL. Tests first: Hypothesis over candidates and `used`; one test per approximation layer using `snapshot-approximated.json`; property: turning any exact item approximated can change a verdict only to RISK; AST test that PASS/FAIL models are constructed only in `verdict.py`.
