@@ -7,5 +7,5 @@
  "users": [{"id": "entra/contoso-fictional/user/u-1", "provenance": {"connector": "entra", "connectorVersion": "0.0.0", "operation": "/users/{id}", "retrievedAt": "2026-01-15T10:00:00.000Z", "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"}, "fidelity": {"kind": "exact"}, "accountEnabled": {"kind": "exact", "value": true}, "userType": {"kind": "exact", "value": "member"}, "domainId": {"kind": "exact", "value": "entra/contoso-fictional/domain/contoso.example"}, "displayName": "Invented Person"}],
  "groups": [],
  "groupMemberships": [],
- "roleAssignments": []
+ "roleAssignments": [], "caPolicies": [], "namedLocations": [], "authStrengths": [], "authMethodPolicies": [], "userAuthMethods": [], "domains": [], "devices": []
 }

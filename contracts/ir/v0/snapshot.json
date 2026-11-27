@@ -12,11 +12,19 @@
   "users": {"type": "array", "items": {"$ref": "directory.json#/$defs/User"}},
   "groups": {"type": "array", "items": {"$ref": "directory.json#/$defs/Group"}},
   "groupMemberships": {"type": "array", "items": {"$ref": "directory.json#/$defs/GroupMembership"}},
-  "roleAssignments": {"type": "array", "items": {"$ref": "directory.json#/$defs/RoleAssignment"}}
+  "roleAssignments": {"type": "array", "items": {"$ref": "directory.json#/$defs/RoleAssignment"}},
+  "caPolicies": {"type": "array", "items": {"$ref": "policy.json#/$defs/CaPolicy"}},
+  "namedLocations": {"type": "array", "items": {"$ref": "policy.json#/$defs/NamedLocation"}},
+  "authStrengths": {"type": "array", "items": {"$ref": "auth.json#/$defs/AuthStrength"}},
+  "authMethodPolicies": {"type": "array", "items": {"$ref": "auth.json#/$defs/AuthMethodPolicy"}},
+  "userAuthMethods": {"type": "array", "items": {"$ref": "auth.json#/$defs/UserAuthMethods"}},
+  "domains": {"type": "array", "items": {"$ref": "domain.json#/$defs/Domain"}},
+  "devices": {"type": "array", "items": {"$ref": "device.json#/$defs/Device"}}
  },
  "required": [
   "irVersion", "tenants", "startedAt", "finishedAt", "coverage",
-  "users", "groups", "groupMemberships", "roleAssignments"
+  "users", "groups", "groupMemberships", "roleAssignments",
+  "caPolicies", "namedLocations", "authStrengths", "authMethodPolicies", "userAuthMethods", "domains", "devices"
  ],
  "additionalProperties": false
 }

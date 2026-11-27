@@ -1,0 +1,13 @@
+{
+ "irVersion": "0.1",
+ "tenant": "entra/contoso-fictional",
+ "from": "2026-01-15T10:00:00.000Z",
+ "to": "2026-01-15T11:00:00.000Z",
+ "coverage": {"kind": "incomplete", "reason": "notCollected"},
+ "signIns": [],
+ "stateRef": {
+  "snapshotId": "snapshot-0001",
+  "irVersion": "0.1",
+  "contentHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+ }
+}

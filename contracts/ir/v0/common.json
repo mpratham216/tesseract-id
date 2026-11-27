@@ -127,7 +127,14 @@
    "required": ["kind", "reason", "sourcePointer"],
    "additionalProperties": false
   },
-  "EntityType": {"type": "string", "enum": ["group", "groupMembership", "roleAssignment", "user"]},
+  "CountryCode": {"description": "Two upper-case letters.", "type": "string", "pattern": "^[A-Z]{2}$(?![\\s\\S])"},
+  "EntityType": {
+   "type": "string",
+   "enum": [
+    "authMethodPolicy", "authStrength", "caPolicy", "device", "domain", "group",
+    "groupMembership", "namedLocation", "roleAssignment", "user", "userAuthMethods"
+   ]
+  },
   "MemberKind": {"type": "string", "enum": ["device", "group", "user"]},
   "Coverage": {
    "description": "One item per entity type per tenant. Absence is a fact only when complete; memberKinds limits complete to those kinds (absent = every vendor kind).",

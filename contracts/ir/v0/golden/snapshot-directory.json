@@ -4,20 +4,17 @@
  "startedAt": "2026-01-15T10:00:00.000Z",
  "finishedAt": "2026-01-15T10:05:00.000Z",
  "coverage": [
+  {"tenant": "entra/contoso-fictional", "entityType": "authMethodPolicy", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "authStrength", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "caPolicy", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "device", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "domain", "kind": "complete"},
   {"tenant": "entra/contoso-fictional", "entityType": "group", "kind": "complete"},
-  {
-   "tenant": "entra/contoso-fictional",
-   "entityType": "groupMembership",
-   "kind": "complete",
-   "memberKinds": ["device", "group", "user"]
-  },
-  {
-   "tenant": "entra/contoso-fictional",
-   "entityType": "roleAssignment",
-   "kind": "incomplete",
-   "reason": "notCollected"
-  },
-  {"tenant": "entra/contoso-fictional", "entityType": "user", "kind": "complete"}
+  {"tenant": "entra/contoso-fictional", "entityType": "groupMembership", "kind": "complete", "memberKinds": ["device", "group", "user"]},
+  {"tenant": "entra/contoso-fictional", "entityType": "namedLocation", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "roleAssignment", "kind": "incomplete", "reason": "notCollected"},
+  {"tenant": "entra/contoso-fictional", "entityType": "user", "kind": "complete"},
+  {"tenant": "entra/contoso-fictional", "entityType": "userAuthMethods", "kind": "complete"}
  ],
  "users": [
   {
@@ -184,5 +181,12 @@
    "active": {"kind": "approximated", "reason": "stale", "detailCode": "schedule-unread"},
    "scope": {"kind": "opaque", "reason": "unmodelled", "sourcePointer": "/directoryScopeId"}
   }
- ]
+ ],
+ "caPolicies": [],
+ "namedLocations": [],
+ "authStrengths": [],
+ "authMethodPolicies": [],
+ "userAuthMethods": [],
+ "domains": [],
+ "devices": []
 }
