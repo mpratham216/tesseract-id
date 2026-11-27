@@ -290,10 +290,12 @@
    },
    "fidelity": {"kind": "exact"},
    "name": "fed.contoso.example",
-   "authentication": {"kind": "federated"},
-   "federation": {
-    "issuer": "https://idp.contoso.example/trust",
-    "mfaBehavior": {"kind": "exact", "value": "acceptIfMfaDoneByFederatedIdp"}
+   "authentication": {
+    "kind": "federated",
+    "federation": {
+     "issuer": "https://idp.contoso.example/trust",
+     "mfaBehavior": {"kind": "exact", "value": "acceptIfMfaDoneByFederatedIdp"}
+    }
    }
   }
  ],

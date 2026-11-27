@@ -32,8 +32,8 @@
  {"file": "hidden-risk-level.json", "root": "snapshot.json", "stage": "schema", "reason": "unknownEnumValue", "fix": {"pointer": "/caPolicies/0/conditions/0", "value": {"kind": "users", "include": [{"kind": "id", "ref": "entra/contoso-fictional/user/u-2"}], "exclude": []}}},
  {"file": "open-named-value.json", "root": "snapshot.json", "stage": "schema", "reason": "unknownEnumValue", "fix": {"pointer": "/caPolicies/0/conditions/0", "value": {"kind": "users", "include": [{"kind": "id", "ref": "entra/contoso-fictional/user/u-2"}], "exclude": []}}},
  {"file": "controls-without-items.json", "root": "snapshot.json", "stage": "schema", "reason": "emptyItems", "fix": {"pointer": "/caPolicies/0/grant", "value": {"kind": "block"}}},
- {"file": "unknown-mfa-behavior.json", "root": "snapshot.json", "stage": "schema", "reason": "unknownEnumValue", "fix": {"pointer": "/domains/0/federation/mfaBehavior/value", "value": "acceptIfMfaDoneByFederatedIdp"}},
- {"file": "null-federation.json", "root": "snapshot.json", "stage": "schema", "reason": "nullOptional", "fix": {"pointer": "/domains/0/federation", "value": {"issuer": "https://idp.contoso.example/trust", "mfaBehavior": {"kind": "exact", "value": "acceptIfMfaDoneByFederatedIdp"}}}},
+ {"file": "unknown-mfa-behavior.json", "root": "snapshot.json", "stage": "schema", "reason": "unknownEnumValue", "fix": {"pointer": "/domains/0/authentication/federation/mfaBehavior/value", "value": "acceptIfMfaDoneByFederatedIdp"}},
+ {"file": "null-federation.json", "root": "snapshot.json", "stage": "schema", "reason": "nullOptional", "fix": {"pointer": "/domains/0/authentication/federation", "value": {"issuer": "https://idp.contoso.example/trust", "mfaBehavior": {"kind": "exact", "value": "acceptIfMfaDoneByFederatedIdp"}}}},
  {"file": "flat-targets.json", "root": "snapshot.json", "stage": "schema", "reason": "wrongType", "fix": {"pointer": "/authMethodPolicies/0/targets", "value": {"include": [{"kind": "all"}], "exclude": [{"kind": "id", "ref": "entra/contoso-fictional/group/g-1"}]}}},
  {"file": "observed-in-context.json", "root": "signin.json", "stage": "schema", "reason": "extraProperty", "fix": {"pointer": "/signIns/0/context/policyResults"}},
  {"file": "policy-results-bare-array.json", "root": "signin.json", "stage": "schema", "reason": "wrongType", "fix": {"pointer": "/signIns/0/observed/policyResults", "value": {"kind": "exact", "value": [{"policyId": "entra/contoso-fictional/caPolicy/p-1", "result": {"kind": "known", "value": "success"}}]}}},
@@ -42,5 +42,9 @@
  {"file": "signin-with-upn.json", "root": "signin.json", "stage": "schema", "reason": "extraProperty", "fix": {"pointer": "/signIns/0/userPrincipalName"}},
  {"file": "signin-wrong-ir-version.json", "root": "signin.json", "stage": "schema", "reason": "wrongIrVersion", "fix": {"pointer": "/irVersion", "value": "0.1"}},
  {"file": "unsorted-conditions.json", "root": "snapshot.json", "stage": "contract", "reason": "unsorted", "pointer": "/caPolicies/0/conditions"},
- {"file": "duplicate-proof-ref.json", "root": "verdict.json", "stage": "contract", "reason": "duplicateMember", "pointer": "/proofRefs"}
+ {"file": "duplicate-proof-ref.json", "root": "verdict.json", "stage": "contract", "reason": "duplicateMember", "pointer": "/proofRefs"},
+ {"file": "federation-on-managed.json", "root": "snapshot.json", "stage": "schema", "reason": "extraProperty", "fix": {"pointer": "/domains/0/authentication/federation"}},
+ {"file": "duplicate-condition-kind.json", "root": "snapshot.json", "stage": "contract", "reason": "duplicateConditionKind", "pointer": "/caPolicies/0/conditions"},
+ {"file": "signin-window-reversed.json", "root": "signin.json", "stage": "contract", "reason": "windowNotIncreasing", "pointer": "/to"},
+ {"file": "signin-outside-window.json", "root": "signin.json", "stage": "contract", "reason": "occurredAtOutsideWindow", "pointer": "/signIns/0/occurredAt"}
 ]

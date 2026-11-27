@@ -13,6 +13,6 @@
  "authStrengths": [],
  "authMethodPolicies": [],
  "userAuthMethods": [],
- "domains": [{"id": "entra/contoso-fictional/domain/fed.contoso.example", "provenance": {"connector": "entra", "connectorVersion": "0.0.0", "operation": "/domains/{id}", "retrievedAt": "2026-01-15T10:00:00.000Z", "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"}, "fidelity": {"kind": "exact"}, "name": "fed.contoso.example", "authentication": {"kind": "federated"}, "federation": {"issuer": "https://idp.contoso.example/trust", "mfaBehavior": {"kind": "exact", "value": "unknownFutureValue"}}}],
+ "domains": [{"id": "entra/contoso-fictional/domain/fed.contoso.example", "provenance": {"connector": "entra", "connectorVersion": "0.0.0", "operation": "/domains/{id}", "retrievedAt": "2026-01-15T10:00:00.000Z", "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"}, "fidelity": {"kind": "exact"}, "name": "fed.contoso.example", "authentication": {"kind": "federated", "federation": {"issuer": "https://idp.contoso.example/trust", "mfaBehavior": {"kind": "exact", "value": "unknownFutureValue"}}}}],
  "devices": []
 }

@@ -266,6 +266,25 @@
  ],
  "domains": [
   {
+   "id": "entra/contoso-fictional/domain/fed2.contoso.example",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/domains/{id}",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "name": "fed2.contoso.example",
+   "authentication": {
+    "kind": "federated",
+    "federation": {
+     "issuer": "https://idp.contoso.example/fed2",
+     "mfaBehavior": {"kind": "approximated", "reason": "notCollected", "detailCode": "mfa-behavior-absent"}
+    }
+   }
+  },
+  {
    "id": "entra/contoso-fictional/domain/odd.contoso.example",
    "provenance": {
     "connector": "entra",
@@ -276,11 +295,7 @@
    },
    "fidelity": {"kind": "exact"},
    "name": "odd.contoso.example",
-   "authentication": {"kind": "opaque", "reason": "unrecognisedValue", "sourcePointer": "/authenticationType"},
-   "federation": {
-    "issuer": "https://idp.contoso.example/odd",
-    "mfaBehavior": {"kind": "approximated", "reason": "notCollected", "detailCode": "mfa-behavior-absent"}
-   }
+   "authentication": {"kind": "opaque", "reason": "unrecognisedValue", "sourcePointer": "/authenticationType"}
   }
  ],
  "devices": [

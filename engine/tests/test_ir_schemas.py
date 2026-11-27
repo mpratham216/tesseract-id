@@ -157,6 +157,27 @@ def order_violations(document: Any) -> list[tuple[str, str]]:
     return found
 
 
+def rule_violations(document: Any) -> list[tuple[str, str]]:
+    """The `contract` stage rules beyond order (section 9)."""
+    found: list[tuple[str, str]] = []
+    for i, policy in enumerate(document.get("caPolicies", [])):
+        kinds = [c["kind"] for c in policy["conditions"]]
+        if len(set(kinds)) != len(kinds):
+            found.append(("duplicateConditionKind", f"/caPolicies/{i}/conditions"))
+    if "signIns" in document:  # timestamps compare as strings (section 4)
+        start, end = document["from"], document["to"]
+        if not start < end:
+            found.append(("windowNotIncreasing", "/to"))
+        for i, sign_in in enumerate(document["signIns"]):
+            if not start <= sign_in["occurredAt"] < end:
+                found.append(("occurredAtOutsideWindow", f"/signIns/{i}/occurredAt"))
+    return found
+
+
+def contract_violations(document: Any) -> list[tuple[str, str]]:
+    return order_violations(document) + rule_violations(document)
+
+
 @functools.cache
 def schema(name: str) -> dict[str, Any]:
     path = ROOT / name
@@ -256,7 +277,7 @@ def test_every_fixture_is_listed() -> None:
 def test_golden_is_valid_and_canonical(name: str) -> None:
     document = golden(name)
     assert is_valid(document, GOLDENS[name])
-    assert order_violations(document) == []
+    assert contract_violations(document) == []
     assert all(v is not None for _, v in walk(document))
 
 
@@ -452,7 +473,11 @@ VOCABULARIES: dict[str, tuple[str, str, set[str]]] = {
     "signInRiskLevel": ("snapshot-full.json", "signInRiskLevels", RISK_LEVELS),
     "userRiskLevel": ("snapshot-full.json", "userRiskLevels", RISK_LEVELS),
     "policyMethod": ("snapshot-full.json", "/authMethodPolicies/0/method/value", METHODS),
-    "mfaBehavior": ("snapshot-full.json", "/domains/1/federation/mfaBehavior/value", MFA),
+    "mfaBehavior": (
+        "snapshot-full.json",
+        "/domains/1/authentication/federation/mfaBehavior/value",
+        MFA,
+    ),
     "trustType": (
         "snapshot-full.json",
         "/devices/0/trustType/value",
@@ -573,7 +598,7 @@ def test_schema_negative(case: dict[str, Any]) -> None:
 def test_contract_negative(case: dict[str, Any]) -> None:
     document = strict_loads((ROOT / "invalid" / case["file"]).read_text("utf-8"))
     assert is_valid(document, case["root"])
-    assert order_violations(document) == [(case["reason"], case["pointer"])]
+    assert contract_violations(document) == [(case["reason"], case["pointer"])]
 
 
 @pytest.mark.parametrize("name", GOLDENS)
