@@ -85,7 +85,7 @@ class ParseRejection(ValueError):
 
 
 def strict_loads(text: str) -> Any:
-    """The `parser` stage: no duplicate keys, floats, NaN, Infinity, huge ints or trailing text."""
+    """The `parser` stage: no BOM, duplicate keys, floats, non-finite, huge ints, trailing text."""
 
     def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
         if len(dict(items)) != len(items):
@@ -102,6 +102,9 @@ def strict_loads(text: str) -> Any:
         if abs(int(token)) > MAX_INT:
             raise ParseRejection("integerRange")
         return int(token)
+
+    if text.startswith("\ufeff"):
+        raise ParseRejection("byteOrderMark")
 
     try:
         return json.loads(
@@ -555,7 +558,7 @@ def test_parser_negative(case: dict[str, Any]) -> None:
     with pytest.raises(ParseRejection, match=case["reason"]):
         strict_loads(text)
     if case["reason"] != "floatToken":  # a lenient reader must find nothing else wrong
-        document = json.JSONDecoder().raw_decode(text)[0]
+        document = json.JSONDecoder().raw_decode(text.removeprefix("\ufeff"))[0]
         if "fix" in case:
             repair(document, case["fix"])
         assert is_valid(document, case["root"])
