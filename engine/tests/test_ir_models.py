@@ -387,6 +387,30 @@ def test_models_and_schema_agree_on_any_mutation(data: st.DataObject, name: str)
         assert_round_trips(root, document)
 
 
+# --- No input values in error text ---------------------------------------------------------
+
+
+def test_no_root_error_text_holds_an_input_value() -> None:
+    """Validation errors reach logs; a rejected document may hold PII."""
+    planted = "planted-pii@example.test"  # short, so Pydantic would not truncate it
+    roots: dict[str, type[BaseModel]] = module("tesseract_engine.ir").ROOTS
+    leaks: list[str] = []
+    for root, model in roots.items():
+        document = golden(next(name for name, ref in GOLDENS.items() if ref == root))
+        extra = {**document, "unexpected": planted}
+        for label, bad in (("unknown property", extra), ("not an object", planted)):
+            calls: list[tuple[str, Any]] = [
+                ("model_validate", bad),
+                ("model_validate_json", json.dumps(bad)),
+            ]
+            for method, argument in calls:
+                with pytest.raises(ValidationError) as raised:
+                    getattr(model, method)(argument)
+                if planted in str(raised.value):
+                    leaks.append(f"{root}: {label} ({method})")
+    assert leaks == []
+
+
 # --- Null on optional fields ---------------------------------------------------------------
 
 
