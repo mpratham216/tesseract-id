@@ -1,0 +1,6 @@
+{
+ "irVersion": "0.1",
+ "result": "PASS",
+ "snapshotRef": {"snapshotId": "snapshot-0001", "irVersion": "0.1", "contentHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"},
+ "proofRefs": ["proof-0001", "proof-0001"]
+}

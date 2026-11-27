@@ -1,10 +1,11 @@
 """Contract tests for the Identity IR schemas (C1 plan sections 3-9; ADR-0007).
 
-To cover more schemas (C1-S2b), extend SCHEMAS and GOLDENS and add negatives to invalid/index.json.
+To cover more schemas, extend SCHEMAS and GOLDENS and add negatives to invalid/index.json.
 """
 
 import functools
 import json
+import re
 from collections.abc import Iterator
 from itertools import pairwise
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Any, cast
 from urllib.parse import quote, urljoin
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
@@ -21,20 +22,45 @@ ROOT = Path(__file__).parents[2] / "contracts" / "ir" / "v0"
 BASE = "file:///ir/v0/"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
-SCHEMAS = ["common.json", "directory.json", "snapshot.json"]
+SCHEMAS = [
+    "common.json",
+    "directory.json",
+    "policy.json",
+    "auth.json",
+    "domain.json",
+    "device.json",
+    "snapshot.json",
+    "signin.json",
+    "verdict.json",
+]
+SNAPSHOTS = [
+    "snapshot-minimal.json",
+    "snapshot-directory.json",
+    "snapshot-full.json",
+    "snapshot-approximated.json",
+]
 GOLDENS = {
-    "snapshot-minimal.json": "snapshot.json",
-    "snapshot-directory.json": "snapshot.json",
+    **{name: "snapshot.json" for name in SNAPSHOTS},
     "snapshot-ref.json": "common.json#/$defs/SnapshotRef",
-    # No snapshot may hold this arm until C1-S2b adds Domain (F7).
-    "fact-entity-id.json": "common.json#/$defs/FactEntityId",
+    "signin-batch.json": "signin.json",
+    "signin-batch-incomplete.json": "signin.json",
+    "verdict-pass.json": "verdict.json",
+    "verdict-fail.json": "verdict.json",
+    "verdict-risk.json": "verdict.json",
 }
-OPTIONAL = {"memberKinds"}  # the only optional property these goldens use
+OPTIONAL = {"memberKinds", "federation"}  # the only optional properties these goldens use
 STATE_ARRAYS = {
     "user": "users",
     "group": "groups",
     "groupMembership": "groupMemberships",
     "roleAssignment": "roleAssignments",
+    "caPolicy": "caPolicies",
+    "namedLocation": "namedLocations",
+    "authStrength": "authStrengths",
+    "authMethodPolicy": "authMethodPolicies",
+    "userAuthMethods": "userAuthMethods",
+    "domain": "domains",
+    "device": "devices",
 }
 # Section 7 list, plus the structural and annotation keywords any closed object schema needs.
 # fmt: off
@@ -234,18 +260,18 @@ def test_golden_is_valid_and_canonical(name: str) -> None:
     assert all(v is not None for _, v in walk(document))
 
 
-@pytest.mark.parametrize("name", ["snapshot-minimal.json", "snapshot-directory.json"])
+@pytest.mark.parametrize("name", SNAPSHOTS)
 def test_snapshot_golden_has_one_coverage_item_per_type_and_tenant(name: str) -> None:
     document = golden(name)
     covered = sorted((c["tenant"], c["entityType"]) for c in document["coverage"])
     assert covered == sorted((t, e) for t in document["tenants"] for e in STATE_ARRAYS)
 
 
-@pytest.mark.parametrize("name", ["snapshot-minimal.json", "snapshot-directory.json"])
+@pytest.mark.parametrize("name", SNAPSHOTS)
 def test_snapshot_golden_exact_domain_id_names_a_domain_in_the_snapshot(name: str) -> None:
     """F7 (ADR-0007 rule 8)."""
     document = golden(name)
-    domains = {d["id"] for d in document.get("domains", [])}
+    domains = {d["id"] for d in document["domains"]}
     exact = {u["domainId"]["value"] for u in document["users"] if u["domainId"]["kind"] == "exact"}
     assert exact <= domains
 
@@ -256,13 +282,8 @@ def test_minimal_golden_is_empty_and_complete() -> None:
     assert {c["kind"] for c in document["coverage"]} == {"complete"}
 
 
-def test_every_def_and_union_arm_appears_in_a_golden() -> None:
-    expected = {
-        (name, pointer)
-        for name in SCHEMAS
-        for pointer, _ in subschemas(schema(name))
-        if pointer.split("/")[-2:-1] in (["$defs"], ["oneOf"])
-    }
+def reached(files: list[str]) -> set[tuple[str, str]]:
+    """Every (schema, pointer) that validating these goldens passes through."""
     seen: set[tuple[str, str]] = set()
 
     def visit(name: str, pointer: str, node: dict[str, Any], value: Any) -> None:
@@ -281,9 +302,226 @@ def test_every_def_and_union_arm_appears_in_a_golden() -> None:
             for item in cast(list[Any], value):
                 visit(name, f"{pointer}/items", node["items"], item)
 
-    for file, ref in GOLDENS.items():
+    for file in files:
+        ref = GOLDENS[file]
         visit(*resolve(ref, ref), golden(file))
-    assert expected - seen == set()
+    return seen
+
+
+def declared() -> Iterator[tuple[str, str, dict[str, Any]]]:
+    """Every $def and union arm."""
+    for name in SCHEMAS:
+        for pointer, node in subschemas(schema(name)):
+            if pointer.split("/")[-2:-1] in (["$defs"], ["oneOf"]):
+                yield name, pointer, node
+
+
+def test_every_def_and_union_arm_appears_in_a_golden() -> None:
+    expected = {(name, pointer) for name, pointer, _ in declared()}
+    assert expected - reached(list(GOLDENS)) == set()
+
+
+def tag(name: str, node: dict[str, Any]) -> Any:
+    while "$ref" in node:
+        name, _, node = resolve(node["$ref"], name)
+    properties: dict[str, dict[str, Any]] = node.get("properties", {})
+    return properties.get("kind", dict[str, Any]()).get("const")
+
+
+def test_every_opaque_and_approximated_arm_is_in_an_approximated_golden() -> None:
+    """Section 9: each Fact approximated and opaque in each union."""
+    expected = {
+        (name, pointer)
+        for name, pointer, node in declared()
+        if "/oneOf/" in pointer and tag(name, node) in ("opaque", "approximated")
+    }
+    assert expected - reached(["snapshot-approximated.json", "signin-batch.json"]) == set()
+
+
+def nodes_of_kind(document: Any, kind: str) -> list[dict[str, Any]]:
+    objects = [cast(dict[str, Any], n) for _, n in walk(document) if isinstance(n, dict)]
+    return [n for n in objects if n.get("kind") == kind]
+
+
+def test_full_golden_has_every_entity_and_nothing_inexact() -> None:
+    document = golden("snapshot-full.json")
+    assert [a for a in STATE_ARRAYS.values() if not document[a]] == []
+    assert nodes_of_kind(document, "approximated") == []
+    assert nodes_of_kind(document, "opaque") == []
+    # F7 is not vacuous: exact domainIds exist (the F7 test above checks that they resolve)
+    assert [u for u in document["users"] if u["domainId"]["kind"] == "exact"]
+
+
+def test_approximated_golden_has_every_approximation_layer() -> None:
+    """Section 5: field, opaque construct, entity, collection; plus a dangling reference."""
+    document = golden("snapshot-approximated.json")
+    assert [a for a in STATE_ARRAYS.values() if not document[a]] == []
+    inexact = nodes_of_kind(document, "approximated")
+    assert inexact and not any("value" in node for node in inexact)
+    assert nodes_of_kind(document, "opaque")
+    assert "incomplete" in {c["kind"] for c in document["coverage"]}
+    entities = [e for a in STATE_ARRAYS.values() for e in document[a]]
+    assert "approximated" in {e["fidelity"]["kind"] for e in entities}
+    ids = {e["id"] for e in entities}
+    assert any(node["ref"] not in ids for node in nodes_of_kind(document, "id"))
+
+
+@pytest.mark.parametrize("name", GOLDENS)
+def test_golden_holds_no_upn_or_email(name: str) -> None:
+    """D4."""
+    email = re.compile(r"[^/\s@]+@[^/\s@]+\.[A-Za-z]+")
+    strings = [v for _, v in walk(golden(name)) if isinstance(v, str)]
+    assert [s for s in strings if email.search(s)] == []
+
+
+# Closed vocabularies, from plan section 3 and the evidence file.
+METHODS: set[str] = {
+    "password",
+    "voice",
+    "hardwareOath",
+    "softwareOath",
+    "sms",
+    "fido2",
+    "windowsHelloForBusiness",
+    "microsoftAuthenticatorPush",
+    "deviceBasedPush",
+    "temporaryAccessPassOneTime",
+    "temporaryAccessPassMultiUse",
+    "email",
+    "x509CertificateSingleFactor",
+    "x509CertificateMultiFactor",
+    "federatedSingleFactor",
+    "federatedMultiFactor",
+}
+RISK_LEVELS: set[str] = {"low", "medium", "high", "none"}  # F8: hidden is never a level
+POLICY_RESULTS: set[str] = {
+    "success",
+    "failure",
+    "notApplied",
+    "notEnabled",
+    "unknown",
+    "reportOnlySuccess",
+    "reportOnlyFailure",
+    "reportOnlyNotApplied",
+    "reportOnlyInterrupted",
+}
+CLIENT_APPS: set[str] = {
+    "browser",
+    "mobileAppsAndDesktopClients",
+    "exchangeActiveSync",
+    "easSupported",
+    "other",
+}
+PLATFORMS: set[str] = {"android", "iOS", "windows", "windowsPhone", "macOS", "linux"}
+MFA: set[str] = {
+    "acceptIfMfaDoneByFederatedIdp",
+    "enforceMfaByFederatedIdp",
+    "rejectMfaByFederatedIdp",
+}
+
+
+def named_in(kind: str) -> str:
+    """Pointer to a `named` member's value in a snapshot-full condition of this kind."""
+    pattern = r"/caPolicies/\d+/conditions/\d+/(include|exclude)/\d+"
+    document = golden("snapshot-full.json")
+    for pointer, node in walk(document):
+        if re.fullmatch(pattern, pointer) and node["kind"] == "named":
+            policy, condition = (int(pointer.split("/")[i]) for i in (2, 4))
+            if document["caPolicies"][policy]["conditions"][condition]["kind"] == kind:
+                return f"{pointer}/value"
+    raise LookupError(kind)
+
+
+# field -> (golden, pointer or condition kind, allowed values)
+VOCABULARIES: dict[str, tuple[str, str, set[str]]] = {
+    "userType": ("snapshot-full.json", "/users/0/userType/value", {"member", "guest"}),
+    "policyState": (
+        "snapshot-full.json",
+        "/caPolicies/0/state/value",
+        {"on", "off", "reportOnly"},
+    ),
+    "userNamed": ("snapshot-full.json", "users", {"guestsOrExternalUsers"}),
+    "applicationNamed": (
+        "snapshot-full.json",
+        "applications",
+        {"office365", "microsoftAdminPortals"},
+    ),
+    "locationNamed": ("snapshot-full.json", "locations", {"allTrusted"}),
+    "platform": ("snapshot-full.json", "platforms", PLATFORMS),
+    "clientApp": ("snapshot-full.json", "clientApps", CLIENT_APPS),
+    "signInRiskLevel": ("snapshot-full.json", "signInRiskLevels", RISK_LEVELS),
+    "userRiskLevel": ("snapshot-full.json", "userRiskLevels", RISK_LEVELS),
+    "policyMethod": ("snapshot-full.json", "/authMethodPolicies/0/method/value", METHODS),
+    "mfaBehavior": ("snapshot-full.json", "/domains/1/federation/mfaBehavior/value", MFA),
+    "trustType": (
+        "snapshot-full.json",
+        "/devices/0/trustType/value",
+        {"workplace", "azureAd", "serverAd"},
+    ),
+    "contextSignInRisk": (
+        "signin-batch.json",
+        "/signIns/0/context/signInRisk/value",
+        RISK_LEVELS,
+    ),
+    "signInResult": (
+        "signin-batch.json",
+        "/signIns/0/observed/result/value",
+        {"success", "failure", "notApplied"},
+    ),
+    "policyResult": (
+        "signin-batch.json",
+        "/signIns/0/observed/policyResults/value/0/result/value",
+        POLICY_RESULTS,
+    ),
+}
+
+
+def vocabulary_case(field: str) -> tuple[Any, str, str, set[str]]:
+    name, where, allowed = VOCABULARIES[field]
+    pointer = where if where.startswith("/") else named_in(where)
+    return golden(name), GOLDENS[name], pointer, allowed
+
+
+@pytest.mark.parametrize("field", VOCABULARIES)
+def test_closed_vocabulary_accepts_every_spec_value(field: str) -> None:
+    document, root, pointer, allowed = vocabulary_case(field)
+    for value in sorted(allowed):
+        repair(document, {"pointer": pointer, "value": value})
+        assert is_valid(document, root), value
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    field=st.sampled_from(sorted(VOCABULARIES)),
+    value=st.one_of(
+        st.sampled_from(["unknownFutureValue", "hidden", "qrCodePin", "enabled", "All", ""]),
+        st.text(max_size=20),
+    ),
+)
+def test_closed_vocabulary_rejects_anything_else(field: str, value: str) -> None:
+    """No open enums (section 5, layer 2)."""
+    document, root, pointer, allowed = vocabulary_case(field)
+    assume(value not in allowed)
+    assert is_valid(document, root)
+    repair(document, {"pointer": pointer, "value": value})
+    assert not is_valid(document, root)
+
+
+@pytest.mark.parametrize("name", ["verdict-pass.json", "verdict-fail.json"])
+@pytest.mark.parametrize("count", [0, 1, 2])
+def test_pass_and_fail_can_never_carry_approximations(name: str, count: int) -> None:
+    """Section 5, layer 5: not even an empty list."""
+    document = golden(name)
+    assert is_valid(document, "verdict.json")
+    document["approximations"] = golden("verdict-risk.json")["approximations"][:count]
+    assert not is_valid(document, "verdict.json")
+
+
+def test_risk_may_have_no_approximations() -> None:
+    """An unintended replay loss is also RISK."""
+    document = golden("verdict-risk.json")
+    document["approximations"] = []
+    assert is_valid(document, "verdict.json")
 
 
 @pytest.mark.parametrize("case", cases("parser"))
@@ -304,10 +542,11 @@ def repair(document: Any, fix: dict[str, Any]) -> None:
     target: Any = document
     for part in parents:
         target = target[int(part) if isinstance(target, list) else part]
+    key: Any = int(last) if isinstance(target, list) else last
     if "value" in fix:
-        target[last] = fix["value"]
+        target[key] = fix["value"]
     else:
-        del target[last]
+        del target[key]
 
 
 @given(st.integers(min_value=-MAX_INT, max_value=MAX_INT))

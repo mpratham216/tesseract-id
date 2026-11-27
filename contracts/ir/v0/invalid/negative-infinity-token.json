@@ -22,5 +22,5 @@
  "users": [],
  "groups": [],
  "groupMemberships": [],
- "roleAssignments": []
+ "roleAssignments": [], "caPolicies": [], "namedLocations": [], "authStrengths": [], "authMethodPolicies": [], "userAuthMethods": [], "domains": [], "devices": []
 }
