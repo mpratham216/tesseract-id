@@ -12,6 +12,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "datamodel-code-generator==0.101.0",
     "httpx2~=2.16",
     "hypothesis~=6.170",
     "jsonschema~=4.26",
@@ -29,6 +30,7 @@ packages = ["src/tesseract_engine"]
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["src/tesseract_engine/ir/generated"]
 target-version = "py313"
 src = ["src", "tests"]
 
