@@ -1,0 +1,64 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: domains and federation",
+ "description": "C1 plan section 3; ADR-0007 rules 4 and 8 (F7). The trust seam itself is C7.",
+ "$defs": {
+  "FactMfaBehavior": {
+   "description": "Vendor names kept. Absent is approximated, never the documented default (it depends on SupportsMfa, which we do not read).",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "exact"},
+      "value": {
+       "type": "string",
+       "enum": ["acceptIfMfaDoneByFederatedIdp", "enforceMfaByFederatedIdp", "rejectMfaByFederatedIdp"]
+      }
+     },
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "Authentication": {
+   "oneOf": [
+    {"type": "object", "properties": {"kind": {"const": "managed"}}, "required": ["kind"], "additionalProperties": false},
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "federated"}},
+     "required": ["kind"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "Domain": {
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "name": {
+     "description": "The vendor key (fully qualified domain name), compared with the UPN suffix by exact string match (F7).",
+     "type": "string",
+     "maxLength": 253,
+     "pattern": "^[A-Za-z0-9.-]+$(?![\\s\\S])"
+    },
+    "authentication": {"$ref": "#/$defs/Authentication"},
+    "federation": {
+     "description": "Optional. A federated domain whose federation configuration was not read, or has more than one, makes the Domain fidelity approximated; absence is never 'no trust'.",
+     "type": "object",
+     "properties": {
+      "issuer": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^[!-?A-~]+$(?![\\s\\S])"},
+      "mfaBehavior": {"$ref": "#/$defs/FactMfaBehavior"}
+     },
+     "required": ["issuer", "mfaBehavior"],
+     "additionalProperties": false
+    }
+   },
+   "required": ["id", "provenance", "fidelity", "name", "authentication"],
+   "additionalProperties": false
+  }
+ }
+}

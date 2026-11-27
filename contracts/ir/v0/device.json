@@ -1,0 +1,64 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: devices",
+ "description": "C1 plan section 3; ADR-0007 rule 8 (F5). Current state only: a past sign-in uses its own logged device context.",
+ "$defs": {
+  "FactTrustType": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"type": "string", "enum": ["azureAd", "serverAd", "workplace"]}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "FactDeviceText": {
+   "description": "Free vendor string (operatingSystem, operatingSystemVersion), not an enum: printable ASCII, at most 64.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "exact"},
+      "value": {"type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[ -?A-~]+$(?![\\s\\S])"}
+     },
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "FactEntityIds": {
+   "description": "A set of references.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "exact"},
+      "value": {"type": "array", "items": {"$ref": "common.json#/$defs/EntityId"}}
+     },
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "Device": {
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "userIds": {"description": "registeredUsers (F5).", "$ref": "#/$defs/FactEntityIds"},
+    "trustType": {"$ref": "#/$defs/FactTrustType"},
+    "compliant": {"$ref": "common.json#/$defs/FactBoolean"},
+    "managed": {"$ref": "common.json#/$defs/FactBoolean"},
+    "os": {"$ref": "#/$defs/FactDeviceText"},
+    "osVersion": {"$ref": "#/$defs/FactDeviceText"}
+   },
+   "required": ["id", "provenance", "fidelity", "userIds", "trustType", "compliant", "managed", "os", "osVersion"],
+   "additionalProperties": false
+  }
+ }
+}
