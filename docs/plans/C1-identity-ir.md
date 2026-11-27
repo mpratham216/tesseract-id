@@ -76,7 +76,7 @@ The schema alone cannot know what a computation read, so **C1-S6 adds the one co
 
 ## 6. Versioning and compatibility
 1. `irVersion` is `0.<minor>`, required on `Snapshot`, `SignInBatch` and `Verdict`. The directory is `contracts/ir/v0/`.
-2. Before 1.0, **any** schema change bumps the minor, including additive ones: schemas are closed, so an old reader rejects a new field, and a new field may carry meaning that must not be ignored. A narrower text change (`title`, `description`) does not.
+2. Before 1.0, **any** schema change bumps the minor, including additive ones: schemas are closed, so an old reader rejects a new field, and a new field may carry meaning that must not be ignored. A narrower text change (`title`, `description`) does not. Exception (PO, 2026-11-26): `0.1` stays unreleased until the `c1-done` tag, so C1-S2b extends `0.1` without a bump; after `c1-done` every schema change bumps the minor.
 3. A reader accepts exactly its own `irVersion` and rejects others with a typed error. No silent upgrade. Both planes ship from one commit, so lock-step costs nothing.
 4. Stored snapshots of older versions are evidence: never rewritten. To compare, re-normalise from the native objects C2 keeps (parsed `jsonb`, not raw bytes; ADR-0009). Where they are gone (retention is undecided), recollect.
 5. Adding a vendor (C7-C9) adds entity types and bumps the minor. An unmodelled entity type must never be inferred as "does not exist".

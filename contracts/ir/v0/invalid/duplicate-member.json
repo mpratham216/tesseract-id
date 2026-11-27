@@ -1,0 +1,11 @@
+{
+ "irVersion": "0.1",
+ "tenants": ["entra/contoso-fictional", "entra/contoso-fictional"],
+ "startedAt": "2026-01-15T10:00:00.000Z",
+ "finishedAt": "2026-01-15T10:05:00.000Z",
+ "coverage": [{"tenant": "entra/contoso-fictional", "entityType": "group", "kind": "complete"}, {"tenant": "entra/contoso-fictional", "entityType": "groupMembership", "kind": "complete", "memberKinds": ["device", "group", "user"]}, {"tenant": "entra/contoso-fictional", "entityType": "roleAssignment", "kind": "complete"}, {"tenant": "entra/contoso-fictional", "entityType": "user", "kind": "complete"}],
+ "users": [{"id": "entra/contoso-fictional/user/u-1", "provenance": {"connector": "entra", "connectorVersion": "0.0.0", "operation": "/users/{id}", "retrievedAt": "2026-01-15T10:00:00.000Z", "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"}, "fidelity": {"kind": "exact"}, "accountEnabled": {"kind": "exact", "value": true}, "userType": {"kind": "exact", "value": "member"}, "domainId": {"kind": "exact", "value": "entra/contoso-fictional/domain/contoso.example"}}],
+ "groups": [],
+ "groupMemberships": [],
+ "roleAssignments": []
+}
