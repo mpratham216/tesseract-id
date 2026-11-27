@@ -51,6 +51,8 @@ def _int(token: str) -> int:
 
 def strict_loads(text: str) -> Any:
     """Reject duplicate keys, trailing text, floats, NaN, Infinity and integers beyond 2^53."""
+    if text.startswith("\ufeff"):
+        raise ParseRejection("byteOrderMark")
     try:
         return json.loads(
             text,
