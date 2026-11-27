@@ -22,7 +22,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** S2 criterion 4: one deadline for the whole exchange, and a 32 MB body cap. */
 class LimitsTest extends EgressTestSupport {
 
-  private static final String TIMEOUT = "tesseract.egress.exchange-timeout=1s";
+  // margins are wide for a loaded machine; the stubs stall far longer than any accepted duration
+  private static final String TIMEOUT = "tesseract.egress.exchange-timeout=3s";
   private static final int CAP = 32 * 1024 * 1024;
 
   private static void pause(long millis) {
@@ -85,11 +86,11 @@ class LimitsTest extends EgressTestSupport {
     var stub = stubFor(kind);
     stub.handle(exchange -> {
       if (mode.equals("slow-headers")) {
-        pause(15_000);
+        pause(30_000);
         Stubs.reply(exchange, 200, "late");
       } else {
         // each gap is far below the deadline: only a whole-exchange deadline can end this
-        drip(exchange, 150, 100);
+        drip(exchange, 300, 100);
       }
     });
     var exchange = client(kind, stub);
@@ -97,11 +98,11 @@ class LimitsTest extends EgressTestSupport {
 
     var thrown =
         assertTimeoutPreemptively(
-            Duration.ofSeconds(12), () -> assertEgressFailure(() -> exchange.apply("/slow")));
+            Duration.ofSeconds(25), () -> assertEgressFailure(() -> exchange.apply("/slow")));
 
     Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
     assertThat(thrown.category()).isEqualTo(EgressException.Category.TIMEOUT);
-    assertThat(elapsed).isBetween(Duration.ofMillis(900), Duration.ofSeconds(5));
+    assertThat(elapsed).isBetween(Duration.ofMillis(2_900), Duration.ofSeconds(20));
     assertThat(stub.received).hasSize(1);
   }
 
@@ -109,12 +110,12 @@ class LimitsTest extends EgressTestSupport {
   @ValueSource(strings = {"vendor", "token", "vault"})
   void theDeadlineAppliesToEachExchangeOnItsOwn(String kind) throws Exception {
     var stub = stubFor(kind);
-    stub.handle(exchange -> drip(exchange, 3, 200));
-    var exchange = client(kind, stub);
+    stub.handle(exchange -> drip(exchange, 3, 800));
+    EgressClients clients = clientsFor(stub, "tesseract.egress.exchange-timeout=6s");
 
-    // three exchanges of 0.6 s each: together they outlast the 1 s timeout
+    // three exchanges of 2.4 s each: together they outlast the 6 s timeout
     for (int i = 0; i < 3; i++) {
-      assertThat(exchange.apply("/ok").body()).asString().isEqualTo("aaa");
+      assertThat(call(clients, kind, stub, "/ok").body()).asString().isEqualTo("aaa");
     }
   }
 

@@ -1,11 +1,10 @@
 package com.tesseractid.platform.egress;
 
 import static com.tesseractid.platform.egress.EgressException.Category.BINDING_REJECTED;
-import static com.tesseractid.platform.egress.EgressException.Category.BODY_TOO_LARGE;
 import static com.tesseractid.platform.egress.EgressException.Category.IO_ERROR;
 import static com.tesseractid.platform.egress.EgressException.Category.TIMEOUT;
-import static com.tesseractid.platform.egress.EgressException.Category.UNSUPPORTED_ENCODING;
 
+import com.tesseractid.platform.egress.Exchange.Sends;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.URI;
@@ -39,8 +38,6 @@ import org.springframework.web.client.RestClient;
 @Component
 @EnableConfigurationProperties({EgressClients.Settings.class, EgressClients.VaultSettings.class})
 public final class EgressClients {
-
-  private static final int MAX_BODY_BYTES = 32 * 1024 * 1024;
 
   public interface VendorGet {
     EgressResponse get(URI uri);
@@ -106,7 +103,9 @@ public final class EgressClients {
     return uri -> {
       require(uri != null);
       return exchange(
-          guard, client -> client.mutate().requestInterceptor(interceptor).build().get().uri(uri));
+          Sends.BEARER_TOKEN,
+          guard,
+          client -> client.mutate().requestInterceptor(interceptor).build().get().uri(uri));
     };
   }
 
@@ -129,6 +128,7 @@ public final class EgressClients {
               .collect(Collectors.joining("&"))
               .getBytes(StandardCharsets.US_ASCII);
       return exchange(
+          Sends.CLIENT_SECRET,
           guard,
           client ->
               client.post().uri(uri).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(body));
@@ -142,7 +142,10 @@ public final class EgressClients {
       URI uri = vaultUri(path);
       BiConsumer<HttpMethod, URI> guard =
           (method, target) -> require(method == HttpMethod.GET && target.equals(uri));
-      return exchange(guard, client -> client.get().uri(uri).header("X-Vault-Token", token));
+      return exchange(
+          Sends.VAULT_HEADER,
+          guard,
+          client -> client.get().uri(uri).header("X-Vault-Token", token));
     };
   }
 
@@ -160,19 +163,20 @@ public final class EgressClients {
   }
 
   private EgressResponse exchange(
+      Sends sends,
       BiConsumer<HttpMethod, URI> guard,
       Function<RestClient, RestClient.RequestHeadersSpec<?>> request) {
+    long start = System.nanoTime();
     ClientHttpRequestFactory guarded =
         (target, method) -> {
           guard.accept(method, target);
-          return transport.createRequest(target, method);
+          return new Exchange(transport.createRequest(target, method), sends, () -> expired(start));
         };
-    long start = System.nanoTime();
     try {
       return request
           .apply(RestClient.builder().requestFactory(guarded).build())
           .header(HttpHeaders.ACCEPT_ENCODING, "identity")
-          .exchange((sent, response) -> read(response, start));
+          .exchange((sent, response) -> read(sends, response));
     } catch (RuntimeException failure) {
       // always a new exception: nothing from the HTTP client may travel with it
       EgressException.Category category =
@@ -186,25 +190,16 @@ public final class EgressClients {
     }
   }
 
-  private EgressResponse read(ClientHttpResponse response, long start) throws IOException {
+  /** The response is already a scanned {@link CappedBody}. */
+  private static EgressResponse read(Sends sends, ClientHttpResponse response) throws IOException {
     HttpHeaders headers = response.getHeaders();
-    if (!headers.getOrEmpty(HttpHeaders.CONTENT_ENCODING).stream()
-        .allMatch("identity"::equalsIgnoreCase)) {
-      response.getBody().close(); // do not download what is refused
-      throw new EgressException(UNSUPPORTED_ENCODING);
-    }
-    byte[] body = response.getBody().readNBytes(MAX_BODY_BYTES + 1);
-    if (body.length > MAX_BODY_BYTES) {
-      response.getBody().close();
-      throw new EgressException(BODY_TOO_LARGE);
-    }
-    if (expired(start)) {
-      // the deadline closes the stream, which can look like the normal end of a cut body
-      throw new EgressException(TIMEOUT);
-    }
-    int status = response.getStatusCode().value();
+    // from the token endpoint it was never scanned, so it must not reach the audit log
+    String requestId = sends == Sends.CLIENT_SECRET ? null : headers.getFirst(Exchange.REQUEST_ID);
     return new EgressResponse(
-        status, status / 100 == 2 ? body : new byte[0], headers.getFirst(HttpHeaders.RETRY_AFTER));
+        response.getStatusCode().value(),
+        response.getBody().readAllBytes(),
+        headers.getFirst(HttpHeaders.RETRY_AFTER),
+        requestId != null && requestId.matches("[A-Za-z0-9-]{1,64}") ? requestId : null);
   }
 
   private boolean expired(long start) {

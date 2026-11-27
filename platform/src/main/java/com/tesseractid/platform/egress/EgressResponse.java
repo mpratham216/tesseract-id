@@ -11,11 +11,13 @@ public final class EgressResponse {
   private final int status;
   private final byte[] body;
   private final String retryAfter;
+  private final String vendorRequestId;
 
-  EgressResponse(int status, byte[] body, String retryAfter) {
+  EgressResponse(int status, byte[] body, String retryAfter, String vendorRequestId) {
     this.status = status;
     this.body = body;
     this.retryAfter = retryAfter;
+    this.vendorRequestId = vendorRequestId;
   }
 
   public int status() {
@@ -29,6 +31,11 @@ public final class EgressResponse {
 
   public Optional<String> retryAfter() {
     return Optional.ofNullable(retryAfter);
+  }
+
+  /** The {@code request-id} header, only if all of it is a short plain id. */
+  public Optional<String> vendorRequestId() {
+    return Optional.ofNullable(vendorRequestId);
   }
 
   @Override

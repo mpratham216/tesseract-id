@@ -159,6 +159,8 @@ class ModuleBoundaryRulesTest {
         "KeepsThreadLocal",
         "KeepsMap",
         "KeepsByteBuffer",
+        "KeepsByteArray",
+        "KeepsCharArray",
         "KeepsPerExchangeType",
         "KeepsMutableField",
         "KeepsStaticString"
