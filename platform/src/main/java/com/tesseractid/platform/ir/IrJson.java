@@ -70,6 +70,13 @@ public final class IrJson {
 
   /** Jackson would auto-detect UTF-16/32 and accepts overlong UTF-8. */
   private static void requireUtf8(byte[] json) {
+    // Jackson skips a leading BOM; Python refuses it (ADR-0006 rule 3)
+    if (json.length >= 3
+        && json[0] == (byte) 0xEF
+        && json[1] == (byte) 0xBB
+        && json[2] == (byte) 0xBF) {
+      throw new IrException("byte order mark");
+    }
     for (byte b : json) {
       if (b == 0) {
         throw new IrException("not UTF-8");
