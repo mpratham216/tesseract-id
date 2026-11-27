@@ -94,12 +94,12 @@ QA and Platform, fixes by ui-dev · **lit** (release) · ~200 lines · depends o
 ## Sequence (from section 8)
 | Week | Work | Saturday demo |
 |---|---|---|
-| W6 · 4 Jan | UI-6 | Generated client |
-| L+1 (L = W6 and C2 `credentials` done) | UI-7a | Login on the local stack |
+| W7 at the earliest | UI-6 | Generated client |
+| L+1 (L = UI-6 and C2 `credentials` done) | UI-7a | Login on the local stack |
 | L+2 | UI-7b | Full session journey |
 | V+1 (V = L+2, C1, C2, C12 done) | UI-8a | Real verdict through the API |
 | V+2 | UI-8b | Real verdict on screen |
 | V+3 | UI-9 (may be dropped) | Finding graph |
 | V+4 | UI-10 | **Pilot milestone** |
 
-Between W6 and L, and between L+2 and V, **no UI work is planned**; PO time goes to C1-C12.
+Between UI-6 and L, and between L+2 and V, **no UI work is planned**; PO time goes to C1-C12.
