@@ -155,7 +155,8 @@ class IrRoundTripTest {
         expected.add(def.getKey());
       }
     }
-    assertThat(fragments()).extracting(Document::type).containsAll(expected);
+    // SnapshotRef is only ever a root document, so the goldens count too
+    assertThat(mutationTargets()).extracting(Document::type).containsAll(expected);
   }
 
   @Test
