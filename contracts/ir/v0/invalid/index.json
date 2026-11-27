@@ -8,6 +8,7 @@
  {"file": "negative-infinity-token.json", "root": "snapshot.json", "stage": "parser", "reason": "nonFiniteToken", "fix": {"pointer": "/outOfForm"}},
  {"file": "integer-too-large.json", "root": "snapshot.json", "stage": "parser", "reason": "integerRange", "fix": {"pointer": "/outOfForm"}},
  {"file": "integer-too-small.json", "root": "snapshot.json", "stage": "parser", "reason": "integerRange", "fix": {"pointer": "/outOfForm"}},
+ {"file": "byte-order-mark.json", "root": "common.json#/$defs/SnapshotRef", "stage": "parser", "reason": "byteOrderMark"},
  {"file": "extra-property.json", "root": "snapshot.json", "stage": "schema", "reason": "extraProperty", "fix": {"pointer": "/users/0/displayName"}},
  {"file": "bad-id.json", "root": "snapshot.json", "stage": "schema", "reason": "badId", "fix": {"pointer": "/users/0/id", "value": "entra/contoso-fictional/user/u-1"}},
  {"file": "unknown-discriminator.json", "root": "snapshot.json", "stage": "schema", "reason": "unknownDiscriminator", "fix": {"pointer": "/users/0/accountEnabled/kind", "value": "exact"}},
