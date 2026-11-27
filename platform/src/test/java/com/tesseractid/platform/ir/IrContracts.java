@@ -27,10 +27,10 @@ final class IrContracts {
 
   /**
    * Schema files whose records arrive later: their arrays on Snapshot are {@code List<JsonNode>}
-   * until then. QA removes {@code directory.json} in C1-S4b and the rest in C1-S5.
+   * until then. QA removes them in C1-S5.
    */
   static final Set<String> PENDING =
-      Set.of("directory.json", "policy.json", "auth.json", "domain.json", "device.json");
+      Set.of("policy.json", "auth.json", "domain.json", "device.json");
 
   /** A test-side reader only; the production reader is {@code IrJson}. */
   static final JsonMapper TREES = JsonMapper.builder().build();
