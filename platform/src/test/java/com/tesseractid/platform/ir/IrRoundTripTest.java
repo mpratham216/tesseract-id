@@ -23,8 +23,8 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * C1 plan section 9: round trip, hand-written negatives and golden mutants. Scope of C1-S4a: the
- * Snapshot root and the common types; the insides of pending arrays are only carried through.
+ * C1 plan section 9: round trip, hand-written negatives and golden mutants. Scope so far: the
+ * Snapshot root, the common and the directory types; pending arrays are only carried through.
  */
 class IrRoundTripTest {
 
@@ -256,7 +256,7 @@ class IrRoundTripTest {
         "{\"a\":null}"
       })
   void outOfFormTokenInsideAnEntityArrayIsRejected(String token) {
-    String bad = minimal().replace("\"users\": []", "\"users\": [" + token + "]");
+    String bad = minimal().replace("\"devices\": []", "\"devices\": [" + token + "]");
     assertThat(bad).isNotEqualTo(minimal());
     assertThat(rejects(bad, "Snapshot")).isTrue();
   }
