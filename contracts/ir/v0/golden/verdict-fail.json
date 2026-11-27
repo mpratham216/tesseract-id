@@ -1,0 +1,10 @@
+{
+ "irVersion": "0.1",
+ "result": "FAIL",
+ "snapshotRef": {
+  "snapshotId": "snapshot-0001",
+  "irVersion": "0.1",
+  "contentHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "counterexampleRef": "counterexample-0001"
+}

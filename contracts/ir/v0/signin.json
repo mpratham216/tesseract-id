@@ -1,0 +1,195 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: SignInBatch",
+ "description": "C1 plan sections 3-4 (D2); ADR-0007 rule 8 (F2, F4, F6, F8). Log data, not state. context is the evaluator's input; observed is the vendor's answer, kept apart so C5 cannot read what it is graded on. ip is PII: never logged.",
+ "type": "object",
+ "properties": {
+  "irVersion": {"$ref": "common.json#/$defs/IrVersion"},
+  "tenant": {"$ref": "common.json#/$defs/TenantId"},
+  "from": {"$ref": "common.json#/$defs/Timestamp"},
+  "to": {"$ref": "common.json#/$defs/Timestamp"},
+  "coverage": {"$ref": "#/$defs/SignInCoverage"},
+  "signIns": {"type": "array", "items": {"$ref": "#/$defs/SignIn"}},
+  "stateRef": {"$ref": "common.json#/$defs/SnapshotRef"}
+ },
+ "required": ["irVersion", "tenant", "from", "to", "coverage", "signIns", "stateRef"],
+ "additionalProperties": false,
+ "$defs": {
+  "SignInCoverage": {
+   "description": "Absence of a sign-in in [from, to) is a fact only when complete.",
+   "oneOf": [
+    {"type": "object", "properties": {"kind": {"const": "complete"}}, "required": ["kind"], "additionalProperties": false},
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "incomplete"}, "reason": {"$ref": "common.json#/$defs/Reason"}},
+     "required": ["kind", "reason"],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "FactClientApp": {
+   "description": "Mapping of clientAppUsed to these names is UNVERIFIED: approximated until verified.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"$ref": "policy.json#/$defs/ClientApp"}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "FactIp": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "exact"},
+      "value": {"type": "string", "pattern": "^[0-9A-Fa-f.:]{2,45}$(?![\\s\\S])"}
+     },
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "FactCountry": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"$ref": "common.json#/$defs/CountryCode"}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "SignInDevice": {
+   "description": "deviceDetail. Null or empty values are notCollected, never false.",
+   "type": "object",
+   "properties": {
+    "deviceId": {"$ref": "common.json#/$defs/FactEntityId"},
+    "trustType": {"$ref": "device.json#/$defs/FactTrustType"},
+    "compliant": {"$ref": "common.json#/$defs/FactBoolean"},
+    "managed": {"$ref": "common.json#/$defs/FactBoolean"},
+    "os": {"$ref": "device.json#/$defs/FactDeviceText"}
+   },
+   "required": ["deviceId", "trustType", "compliant", "managed", "os"],
+   "additionalProperties": false
+  },
+  "FactSignInDevice": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"$ref": "#/$defs/SignInDevice"}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "FactRiskLevel": {
+   "description": "F8: vendor hidden is approximated. F2: the source of userRisk is UNVERIFIED, approximated until verified.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"$ref": "policy.json#/$defs/RiskLevel"}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "FactSignInResult": {
+   "description": "conditionalAccessStatus.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"type": "string", "enum": ["failure", "notApplied", "success"]}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "PolicyOutcome": {
+   "description": "Preview values (e.g. notAppliedAllAppsExclusion) are opaque.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "known"},
+      "value": {
+       "type": "string",
+       "enum": [
+        "failure", "notApplied", "notEnabled", "reportOnlyFailure", "reportOnlyInterrupted",
+        "reportOnlyNotApplied", "reportOnlySuccess", "success", "unknown"
+       ]
+      }
+     },
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "PolicyResult": {
+   "type": "object",
+   "properties": {
+    "policyId": {"$ref": "common.json#/$defs/EntityId"},
+    "result": {"$ref": "#/$defs/PolicyOutcome"}
+   },
+   "required": ["policyId", "result"],
+   "additionalProperties": false
+  },
+  "FactPolicyResults": {
+   "description": "F4: omitted without permission to read CA data, so an empty list is a fact only when exact.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"type": "array", "items": {"$ref": "#/$defs/PolicyResult"}}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "SignIn": {
+   "description": "No UPN, email or display name (D4).",
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "occurredAt": {"$ref": "common.json#/$defs/Timestamp"},
+    "userId": {"$ref": "common.json#/$defs/EntityId"},
+    "context": {
+     "type": "object",
+     "properties": {
+      "appId": {"$ref": "common.json#/$defs/FactEntityId"},
+      "clientApp": {"$ref": "#/$defs/FactClientApp"},
+      "ip": {"$ref": "#/$defs/FactIp"},
+      "country": {"$ref": "#/$defs/FactCountry"},
+      "device": {"$ref": "#/$defs/FactSignInDevice"},
+      "signInRisk": {"$ref": "#/$defs/FactRiskLevel"},
+      "userRisk": {"$ref": "#/$defs/FactRiskLevel"},
+      "methodsUsed": {"description": "F6: notCollected (beta only).", "$ref": "auth.json#/$defs/FactMethods"}
+     },
+     "required": ["appId", "clientApp", "ip", "country", "device", "signInRisk", "userRisk", "methodsUsed"],
+     "additionalProperties": false
+    },
+    "observed": {
+     "type": "object",
+     "properties": {
+      "result": {"$ref": "#/$defs/FactSignInResult"},
+      "policyResults": {"$ref": "#/$defs/FactPolicyResults"}
+     },
+     "required": ["result", "policyResults"],
+     "additionalProperties": false
+    }
+   },
+   "required": ["id", "provenance", "fidelity", "occurredAt", "userId", "context", "observed"],
+   "additionalProperties": false
+  }
+ }
+}

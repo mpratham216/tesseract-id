@@ -11,3 +11,7 @@ management:
     web:
       exposure:
         include: health
+tesseract:
+  # egress.allowed-hosts is unset on purpose: empty allows no vendor or token host.
+  vault:
+    address: ${VAULT_ADDR:http://localhost:8200}

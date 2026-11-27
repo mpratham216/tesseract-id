@@ -1,0 +1,304 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: Conditional Access policies and named locations",
+ "description": "C1 plan section 3; ADR-0007 rule 8 (F2, F8, F9). Closed unions; what a member, operator or item means is C5's, never the schema's.",
+ "$defs": {
+  "FactPolicyState": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "exact"}, "value": {"type": "string", "enum": ["off", "on", "reportOnly"]}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Approximated"}
+   ]
+  },
+  "All": {"type": "object", "properties": {"kind": {"const": "all"}}, "required": ["kind"], "additionalProperties": false},
+  "None": {"type": "object", "properties": {"kind": {"const": "none"}}, "required": ["kind"], "additionalProperties": false},
+  "IdMember": {
+   "description": "A reference; dangling means approximated (plan section 4).",
+   "type": "object",
+   "properties": {"kind": {"const": "id"}, "ref": {"$ref": "common.json#/$defs/EntityId"}},
+   "required": ["kind", "ref"],
+   "additionalProperties": false
+  },
+  "ClientApp": {
+   "type": "string",
+   "enum": ["browser", "easSupported", "exchangeActiveSync", "mobileAppsAndDesktopClients", "other"]
+  },
+  "RiskLevel": {"description": "F8: hidden is not a level.", "type": "string", "enum": ["high", "low", "medium", "none"]},
+  "UserMember": {
+   "description": "includeRoles/excludeRoles entries are opaque until the role-id join is verified.",
+   "oneOf": [
+    {"$ref": "#/$defs/All"},
+    {"$ref": "#/$defs/None"},
+    {"$ref": "#/$defs/IdMember"},
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "named"}, "value": {"type": "string", "enum": ["guestsOrExternalUsers"]}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "ApplicationMember": {
+   "description": "Vendor None for applications is UNVERIFIED: C3 maps it to opaque and does not emit none until verified.",
+   "oneOf": [
+    {"$ref": "#/$defs/All"},
+    {"$ref": "#/$defs/None"},
+    {"$ref": "#/$defs/IdMember"},
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "named"},
+      "value": {"type": "string", "enum": ["microsoftAdminPortals", "office365"]}
+     },
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "LocationMember": {
+   "oneOf": [
+    {"$ref": "#/$defs/All"},
+    {"$ref": "#/$defs/IdMember"},
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "named"}, "value": {"type": "string", "enum": ["allTrusted"]}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "PlatformMember": {
+   "oneOf": [
+    {"$ref": "#/$defs/All"},
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "named"},
+      "value": {"type": "string", "enum": ["android", "iOS", "linux", "macOS", "windows", "windowsPhone"]}
+     },
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "ClientAppMember": {
+   "oneOf": [
+    {"$ref": "#/$defs/All"},
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "named"}, "value": {"$ref": "#/$defs/ClientApp"}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "RiskMember": {
+   "description": "F8: vendor hidden is an opaque member.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "named"}, "value": {"$ref": "#/$defs/RiskLevel"}},
+     "required": ["kind", "value"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "Condition": {
+   "description": "Closed union of include/exclude sets. F2: sign-in and user risk are separate. Device filters are opaque.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "users"},
+      "include": {"type": "array", "items": {"$ref": "#/$defs/UserMember"}},
+      "exclude": {"type": "array", "items": {"$ref": "#/$defs/UserMember"}}
+     },
+     "required": ["kind", "include", "exclude"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "applications"},
+      "include": {"type": "array", "items": {"$ref": "#/$defs/ApplicationMember"}},
+      "exclude": {"type": "array", "items": {"$ref": "#/$defs/ApplicationMember"}}
+     },
+     "required": ["kind", "include", "exclude"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "locations"},
+      "include": {"type": "array", "items": {"$ref": "#/$defs/LocationMember"}},
+      "exclude": {"type": "array", "items": {"$ref": "#/$defs/LocationMember"}}
+     },
+     "required": ["kind", "include", "exclude"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "platforms"},
+      "include": {"type": "array", "items": {"$ref": "#/$defs/PlatformMember"}},
+      "exclude": {"type": "array", "items": {"$ref": "#/$defs/PlatformMember"}}
+     },
+     "required": ["kind", "include", "exclude"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "clientApps"},
+      "include": {"type": "array", "items": {"$ref": "#/$defs/ClientAppMember"}},
+      "exclude": {"type": "array", "items": {"$ref": "#/$defs/ClientAppMember"}}
+     },
+     "required": ["kind", "include", "exclude"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "devices"},
+      "include": {"type": "array", "items": {"$ref": "common.json#/$defs/Opaque"}},
+      "exclude": {"type": "array", "items": {"$ref": "common.json#/$defs/Opaque"}}
+     },
+     "required": ["kind", "include", "exclude"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "signInRiskLevels"},
+      "include": {"type": "array", "items": {"$ref": "#/$defs/RiskMember"}},
+      "exclude": {"type": "array", "items": {"$ref": "#/$defs/RiskMember"}}
+     },
+     "required": ["kind", "include", "exclude"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "userRiskLevels"},
+      "include": {"type": "array", "items": {"$ref": "#/$defs/RiskMember"}},
+      "exclude": {"type": "array", "items": {"$ref": "#/$defs/RiskMember"}}
+     },
+     "required": ["kind", "include", "exclude"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "GrantItem": {
+   "description": "Vendor domainJoinedDevice is opaque until its meaning is verified; C3 does not emit hybridJoinedDevice before then.",
+   "oneOf": [
+    {"type": "object", "properties": {"kind": {"const": "mfa"}}, "required": ["kind"], "additionalProperties": false},
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "compliantDevice"}},
+     "required": ["kind"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "hybridJoinedDevice"}},
+     "required": ["kind"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {"kind": {"const": "authStrength"}, "ref": {"$ref": "common.json#/$defs/EntityId"}},
+     "required": ["kind", "ref"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "Grant": {
+   "description": "F9: a grant read without the authenticationStrength relationship is opaque. C3 does not emit none until the vendor form of 'no grant' is verified.",
+   "oneOf": [
+    {"$ref": "#/$defs/None"},
+    {"type": "object", "properties": {"kind": {"const": "block"}}, "required": ["kind"], "additionalProperties": false},
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "controls"},
+      "operator": {"type": "string", "enum": ["and", "or"]},
+      "items": {"type": "array", "items": {"$ref": "#/$defs/GrantItem"}, "minItems": 1}
+     },
+     "required": ["kind", "operator", "items"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "CaPolicy": {
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "state": {"$ref": "#/$defs/FactPolicyState"},
+    "conditions": {"type": "array", "items": {"$ref": "#/$defs/Condition"}},
+    "grant": {"$ref": "#/$defs/Grant"},
+    "sessionControls": {
+     "description": "Members are UNVERIFIED: each is opaque in v0.",
+     "type": "array",
+     "items": {"$ref": "common.json#/$defs/Opaque"}
+    }
+   },
+   "required": ["id", "provenance", "fidelity", "state", "conditions", "grant", "sessionControls"],
+   "additionalProperties": false
+  },
+  "LocationDefinition": {
+   "description": "An absent isTrusted or includeUnknownCountriesAndRegions, or a GPS country lookup, makes the definition opaque, never a default.",
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "ipRanges"},
+      "cidrs": {
+       "type": "array",
+       "items": {"type": "string", "maxLength": 49, "pattern": "^[0-9A-Fa-f.:]{2,45}/[0-9]{1,3}$(?![\\s\\S])"}
+      },
+      "trusted": {"type": "boolean"}
+     },
+     "required": ["kind", "cidrs", "trusted"],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {"const": "countries"},
+      "codes": {"type": "array", "items": {"$ref": "common.json#/$defs/CountryCode"}},
+      "includeUnknown": {"type": "boolean"}
+     },
+     "required": ["kind", "codes", "includeUnknown"],
+     "additionalProperties": false
+    },
+    {"$ref": "common.json#/$defs/Opaque"}
+   ]
+  },
+  "NamedLocation": {
+   "type": "object",
+   "properties": {
+    "id": {"$ref": "common.json#/$defs/EntityId"},
+    "provenance": {"$ref": "common.json#/$defs/Provenance"},
+    "fidelity": {"$ref": "common.json#/$defs/Fidelity"},
+    "definition": {"$ref": "#/$defs/LocationDefinition"}
+   },
+   "required": ["id", "provenance", "fidelity", "definition"],
+   "additionalProperties": false
+  }
+ }
+}

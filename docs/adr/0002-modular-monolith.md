@@ -13,10 +13,10 @@ ADR-0001 fixes two planes. Inside each plane we must choose how many deployables
 We will ship **exactly two application deployables**, plus infrastructure (Postgres, Vault):
 
 1. **`tesseract-platform`:** one Spring Boot application structured as a **Spring Modulith modular monolith**.
-   - Base package `com.tesseractid.platform`; each direct sub-package is an application module (e.g. `credentials`, `wormhole`, `snapshots`, `intake`, `decisions`, `evidence`, `api`). Modules are introduced by the component that needs them; names above are indicative.
+   - Base package `com.tesseractid.platform`; each direct sub-package is an application module (e.g. `credentials`, `wormhole`, `snapshots`, `intake`, `decisions`, `evidence`, `api`). Modules are introduced by the component that needs them; names above are indicative. C2 adds `egress` and `audit` ([ADR-0008](0008-credential-broker-and-egress.md)).
    - Modules talk through their public API package or through Spring application events. No reaching into another module's internals.
-   - Each module owns its tables (one Postgres schema or a table prefix per module, decided in C2), so a later split does not need data untangling.
-   - Boundaries are verified in tests: `ApplicationModules.verify()` plus ArchUnit rules (e.g. only `credentials` touches the secret store).
+   - Each module owns its tables (one Postgres schema per module, decided 2026-11-25, C2 D3, [ADR-0009](0009-data-ownership-and-snapshots.md)), so a later split does not need data untangling.
+   - Boundaries are verified in tests: `ApplicationModules.verify()` plus ArchUnit rules (e.g. only `credentials` reads secrets; `egress` makes the Vault HTTP call for it, ADR-0008).
 2. **`tesseract-engine`:** one FastAPI service (`tesseract_engine.main:app`) with internal packages per concern (IR, evaluators, replay, solver, verdicts, codemode, ai). Pure functions for evaluation logic; I/O at the edges.
 
 The code-mode **sandbox runner** is expected to run as a separate isolated process or container (no network). That is an isolation mechanism for untrusted scripts, decided in the C4 spike with its own ADR; it does not change this two-deployable rule for application code.
@@ -24,7 +24,7 @@ The code-mode **sandbox runner** is expected to run as a separate isolated proce
 ## When we would split a module out
 We split only with a new ADR, and only on a concrete, measured trigger:
 1. **Trust boundary:** a module must run with different privileges or isolation (the C4 sandbox is the known example; possibly the credential broker in hardened prod, C16).
-2. **Independent scaling with evidence:** e.g. connector sync load degrades API latency and bulkheads (Resilience4j, separate executors) did not fix it.
+2. **Independent scaling with evidence:** e.g. connector sync load degrades API latency and bulkheads (semaphores, separate executors) did not fix it.
 3. **Failure isolation:** a module's failures (vendor throttling, memory spikes in replay) take down unrelated work, and in-process isolation has been tried.
 4. **Release cadence or ownership:** a separate team owns it, or it must ship on a different cadence (e.g. per-vendor connector updates).
 5. **Regulatory or customer deployment needs:** e.g. a connector that must run inside the customer network.
@@ -46,7 +46,7 @@ The Modulith and ArchUnit tests are what keep this cheap: a module that reaches 
   - The platform scales as one unit; a heavy module scales everything.
   - One JVM failure domain for all platform modules.
   - Discipline cost: every story must keep `ApplicationModules.verify()` green; the reviewer checks it.
-- **Follow-ups:** C0-S3 creates the first module and the verification tests; C2 decides the per-module data ownership convention.
+- **Follow-ups:** C0-S3 creates the first module and the verification tests; C2 decides the per-module data ownership convention (done: ADR-0009).
 
 ## Alternatives considered
 | Option | Why not (or why later) |
@@ -58,7 +58,7 @@ The Modulith and ArchUnit tests are what keep this cheap: a module that reaches 
 
 ## Verification
 - `ApplicationModules.verify()` test in `platform/` (C0-S3 test 2), run in CI on every PR.
-- ArchUnit rule restricting secret-store access to `credentials`.
+- ArchUnit rule: only `credentials` may call `egress`'s Vault client (ADR-0008).
 - Spring Modulith 2.x targets Spring Boot 4: **VERIFIED**, https://spring.io/blog/2025/11/21/spring-modulith-2-0-ga-1-4-5-and-1-3-11-released/ (versions in ADR-0004).
 - Reviewer rubric item 5 (architecture) checks no cross-module internals and no new deployable without an ADR.
 

@@ -1,0 +1,18 @@
+{
+ "irVersion": "0.1",
+ "tenants": ["entra/contoso-fictional"],
+ "startedAt": "2026-01-15T10:00:00.000Z",
+ "finishedAt": "2026-01-15T10:05:00.000Z",
+ "coverage": [],
+ "users": [],
+ "groups": [],
+ "groupMemberships": [],
+ "roleAssignments": [],
+ "caPolicies": [{"id": "entra/contoso-fictional/caPolicy/p-1", "provenance": {"connector": "entra", "connectorVersion": "0.0.0", "operation": "/identity/conditionalAccess/policies/{id}", "retrievedAt": "2026-01-15T10:00:00.000Z", "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"}, "fidelity": {"kind": "exact"}, "state": {"kind": "exact", "value": "on"}, "conditions": [{"kind": "applications", "include": [{"kind": "all"}, {"kind": "id", "ref": "entra/contoso-fictional/application/app-1"}, {"kind": "named", "value": "office365"}], "exclude": [{"kind": "named", "value": "microsoftAdminPortals"}, {"kind": "none"}]}, {"kind": "platforms", "include": [{"kind": "all"}], "exclude": [{"kind": "named", "value": "iOS"}]}, {"kind": "locations", "include": [{"kind": "all"}, {"kind": "id", "ref": "entra/contoso-fictional/namedLocation/nl-1"}], "exclude": [{"kind": "named", "value": "allTrusted"}]}, {"kind": "users", "include": [{"kind": "all"}], "exclude": [{"kind": "id", "ref": "entra/contoso-fictional/group/g-1"}, {"kind": "named", "value": "guestsOrExternalUsers"}, {"kind": "none"}]}, {"kind": "signInRiskLevels", "include": [{"kind": "named", "value": "high"}, {"kind": "named", "value": "medium"}], "exclude": []}, {"kind": "userRiskLevels", "include": [{"kind": "named", "value": "high"}], "exclude": []}, {"kind": "clientApps", "include": [{"kind": "all"}, {"kind": "named", "value": "browser"}], "exclude": []}], "grant": {"kind": "controls", "operator": "or", "items": [{"kind": "authStrength", "ref": "entra/contoso-fictional/authStrength/as-1"}, {"kind": "compliantDevice"}, {"kind": "hybridJoinedDevice"}, {"kind": "mfa"}]}, "sessionControls": []}],
+ "namedLocations": [],
+ "authStrengths": [],
+ "authMethodPolicies": [],
+ "userAuthMethods": [],
+ "domains": [],
+ "devices": []
+}

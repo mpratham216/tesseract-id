@@ -1,0 +1,130 @@
+{
+ "irVersion": "0.1",
+ "tenant": "entra/contoso-fictional",
+ "from": "2026-01-15T10:00:00.000Z",
+ "to": "2026-01-15T11:00:00.000Z",
+ "coverage": {"kind": "complete"},
+ "signIns": [
+  {
+   "id": "entra/contoso-fictional/signIn/s-1-managed",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/auditLogs/signIns",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "occurredAt": "2026-01-15T10:00:00.000Z",
+   "userId": "entra/contoso-fictional/user/u-1",
+   "context": {
+    "appId": {"kind": "exact", "value": "entra/contoso-fictional/application/app-1"},
+    "clientApp": {"kind": "exact", "value": "browser"},
+    "ip": {"kind": "exact", "value": "198.51.100.7"},
+    "country": {"kind": "exact", "value": "NZ"},
+    "device": {
+     "kind": "exact",
+     "value": {
+      "deviceId": {"kind": "exact", "value": "entra/contoso-fictional/device/d-1"},
+      "trustType": {"kind": "exact", "value": "azureAd"},
+      "compliant": {"kind": "exact", "value": true},
+      "managed": {"kind": "exact", "value": true},
+      "os": {"kind": "exact", "value": "Windows"}
+     }
+    },
+    "signInRisk": {"kind": "exact", "value": "none"},
+    "userRisk": {"kind": "approximated", "reason": "unmodelled", "detailCode": "source-unverified"},
+    "methodsUsed": {"kind": "exact", "value": ["fido2"]}
+   },
+   "observed": {
+    "result": {"kind": "exact", "value": "success"},
+    "policyResults": {
+     "kind": "exact",
+     "value": [
+      {"policyId": "entra/contoso-fictional/caPolicy/p-1", "result": {"kind": "known", "value": "success"}}
+     ]
+    }
+   }
+  },
+  {
+   "id": "entra/contoso-fictional/signIn/s-2-federated",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/auditLogs/signIns",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "exact"},
+   "occurredAt": "2026-01-15T10:00:00.000Z",
+   "userId": "entra/contoso-fictional/user/u-2",
+   "context": {
+    "appId": {"kind": "exact", "value": "entra/contoso-fictional/application/app-1"},
+    "clientApp": {"kind": "exact", "value": "browser"},
+    "ip": {"kind": "exact", "value": "198.51.100.7"},
+    "country": {"kind": "exact", "value": "NZ"},
+    "device": {
+     "kind": "exact",
+     "value": {
+      "deviceId": {"kind": "exact", "value": "entra/contoso-fictional/device/d-1"},
+      "trustType": {"kind": "exact", "value": "azureAd"},
+      "compliant": {"kind": "exact", "value": true},
+      "managed": {"kind": "exact", "value": true},
+      "os": {"kind": "exact", "value": "Windows"}
+     }
+    },
+    "signInRisk": {"kind": "exact", "value": "none"},
+    "userRisk": {"kind": "approximated", "reason": "unmodelled", "detailCode": "source-unverified"},
+    "methodsUsed": {"kind": "approximated", "reason": "notCollected", "detailCode": "beta-only"}
+   },
+   "observed": {
+    "result": {"kind": "exact", "value": "notApplied"},
+    "policyResults": {
+     "kind": "exact",
+     "value": [
+      {
+       "policyId": "entra/contoso-fictional/caPolicy/p-2",
+       "result": {"kind": "known", "value": "reportOnlyFailure"}
+      },
+      {
+       "policyId": "entra/contoso-fictional/caPolicy/p-9",
+       "result": {"kind": "opaque", "reason": "unrecognisedValue", "sourcePointer": "/result"}
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "entra/contoso-fictional/signIn/s-3-unknown",
+   "provenance": {
+    "connector": "entra",
+    "connectorVersion": "0.0.0",
+    "operation": "/auditLogs/signIns",
+    "retrievedAt": "2026-01-15T10:00:00.000Z",
+    "rawHash": "v1:0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "fidelity": {"kind": "approximated", "causes": [{"reason": "unmodelled", "detailCode": "unmapped-property"}]},
+   "occurredAt": "2026-01-15T10:00:00.000Z",
+   "userId": "entra/contoso-fictional/user/u-9",
+   "context": {
+    "appId": {"kind": "approximated", "reason": "notCollected", "detailCode": "absent"},
+    "clientApp": {"kind": "approximated", "reason": "notCollected", "detailCode": "absent"},
+    "ip": {"kind": "approximated", "reason": "notCollected", "detailCode": "absent"},
+    "country": {"kind": "approximated", "reason": "notCollected", "detailCode": "absent"},
+    "device": {"kind": "approximated", "reason": "notCollected", "detailCode": "absent"},
+    "signInRisk": {"kind": "approximated", "reason": "notCollected", "detailCode": "absent"},
+    "userRisk": {"kind": "approximated", "reason": "notCollected", "detailCode": "absent"},
+    "methodsUsed": {"kind": "approximated", "reason": "notCollected", "detailCode": "absent"}
+   },
+   "observed": {
+    "result": {"kind": "approximated", "reason": "unrecognisedValue", "detailCode": "unknown-status"},
+    "policyResults": {"kind": "approximated", "reason": "notCollected", "detailCode": "no-permission"}
+   }
+  }
+ ],
+ "stateRef": {
+  "snapshotId": "snapshot-0001",
+  "irVersion": "0.1",
+  "contentHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+ }
+}
