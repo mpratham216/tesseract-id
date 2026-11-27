@@ -17,6 +17,9 @@ final class Checks {
               + "T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]\\.[0-9]{3}Z");
   private static final Pattern DETAIL_CODE = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
 
+  private static final Pattern SOURCE_POINTER =
+      Pattern.compile("(?:/(?:[A-Za-z0-9@._$-]|~[01])*+)*+");
+
   private Checks() {}
 
   static <T> T required(T value, String name) {
@@ -58,6 +61,17 @@ final class Checks {
 
   static void detailCode(String value) {
     matches(value, "DetailCode", 64, DETAIL_CODE);
+  }
+
+  static void sourcePointer(String value) {
+    matches(value, "sourcePointer", 256, SOURCE_POINTER);
+  }
+
+  /** An inline schema enum. */
+  static void oneOf(String value, String name, String... allowed) {
+    if (!List.of(allowed).contains(required(value, name))) {
+      throw new IrException(name + " is not an allowed value");
+    }
   }
 
   static void irVersion(String value) {
