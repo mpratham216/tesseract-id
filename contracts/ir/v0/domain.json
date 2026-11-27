@@ -26,12 +26,25 @@
     {"type": "object", "properties": {"kind": {"const": "managed"}}, "required": ["kind"], "additionalProperties": false},
     {
      "type": "object",
-     "properties": {"kind": {"const": "federated"}},
+     "properties": {
+      "kind": {"const": "federated"},
+      "federation": {"$ref": "#/$defs/Federation"}
+     },
      "required": ["kind"],
      "additionalProperties": false
     },
     {"$ref": "common.json#/$defs/Opaque"}
    ]
+  },
+  "Federation": {
+   "description": "Only inside the federated arm. Optional: a federated domain whose federation configuration was not read, or has more than one, omits it and its Domain fidelity is approximated; absence is never 'no trust'.",
+   "type": "object",
+   "properties": {
+    "issuer": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^[!-?A-~]+$(?![\\s\\S])"},
+    "mfaBehavior": {"$ref": "#/$defs/FactMfaBehavior"}
+   },
+   "required": ["issuer", "mfaBehavior"],
+   "additionalProperties": false
   },
   "Domain": {
    "type": "object",
@@ -45,17 +58,7 @@
      "maxLength": 253,
      "pattern": "^[A-Za-z0-9.-]+$(?![\\s\\S])"
     },
-    "authentication": {"$ref": "#/$defs/Authentication"},
-    "federation": {
-     "description": "Optional. A federated domain whose federation configuration was not read, or has more than one, makes the Domain fidelity approximated; absence is never 'no trust'.",
-     "type": "object",
-     "properties": {
-      "issuer": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^[!-?A-~]+$(?![\\s\\S])"},
-      "mfaBehavior": {"$ref": "#/$defs/FactMfaBehavior"}
-     },
-     "required": ["issuer", "mfaBehavior"],
-     "additionalProperties": false
-    }
+    "authentication": {"$ref": "#/$defs/Authentication"}
    },
    "required": ["id", "provenance", "fidelity", "name", "authentication"],
    "additionalProperties": false

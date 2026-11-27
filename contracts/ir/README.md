@@ -34,4 +34,4 @@ JSON Schema 2020-12, source of truth for both planes. Authoritative rules: [C1 p
 | irVersion | Story | Change |
 |---|---|---|
 | 0.1 | C1-S2a (TES-41) | First schemas: common, directory (User, Group, GroupMembership, RoleAssignment), Snapshot. C1-S2b adds the remaining v0 entities, sign-in and verdict within 0.1 (unreleased until `c1-done`). |
-| 0.1 | C1-S2b | policy, auth, domain, device, SignInBatch, Verdict; Snapshot gains seven entity arrays and coverage types; common gains `CountryCode`. Shapes: plan section 3, "C1-S2b shapes". |
+| 0.1 | C1-S2b (TES-44) | policy, auth, domain, device, SignInBatch, Verdict; Snapshot gains seven entity arrays and coverage types; common gains `CountryCode`. Shapes: plan section 3, "C1-S2b shapes". |
