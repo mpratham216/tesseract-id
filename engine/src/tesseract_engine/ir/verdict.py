@@ -75,7 +75,9 @@ def _walk(value: Any, pointer: str = "") -> Iterator[tuple[str, Any]]:
 def collect_approximations(snapshot: IdentityIrV0Snapshot) -> frozenset[ApproximationRef]:
     """Everything inexact: coverage, fidelity, approximated Facts, opaque arms, dangling refs."""
     document: dict[str, Any] = snapshot.model_dump(mode="json", exclude_none=True)
-    tenants: list[str] = document["tenants"]
+    entities: list[dict[str, Any]] = [e for array in ARRAYS.values() for e in document[array]]
+    # An entity's own tenant (`<vendor>/<tenant>` of its id) needs coverage even if unlisted.
+    tenants = set(document["tenants"]) | {"/".join(e["id"].split("/")[:2]) for e in entities}
     found: set[ApproximationRef] = set()
 
     items: dict[tuple[str, str], dict[str, Any]] = {}
@@ -102,7 +104,6 @@ def collect_approximations(snapshot: IdentityIrV0Snapshot) -> frozenset[Approxim
                     )
                 )
 
-    entities: list[dict[str, Any]] = [e for array in ARRAYS.values() for e in document[array]]
     ids = {e["id"] for e in entities}
     for entity in entities:
         for cause in entity["fidelity"].get("causes", []):
