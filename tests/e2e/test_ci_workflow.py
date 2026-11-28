@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 # (Dockerfile, context), repo-root relative, as in deploy/local/docker-compose.yml
+# shortcut: hard-coded, not read from compose; update with any compose build change (plan first)
 IMAGES = {(f"deploy/local/{n}.Dockerfile", n) for n in ("engine", "platform")}
 
 
@@ -111,7 +112,10 @@ def test_no_secret_echo(text):
 
 
 def _built(job: str) -> set[tuple[str, str]]:
-    """(Dockerfile, context) of each single-line `docker build ... -f <file> ... <context>` run step."""
+    """(Dockerfile, context) of each single-line `docker build ... -f <file> ... <context>` run step.
+
+    shortcut: the context must be the last word; multi-line `run: |` steps and build actions are not seen.
+    """
     found = set()
     for r in _runs(job):
         words = r.split()

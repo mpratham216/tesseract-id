@@ -61,6 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Build only: no push, no registry login.
+      # shortcut: no layer cache (~1.5 min, parallel); add a BuildKit gha cache if runner minutes matter.
       - run: docker build -f deploy/local/engine.Dockerfile engine
       - run: docker build -f deploy/local/platform.Dockerfile platform
 
