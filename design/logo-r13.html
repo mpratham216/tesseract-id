@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logo, round 13 sketches - Tesseract ID</title>
+<link rel="icon" href="logo/r12b-favicon.svg">
+<style>
+:root{--bg:#d8d4c8;--paper:#efebe1;--ink:#1b1d1f;--muted:#43474a;--line:#6f6b62;--blue:#2f3f8f;--lamp:#c9822b;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Cascadia Mono",Consolas,ui-monospace,monospace}
+main{max-width:1440px;margin:auto;padding:16px 20px 40px}h1{font-size:28px;font-weight:600;margin:0}p{margin:0;max-width:100ch}
+header p{margin-top:6px;color:var(--muted)}a{color:inherit}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:20px}
+figure{margin:0;background:var(--paper);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px}
+figure.pick{border:2px solid var(--ink);box-shadow:6px 6px 0 var(--line)}
+.marks{display:flex;align-items:end;gap:20px}
+.n{font-size:12px;color:var(--muted)}.n b{color:var(--ink);font-size:15px}
+.fight{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--ink);font-size:12px;font-weight:600}
+figcaption{display:flex;flex-direction:column;gap:6px}.motion{font-size:12px;color:var(--muted)}
+svg.m{color:var(--ink);fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+</style>
+</head>
+<body><main>
+<!-- Hand filters: turbulence makes the line wobble like a pen; each mark gets its own seed so no two "hands" match. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<filter id="h1"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="h2"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="shake"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
+
+<header><h1>Logo, round 13: sketches from the story</h1>
+<p>Seven rough marks, one idea each, all from the founder's story (<a href="BRAND-story.md">BRAND-story.md</a>). They are sketches, not finished logos. Light theme only. There's no accessibility or favicon work yet. The two I'd fight for have a heavy border.</p>
+<p><a href="index.html">Back to index</a></p></header>
+
+<div class="grid">
+
+<figure class="pick">
+<div class="marks">
+<svg class="m" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Sketch 1, Return path"><g filter="url(#h1)">
+<path d="M21 22 L99 20 L101 99 L20 101 Z"/>
+<rect x="47" y="48" width="25" height="24" fill="currentColor" stroke="none"/>
+<path d="M72 60 C92 61 117 57 114 37 C111 18 80 14 63 42" stroke="var(--blue)"/>
+<path d="M60 33 L62 44 L72 40" stroke="var(--blue)"/></g></svg>
+<svg class="m" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"><g filter="url(#h1)"><path d="M21 22 L99 20 L101 99 L20 101 Z"/><rect x="47" y="48" width="25" height="24" fill="currentColor" stroke="none"/><path d="M72 60 C92 61 117 57 114 37 C111 18 80 14 63 42" stroke="var(--blue)"/></g></svg>
+</div>
+<figcaption><span class="n">1 · <b>Return path</b><span class="fight">I'd fight for this</span></span>
+<p>The change leaves the frame and goes ahead into tomorrow. Then it comes back to the same cell with news. This is the core idea: knowing before you act.</p>
+<span class="motion">Motion: Inside out fits this one naturally. The cell goes out and comes back.</span></figcaption>
+</figure>
+
+<figure>
+<div class="marks">
+<svg class="m" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Sketch 2, Steady centre"><g filter="url(#shake)" stroke-width="2.4">
+<path d="M18 20 L100 18 L102 101 L19 102 Z"/><path d="M21 17 L98 22 L99 98 L16 99 Z" opacity=".6"/><path d="M99 30 L112 31 L111 52 L101 50" opacity=".8"/></g>
+<rect x="44" y="44" width="32" height="32" stroke-width="5"/></svg>
+<svg class="m" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"><g filter="url(#shake)" stroke-width="3"><path d="M18 20 L100 18 L102 101 L19 102 Z"/></g><rect x="44" y="44" width="32" height="32" stroke-width="7"/></svg>
+</div>
+<figcaption><span class="n">2 · <b>Steady centre</b></span>
+<p>The inner square is drawn by a sure hand. The outer frame is traced twice and shakes, worst where another system's corner touches it. That's the founder's own confidence and where it runs out. Tesseract is the steady line that has to reach that edge.</p>
+<span class="motion">Motion: Inside out could carry it if the steady cell travels out to the shaky edge.</span></figcaption>
+</figure>
+
+<figure>
+<div class="marks">
+<svg class="m" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Sketch 3, Two hands"><g filter="url(#h2)">
+<path d="M14 30 L70 29 L71 88 L15 90 Z"/>
+<path d="M50 31 L106 33 L105 91 L49 89 Z" stroke="var(--blue)"/>
+<path d="M55 45 L65 53 M65 45 L55 53 M55 62 L65 70 M65 62 L55 70 M55 78 L65 85 M65 78 L56 85" stroke-width="2.4"/></g></svg>
+<svg class="m" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"><g filter="url(#h2)"><path d="M14 30 L70 29 L71 88 L15 90 Z"/><path d="M50 31 L106 33 L105 91 L49 89 Z" stroke="var(--blue)"/></g></svg>
+</div>
+<figcaption><span class="n">3 · <b>Two hands</b></span>
+<p>Two squares, each in a different ink, like two engineers going back and forth. Where they overlap, the seam is stitched by hand. That's the hybrid-join problem: it's about the join, not either side.</p>
+<span class="motion">Motion: no, it's two shapes, not one cell.</span></figcaption>
+</figure>
+
+<figure class="pick">
+<div class="marks">
+<svg class="m" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Sketch 4, One lit window"><g filter="url(#h1)">
+<path d="M24 14 L96 15 L97 108 L23 107 Z"/>
+<path d="M14 108 L106 107" stroke-width="2.6"/>
+<g stroke-width="2.4"><path d="M35 27h13v14h-13z M54 27h13v14h-13z M73 27h13v14h-13z M35 50h13v14h-13z M54 50h13v14h-13z M35 73h13v14h-13z M54 73h13v14h-13z M73 73h13v14h-13z"/></g>
+<path d="M73 50h13v14h-13z" fill="var(--lamp)" stroke-width="2.4"/></g></svg>
+<svg class="m" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"><g filter="url(#h1)"><path d="M24 14 L96 15 L97 108 L23 107 Z" stroke-width="5"/><path d="M70 47h19v20h-19z" fill="var(--lamp)" stroke="none"/></g></svg>
+</div>
+<figcaption><span class="n">4 · <b>One lit window</b><span class="fight">I'd fight for this</span></span>
+<p>An office at night. Every window is dark except one: the change window, one engineer, the night before. It's not a war room. The pun is free and the warmth is real.</p>
+<span class="motion">Motion: yes. The lit pane is the cell; Inside out moves it within the dark facade.</span></figcaption>
+</figure>
+
+<figure>
+<div class="marks">
+<svg class="m" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Sketch 5, Taste first"><g filter="url(#h2)">
+<path d="M55 57 C70 72 84 84 94 96" stroke-width="3"/>
+<path d="M90 91 C97 95 104 101 104 106 C103 111 96 109 92 103 C89 99 88 95 90 91 Z" fill="currentColor" stroke-width="2"/>
+<ellipse cx="38" cy="38" rx="28" ry="16" transform="rotate(45 38 38)"/>
+<rect x="30" y="30" width="16" height="16" fill="currentColor" stroke="none" transform="rotate(45 38 38)"/>
+<path d="M14 10 C12 14 16 16 14 20" stroke="var(--blue)" stroke-width="2.4"/></g></svg>
+<svg class="m" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"><g filter="url(#h2)"><path d="M55 57 L100 102" stroke-width="7"/><ellipse cx="38" cy="38" rx="28" ry="16" transform="rotate(45 38 38)" stroke-width="5"/><rect x="29" y="29" width="18" height="18" fill="currentColor" stroke="none" transform="rotate(45 38 38)"/></g></svg>
+</div>
+<figcaption><span class="n">5 · <b>Taste first</b></span>
+<p>A tasting spoon, with the change as a small square in the bowl. A cook tastes before serving, and Tesseract tastes the change before it goes live. It's the founder's other love, so it's the warmest of the seven.</p>
+<span class="motion">Motion: a little. The cell could settle into the bowl, but it would be a new motion, so no.</span></figcaption>
+</figure>
+
+<figure>
+<div class="marks">
+<svg class="m" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Sketch 6, Already there"><g filter="url(#h1)">
+<path d="M44 18 L102 17 L103 76 L45 77 Z" stroke-dasharray="2 8" stroke="var(--blue)"/>
+<path d="M17 44 L75 43 L76 103 L18 103 Z" fill="var(--paper)"/>
+<path d="M17 44 L44 18 M75 43 L102 17 M76 103 L103 76" stroke-width="2.2" opacity=".7"/></g></svg>
+<svg class="m" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"><g filter="url(#h1)"><path d="M44 18 L102 17 L103 76 L45 77 Z" stroke-dasharray="4 10" stroke="var(--blue)" stroke-width="5"/><path d="M17 44 L75 43 L76 103 L18 103 Z" fill="var(--paper)" stroke-width="5"/></g></svg>
+</div>
+<figcaption><span class="n">6 · <b>Already there</b></span>
+<p>Today's square is solid. Tomorrow's is already drawn, in dots, just ahead. The lines between them make a box: the tesseract, read as now and later. It's not prediction, because the outline exists before you arrive.</p>
+<span class="motion">Motion: yes. Inside out could slide the solid square into its dotted outline and back.</span></figcaption>
+</figure>
+
+<figure>
+<div class="marks">
+<svg class="m" viewBox="0 0 120 120" width="160" height="160" role="img" aria-label="Sketch 7, The note"><g filter="url(#h2)">
+<path d="M20 18 L80 17 L102 40 L101 103 L19 102 Z"/>
+<path d="M80 17 L79 39 L102 40" stroke-width="2.6"/>
+<rect x="38" y="52" width="20" height="20" fill="currentColor" stroke="none"/>
+<path d="M38 86 C48 82 58 90 70 85 C76 83 80 86 84 84" stroke="var(--blue)" stroke-width="2.4"/></g></svg>
+<svg class="m" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"><g filter="url(#h2)"><path d="M20 18 L80 17 L102 40 L101 103 L19 102 Z" stroke-width="5"/><path d="M80 17 L79 39 L102 40" stroke-width="4"/><rect x="38" y="52" width="22" height="22" fill="currentColor" stroke="none"/></g></svg>
+</div>
+<figcaption><span class="n">7 · <b>The note</b></span>
+<p>A folded note with the cell on it and a signature scribble underneath. It's left on your desk, and someone who has already seen tomorrow wrote it. It's a quiet message, not an alarm.</p>
+<span class="motion">Motion: partly. The cell could do Inside out on the page while the fold stays still.</span></figcaption>
+</figure>
+
+</div>
+</main></body>
+</html>
