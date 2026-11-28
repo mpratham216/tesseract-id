@@ -30,6 +30,8 @@ Evidence ids and field names are **provisional**: `contracts/` does not exist ye
 
 **Round 12** (28 Nov 2026, Instrument). Run `python design/_src/r12.py`. `logo-r12.html` (three options; pick Offset cell, exported as `logo/r12-mark-{light,dark,mono}.svg` and `logo/r12-favicon.svg`), `verdict-pass-r12-instrument.html`, `verdict-risk-r12-instrument.html`; `verdict-fail-r11-instrument.html` and `overview-r11-instrument.html` regenerated with the new logo and the animated trace.
 
+**Round 12b** (28 Nov 2026). Run `python design/_src/r12b.py` (after `r12.py`, which would otherwise put the Offset cell back). `logo-r12b.html`: round 5's Inside out motion, keyframes copied unchanged from `logo-motion.html`, in three colourways; pick Probe cuts, exported as `logo/r12b-mark-{light,dark,mono}.svg` and `logo/r12b-favicon.svg`, and in the header of the four Instrument pages.
+
 ## Round 12 decisions
 - **Logo colour is the probe** (indigo #2f3f8f / #9aa8f0): the measuring channel, never a verdict colour; ink frame, coloured cell. A script check keeps it at least 3:1 on every Instrument background and 60 degrees of hue away from fail, risk and pass.
 - **Geometry on whole units:** 24 grid for the mark, a separate 16 grid for the favicon (frame, solid cell, joins).
