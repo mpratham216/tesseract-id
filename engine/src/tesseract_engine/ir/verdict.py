@@ -78,7 +78,12 @@ def collect_approximations(snapshot: IdentityIrV0Snapshot) -> frozenset[Approxim
     tenants: list[str] = document["tenants"]
     found: set[ApproximationRef] = set()
 
-    items = {(c["tenant"], c["entityType"]): c for c in document["coverage"]}
+    items: dict[tuple[str, str], dict[str, Any]] = {}
+    for c in document["coverage"]:
+        # Any incomplete item for a pair wins; a complete duplicate must not hide it.
+        key = (c["tenant"], c["entityType"])
+        if key not in items or items[key]["kind"] == "complete":
+            items[key] = c
     for tenant in tenants:
         for entity_type in ARRAYS:
             # A missing item reads as incomplete; memberKinds narrowing is the evaluator's (S6 (4)).
@@ -109,19 +114,16 @@ def collect_approximations(snapshot: IdentityIrV0Snapshot) -> frozenset[Approxim
                 obj = cast(dict[str, Any], node)
                 if obj.get("kind") in ("approximated", "opaque"):
                     found.add(_entity(entity["id"], pointer, obj["reason"]))
-            elif isinstance(node, str) and node not in ids and _is_v0_entity_id(node, tenants):
+            elif isinstance(node, str) and node not in ids and _is_v0_entity_id(node):
                 found.add(_entity(entity["id"], pointer, "danglingReference"))
     return frozenset(found)
 
 
-def _is_v0_entity_id(value: str, tenants: list[str]) -> bool:
-    """`<tenant>/<type>/<vendorId>`, v0 type only: other types are unmodelled, not missing."""
-    for tenant in tenants:
-        rest = value.removeprefix(f"{tenant}/")
-        if rest != value:
-            entity_type, slash, vendor_id = rest.partition("/")
-            return entity_type in ARRAYS and bool(slash and vendor_id) and "/" not in vendor_id
-    return False
+def _is_v0_entity_id(value: str) -> bool:
+    """`<vendor>/<tenant>/<type>/<vendorId>`, v0 type only, any tenant (S6 (3)):
+    other types are unmodelled, not missing."""
+    parts = value.split("/")
+    return len(parts) == 4 and all(parts) and parts[2] in ARRAYS
 
 
 def _order(ref: dict[str, Any]) -> list[tuple[str, Any]]:
