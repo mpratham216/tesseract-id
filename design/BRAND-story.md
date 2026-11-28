@@ -17,6 +17,9 @@ In Interstellar, Cooper and everyone else don't know who "they" are, but "they" 
 ## The person outside work
 Honestly, mostly software. And food: I enjoy food.
 
+## Logos that feel right to the PO
+The Ping Identity and CyberArk logos (as heard in a voice answer; one more name was unclear) "have so much human touch". Take the quality only, the warmth and the hand-made feel. Never their shapes, colours or letterforms: Tesseract sits next to these vendors in a customer's stack, so it must never look like one of them.
+
 ## What a designer should take from this
 - **The feeling to give:** calm confidence that reaches the edges, where the engineer's own certainty runs out.
 - **The core idea:** a message back from a future that has already happened. It's knowing before you act, not predicting.
