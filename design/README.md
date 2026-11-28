@@ -32,6 +32,8 @@ Evidence ids and field names are **provisional**: `contracts/` does not exist ye
 
 **Round 12b** (28 Nov 2026). Run `python design/_src/r12b.py` (after `r12.py`, which would otherwise put the Offset cell back). `logo-r12b.html`: round 5's Inside out motion, keyframes copied unchanged from `logo-motion.html`, in three colourways; pick Probe cuts, exported as `logo/r12b-mark-{light,dark,mono}.svg` and `logo/r12b-favicon.svg`, and in the header of the four Instrument pages.
 
+**Round 14** (28 Nov 2026). Run `python design/_src/r14.py`. `logo-r14.html`: Storeys in time redrawn as a geometric stack (each storey 1/0.7 of the one outside it) with four once-only motions, under 1.5 s each; pick Inside out. Favicon `logo/r14-favicon.svg` (plain storeys at 32 px and below). `sign-in-r14.html`: the intro rises through the tower and the sky cell opens into the left pane, in 2.45 s, once per browser session (`?intro=1` replays it, `?dir=down` falls instead, `?at=ms` holds a frame). A click, key, wheel, touch or Skip ends it, and a 2.5 s timer ends it whatever happens. Under reduced motion, Pause, print or no script, the finished page shows. Frames are in `png/sign-in-r14-*.png`.
+
 ## Round 12 decisions
 - **Logo colour is the probe** (indigo #2f3f8f / #9aa8f0): the measuring channel, never a verdict colour; ink frame, coloured cell. A script check keeps it at least 3:1 on every Instrument background and 60 degrees of hue away from fail, risk and pass.
 - **Geometry on whole units:** 24 grid for the mark, a separate 16 grid for the favicon (frame, solid cell, joins).
