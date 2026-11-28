@@ -432,3 +432,53 @@ def test_intent_to_add_file_does_not_break_the_hook(installed: Path) -> None:
 
     done, _ = _attempt(installed, stage)
     assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
+
+
+# ---- TES-62: contracts/ is the source of truth for both services ------------------------------
+
+BAD_ENGINE = (
+    "engine/src/tesseract_engine/probe_gate.py",
+    '"""Probe."""\n\nANSWER=42;OTHER  =  1\n',
+)
+BAD_PLATFORM = (
+    JAVA_MAIN + "ProbeGate.java",
+    "package com.tesseractid.platform;\n\nclass ProbeGate {   int x=1 ;   }\n",
+)
+
+
+def _commit_over_broken_tree(
+    repo: Path, broken: list[tuple[str, str]], rel: str
+) -> subprocess.CompletedProcess[str]:
+    """Seed `broken` files unchecked, then commit only `rel`: a gate that runs sees them."""
+
+    def stage(r: Path) -> None:
+        for path, content in broken:
+            _put(r, path, content)
+        seeded = _git(r, "commit", "--no-verify", "-m", "seed")  # clone only
+        assert seeded.returncode == 0, seeded.stderr
+        _put(r, rel, "probe\n")
+
+    done, _ = _attempt(repo, stage)
+    return done
+
+
+@pytest.mark.parametrize(
+    ("broken", "probe"),
+    [
+        pytest.param(BAD_ENGINE, "probe_gate.py", id="engine"),
+        pytest.param(BAD_PLATFORM, "ProbeGate.java", id="platform", marks=needs_java),
+    ],
+)
+def test_contracts_only_commit_runs_gate(
+    installed: Path, broken: tuple[str, str], probe: str
+) -> None:
+    """TES-62: a commit touching only contracts/ runs both the engine and the platform gate."""
+    done = _commit_over_broken_tree(installed, [broken], "contracts/probe.md")
+    _blocked(done, f"contracts-only commit skipped the gate that would reject {probe}")
+    assert probe in done.stdout + done.stderr, f"blocked for another reason:\n{done.stderr}"
+
+
+def test_docs_only_commit_runs_neither_gate(installed: Path) -> None:
+    """TES-62: a docs-only commit runs neither gate, so both broken trees go unnoticed."""
+    done = _commit_over_broken_tree(installed, [BAD_ENGINE, BAD_PLATFORM], "docs/probe.md")
+    assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
