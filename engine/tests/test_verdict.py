@@ -367,6 +367,28 @@ def test_layer_collection_a_complete_duplicate_does_not_hide_an_incomplete_item(
     assert build(golden("verdict-pass.json"), collected)["result"] == "RISK"
 
 
+def test_layer_collection_an_unlisted_tenant_with_an_entity_has_no_coverage() -> None:
+    """Plan section 4: one coverage item per entity type per tenant, and a missing one reads as
+    incomplete. So all v0 types of the tenant apply, not only the entity's: its absent
+    memberships, policies and so on are not facts either."""
+    document = golden("snapshot-full.json")
+    other = "entra/t9"
+    assert document["tenants"] == [TENANT]
+    user = copy.deepcopy(next(u for u in document["users"] if u["id"] == f"{PREFIX}user/u-1"))
+    user["id"] = f"{other}/user/u-1"
+    document["users"] = sorted([*document["users"], user], key=lambda u: u["id"])
+    assert contract_violations(document) == []
+    collected = collect(document)
+    expected = [
+        {"kind": "coverage", "tenant": other, "entityType": t, "reason": "notCollected"}
+        for t in STATE_ARRAYS
+    ]
+    assert keys(wire(collected)) == keys(expected)
+    result = build(golden("verdict-pass.json"), collected)
+    assert result["result"] == "RISK"
+    assert keys(result["approximations"]) == keys(expected)
+
+
 def test_an_exact_snapshot_collects_nothing() -> None:
     """Without this, a collector that always reports something would pass every layer test."""
     assert collect(golden("snapshot-full.json")) == frozenset()
