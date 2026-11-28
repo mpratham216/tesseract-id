@@ -8,9 +8,6 @@
   parsed `IdentityIrV0Snapshot` (the plan names no function; QA chose this name).
 - `ApproximationRef`: hashable, equal by value; `model_validate` and `model_dump(mode="json")`
   use the `ApproximationRef` shape of `verdict.json`.
-
-Left open by the plan, so not asserted either way: whether `roleId` and application refs
-(no entity type in v0) are dangling.
 """
 
 import ast
@@ -335,19 +332,9 @@ def test_layer_reference_removing_a_target_makes_every_reference_to_it_dangle(
         assert_dangling(collected, entity_id, pointers)
 
 
-def unspecified(ref: dict[str, Any]) -> bool:
-    """roleId and application refs: no v0 entity type, the plan does not say."""
-    pointer: str = ref.get("pointer", "")
-    return ref["reason"] == "danglingReference" and (
-        pointer == "/roleId"
-        or (ref.get("entityId") == f"{PREFIX}caPolicy/p-1" and "/conditions/6/" in pointer)
-    )
-
-
 def test_an_exact_snapshot_collects_nothing() -> None:
     """Without this, a collector that always reports something would pass every layer test."""
-    collected = wire(collect(golden("snapshot-full.json")))
-    assert [r for r in collected if not unspecified(r)] == []
+    assert collect(golden("snapshot-full.json")) == frozenset()
 
 
 def test_the_empty_snapshot_collects_nothing() -> None:
