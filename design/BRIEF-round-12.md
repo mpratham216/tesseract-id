@@ -11,6 +11,15 @@ The Moved cell mark (round 5: `logo-motion.html`, `logo/moved-cell-*.svg`) feels
 ## 2. Instrument across the verdicts
 Round 11's Instrument FAIL and Overview are the base, so keep what works. Add `verdict-pass-r12-instrument.html` and `verdict-risk-r12-instrument.html` in the same language. A PASS must show its proof, and a RISK must show which approximations it rests on (coverage gaps, approximated facts, dangling references). Put the round 12 logo in the header of all four Instrument pages, the r11 FAIL and Overview included, and update those two in place.
 
+## 2b. Animate the trace (PO, 2026-11-28: "I want this animated")
+The "Where proof and trust part" row on the Instrument FAIL page is the row of hop cells: empty, dot, then the hatched and orange "accepted with no proof" cells. Animate it with the same Instrument motion as the logo:
+- the cells land hop by hop, in reading order, today's trace first;
+- then the changed trace, which stops on the cell where proof and trust part; that is the last thing to land;
+- each cell's final colour and pattern show from the first frame, without script, under reduced motion and in print;
+- no counting up and no pulsing; Replay and Pause work as in `BRIEF-motion.md`.
+
+Use the same motion on the PASS and RISK pages' traces: PASS arrives at the last hop, and RISK lands on its first approximated cell.
+
 ## 3. Your three open data questions
 The PO has not answered them yet. Keep designing on your assumptions (evidence digests, a verify command, factors per hop), and label each one on screen as "assumed, not yet in the product", so nobody reads it as built.
 
