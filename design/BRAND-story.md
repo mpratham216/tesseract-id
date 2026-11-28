@@ -24,3 +24,9 @@ The Ping Identity and CyberArk logos (as heard in a voice answer; one more name 
 - **The feeling to give:** calm confidence that reaches the edges, where the engineer's own certainty runs out.
 - **The core idea:** a message back from a future that has already happened. It's knowing before you act, not predicting.
 - **The human texture:** one engineer, a change window, the night before. It isn't a war room. And a cook tastes before serving.
+
+## An Indian root
+Added by the PO during round 13: "Get inspired by something Indian. Like the Qutub Minar seen from a different angle, as if you're going inside it and looking up. Or like when Cooper goes inside the tesseract and there are libraries across time zones he can interact with. Make it visually so beautiful that it gets your attention."
+- **How to read it:** look up inside a tower. Its stacked storeys, fluted walls (round and angular flutes taking turns on a star plan) and balcony rings repeat and narrow towards the sky. That's exactly how a tesseract looks when it's drawn as nested frames. It's a space of layers through time that you can reach into.
+- **Rich, not minimal:** depth, rhythm, light and a considered colour, beautiful enough to stop someone scrolling.
+- **Rules for this root:** use the monument's geometry and rhythm only. Never imitate its calligraphy bands or any script or religious text. Never use the film's imagery (no bookshelves, no film look). Everything is synthetic, from our own construction.
