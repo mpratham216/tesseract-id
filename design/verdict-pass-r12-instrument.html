@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PASS: Require phishing-resistant MFA for privileged roles - Tesseract ID (Instrument)</title>
+<link rel="icon" href="logo/r12-favicon.svg">
+<style>
+:root{--bg:light-dark(#d8d4c8,#161819);--surface:light-dark(#efebe1,#202326);--text:light-dark(#1b1d1f,#e7e2d4);--muted:light-dark(#43474a,#aaa598);--line:light-dark(#6f6b62,#6a6d70);--soft:light-dark(#bdb8ab,#34383b);--well:light-dark(#e3dfd3,#191b1d);--fail:light-dark(#9c2f08,#ff7b47);--risk:light-dark(#6c4d00,#e6c063);--pass:light-dark(#2b623a,#8ad09b);--onv:light-dark(#f6f3ea,#161819);--track:light-dark(#d6d1c4,#2c2f32);--focus:light-dark(#1b1d1f,#e7e2d4);--head:"Cascadia Mono",Consolas,ui-monospace,monospace;--sans:"Cascadia Mono",Consolas,ui-monospace,monospace;--num:"Cascadia Mono",Consolas,ui-monospace,monospace;--f0:12px;--f1:13px;--f2:14px;--f3:18px;--f4:28px;--f5:40px}
+*{box-sizing:border-box}
+:root{color-scheme:light dark}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:var(--f1)/1.5 var(--sans);font-variant-numeric:tabular-nums lining-nums}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mono{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace}
+.muted{color:var(--muted)}
+.skip{position:absolute;left:8px;top:-64px;z-index:9;background:var(--surface);padding:8px 12px}.skip:focus{top:8px}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 32px;background:var(--bar-bg,var(--surface));border-bottom:1px solid var(--line)}
+.bar .home{font-weight:700;text-decoration:none;min-height:24px;display:inline-flex;align-items:center}
+.bar h1{margin:0;font:600 var(--f3)/1.2 var(--head);min-width:0}
+.bar .meta{margin:0;color:var(--muted);font-size:var(--f0);flex:1 1 160px;min-width:0}
+.btn{min-height:32px;padding:4px 12px;font:inherit;font-size:var(--f1);border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;border-radius:var(--rad,0)}
+.btn.main{background:var(--text);color:var(--surface);border-color:var(--text);font-weight:600}
+kbd{font:var(--f0)/1.4 "Cascadia Mono",Consolas,monospace;border:1px solid currentColor;padding:0 4px;border-radius:var(--rad,0)}
+#said{font-size:var(--f0);color:var(--muted)}#said:empty{display:none}
+main{max-width:1312px;margin:0 auto;padding:24px 32px 64px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+h2{font:600 var(--f3)/1.25 var(--head);margin:0 0 4px}
+h3{font:600 var(--f2)/1.3 var(--head);margin:0 0 4px}
+.src{margin:0 0 12px;color:var(--muted);font-size:var(--f0)}
+.note{margin:12px 0 0;color:var(--muted);font-size:var(--f0)}
+.ev{font:var(--f0)/1 "Cascadia Mono",Consolas,monospace;display:inline-flex;align-items:center;min-height:24px;padding:0 4px;vertical-align:baseline;white-space:nowrap}
+.v{display:inline-flex;align-items:center;gap:4px;font-weight:700;white-space:nowrap}.v svg{width:1em;height:1em;flex:none}
+.v.FAIL{color:var(--fail)}.v.RISK{color:var(--risk)}.v.PASS{color:var(--pass)}
+.card{background:var(--surface);padding:24px}
+table{width:100%;border-collapse:collapse;font-size:var(--f1)}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--soft)}
+thead th{font-size:var(--f0);color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);vertical-align:bottom}
+tbody th{font-weight:600}tbody th a{display:inline-block;padding:4px 0}
+.num{text-align:right}
+.b{height:12px;display:flex;background:var(--track);min-width:64px}.b i{display:block;height:100%}
+.FAIL>.b i,.b .FAIL{background:var(--fail)}.b .RISK{background:var(--risk)}.b .PASS{background:var(--pass)}.b .o{background:var(--muted)}
+details>summary{cursor:pointer;min-height:32px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font:600 var(--f2)/1.3 var(--head)}
+details>summary span{font:var(--f0)/1.4 var(--sans)}
+details[open]>summary{margin-bottom:12px}
+.reg ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px 24px}
+.nw{white-space:nowrap}.counts li>.ev{justify-self:start}
+.reg li{padding:8px;font-size:var(--f1)}.reg li.on{outline:2px solid var(--focus)}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.cols.c32{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.wk{display:flex;align-items:flex-end;gap:12px;border-bottom:1px solid var(--line);padding-top:16px}
+.wk>div{flex:1;display:flex;flex-direction:column-reverse;align-items:stretch}
+.wk b{order:9;text-align:center;font:600 var(--f1)/1.6 var(--num)}
+.wk i{display:flex;align-items:center;justify-content:center;font:var(--f0)/1 var(--num);font-style:normal;color:var(--onv)}
+.wk .FAIL{background:var(--fail)}.wk .RISK{background:var(--risk)}.wk .PASS{background:var(--pass)}
+.wk .part i{opacity:1;outline:2px dashed var(--line);outline-offset:-2px}
+.wx{display:flex;gap:12px;font-size:var(--f0);color:var(--muted)}.wx span{flex:1;text-align:center}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:0 0 8px;padding:0;font-size:var(--f0)}
+dialog{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:16px;width:min(480px,92vw);border-radius:var(--rad,0)}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+dialog input{width:100%;min-height:32px;font:inherit;padding:4px 8px;margin:4px 0 12px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--rad,0)}
+dialog ul{list-style:none;margin:0 0 12px;padding:0}dialog li a{display:flex;min-height:32px;align-items:center;padding:0 8px}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:0;margin:16px 0 0}
+.cells>div{padding:8px 16px 8px 0}
+.cells dt{font-size:var(--f0);color:var(--muted)}
+.cells dd{margin:0}.cells .n{display:block;font:600 var(--f4)/1.1 var(--num)}.cells .d{font-size:var(--f0);color:var(--muted)}
+.diff{font-size:var(--f0);font-weight:700;color:var(--fail)}
+.tag{font-size:var(--f0);font-weight:700;padding:0 4px;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
+.trace td.hot{box-shadow:inset 0 3px 0 var(--fail)}.trace .s{display:block;font-weight:700}.trace td.hot .s{color:var(--fail)}
+.steps{margin:0;padding-left:24px}.steps li{padding:4px 0}
+@media(max-width:960px){.cols,.cols.c32{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.bar{padding:8px 16px;gap:8px}.bar h1{flex-basis:100%}.bar .meta{flex-basis:100%}main{padding:16px 16px 48px;gap:16px}.card{padding:16px}
+ table.r thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ table.r tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
+ table.r th,table.r td{display:block;border:0;padding:4px 0}
+ table.r td[data-l]::before{content:attr(data-l);display:block;font-size:var(--f0);color:var(--muted)}
+ table.r td[data-l=Bar]::before{content:none}
+ table.r .num{text-align:left}
+ .wk{gap:4px}.wx{gap:4px}.wx span:nth-child(even){visibility:hidden}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+:root[data-motion=reduce] *,:root[data-motion=reduce] *::before{animation:none!important}
+@media print{.bar{position:static}.btn,#kb{display:none}}
+
+.verdict{display:grid;gap:24px}
+.vhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
+.vword{display:flex;align-items:center;gap:12px;margin:0;color:var(--fail);font:700 var(--f5)/1 var(--head)}.vword svg{width:1em;height:1em;flex:none}
+.lead{margin:0;font:600 var(--f3)/1.35 var(--head)}
+.cells{margin:0}
+.sig h3{margin:0}.sig .src{margin-top:4px}
+@media(max-width:640px){.vhead{grid-template-columns:minmax(0,1fr);gap:12px}.vword{font-size:var(--f4)}}
+
+.bar{--bar-bg:var(--bg)}
+.card,.reg{background:var(--surface);border:1px solid var(--line)}
+h2{font-size:var(--f2);font-weight:700}
+.btn{background:var(--well)}.btn.main{background:var(--text);color:var(--surface)}
+.ev{border:1px solid var(--line);background:var(--well)}
+.cells>div{background:var(--well);border:1px solid var(--soft);padding:8px 12px;margin:0 8px 8px 0}
+.cells .n{font-weight:700}
+.vword{font-size:var(--f5)}
+.lead{font-size:var(--f2)}
+.trace td.hot{background:var(--well);box-shadow:inset 0 4px 0 var(--fail)}
+/* two traces: proven (solid) and accepted (dashed); the signal colour is only the gap */
+.tr2{margin:0;background:var(--well);border:1px solid var(--soft);padding:16px}
+.key{margin:8px 0 16px}.key li{display:inline-flex;align-items:center;gap:8px}
+.key svg{width:32px;height:12px}
+.grid{display:grid;grid-template-columns:144px repeat(5,minmax(0,1fr));column-gap:0}
+.grid .h{font-size:var(--f0);color:var(--muted);padding:0 8px 8px;border-left:1px solid var(--soft)}
+.grid .h b{display:block;color:var(--text)}
+.grid .rn{font-size:var(--f0);font-weight:700;padding:8px 8px 0 0;align-self:start}.grid .rn span{display:block;font-weight:400;color:var(--muted)}
+.plot{grid-column:2/-1;position:relative;height:64px;border-left:1px solid var(--soft);border-bottom:1px solid var(--soft);background:linear-gradient(var(--soft),var(--soft)) 0 18.75%/100% 1px no-repeat,linear-gradient(var(--soft),var(--soft)) 0 62.5%/100% 1px no-repeat}
+.plot svg{position:absolute;inset:0;width:100%;height:100%}
+.plot .pv{fill:none;stroke:var(--text);stroke-width:3}.plot .ac{fill:none;stroke:var(--text);stroke-width:2;stroke-dasharray:6 4}
+.plot .ac{animation:trace 1s ease-out .2s backwards}@keyframes trace{from{stroke-dashoffset:200;opacity:0}}
+.plot .gap{position:absolute;background:repeating-linear-gradient(135deg,var(--fail) 0 2px,transparent 2px 6px);border-top:2px solid var(--fail);animation:open .4s ease-out 1.1s backwards}
+@keyframes open{from{opacity:0}}
+.plot .lv{position:absolute;left:4px;padding:0 4px;background:var(--well);font-size:var(--f0);color:var(--muted);transform:translateY(-50%)}
+.rd{grid-column:auto;font-size:var(--f1);padding:4px 8px 16px;border-left:1px solid var(--soft)}
+.rd.g{color:var(--fail);font-weight:700}
+.gapnote{margin:0;color:var(--fail);font-weight:700}
+@media(max-width:640px){.grid{grid-template-columns:64px repeat(5,minmax(0,1fr))}.grid .h{padding:0 4px 8px}.grid .nm{display:none}.rd{padding:4px 2px 12px;font-size:var(--f0);white-space:nowrap}.tr2{padding:12px}.grid .rn span{display:none}}
+/* overview: the five-hop strip per change */
+.counts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:16px}
+.counts li{border:1px solid var(--line);background:var(--well);padding:12px;display:grid;gap:4px;align-content:start}
+.counts a:not(.ev){text-decoration:none;display:grid;gap:4px}.counts a:hover .w{text-decoration:underline}
+.counts .n{font:700 var(--f5)/1 var(--num)}.counts .d{font-weight:700}.counts .w{color:var(--muted);font-size:var(--f0)}
+.strip{display:inline-flex;gap:4px;vertical-align:middle}
+.strip i{display:block;width:16px;height:16px;border:2px solid var(--text);box-sizing:border-box}
+.strip .d{background:radial-gradient(circle,var(--text) 0 3px,transparent 3.5px)}
+.strip .g{background:var(--fail);border-color:var(--fail)}
+.strip .u{border-color:var(--risk);background:repeating-linear-gradient(135deg,var(--risk) 0 2px,transparent 2px 5px)}
+.strip i{animation:open .3s ease-out backwards}
+.skey{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:0 0 8px;padding:0;font-size:var(--f0)}.skey li{display:inline-flex;gap:8px;align-items:center}
+.parts{display:block;font-size:var(--f0);margin-top:4px}
+@media(max-width:1100px){.counts{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}.counts .old{grid-column:1/-1}}
+@media(max-width:640px){.counts{grid-template-columns:1fr 1fr}.counts .FAIL{grid-column:1/-1}}
+
+:root{--probe:light-dark(#2f3f8f,#9aa8f0)}
+.bar .home{display:inline-flex;align-items:center;gap:8px}.bar .home svg{width:24px;height:24px;flex:none}
+.asm{display:inline-block;font-size:var(--f0);color:var(--muted);border:1px dashed var(--line);padding:0 6px;margin:4px 0}
+.figtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:start}
+.btn[hidden]{display:none}
+.plot{grid-column:2/-1;position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:var(--ph,64px)}
+.plot .lv{z-index:1}
+.hp{position:relative}
+.hp>i{position:absolute;display:block}
+.hp .pv{left:0;right:0;height:3px;margin-top:-1.5px;background:var(--text)}
+.hp .ac{left:0;right:0;height:2px;margin-top:-1px;background:repeating-linear-gradient(90deg,var(--text) 0 6px,transparent 6px 10px)}
+.hp .pvv{left:-1.5px;width:3px;background:var(--text)}
+.hp .acv{left:-1px;width:2px;background:repeating-linear-gradient(180deg,var(--text) 0 4px,transparent 4px 7px)}
+.hp .gap,.hp .ac{animation:none}
+.hp .gap{left:0;right:0;background:repeating-linear-gradient(135deg,var(--fail) 0 2px,transparent 2px 6px);border-top:2px solid var(--fail)}
+.hp .band{left:0;right:0;background:repeating-linear-gradient(135deg,var(--risk) 0 2px,transparent 2px 6px);border-top:2px dashed var(--risk);border-bottom:2px dashed var(--risk)}
+.hp .mk1{top:0;bottom:0;width:3px;left:-1.5px}.hp .mk1.end{left:auto;right:-1.5px}
+.hp .mk1.FAIL{background:var(--fail)}.hp .mk1.RISK{background:var(--risk)}.hp .mk1.PASS{background:var(--pass)}
+.hp .tag1{top:2px;left:6px;font:700 var(--f0)/1 var(--sans);font-style:normal;background:var(--well);padding:2px 4px;white-space:nowrap}.hp .tag1.end{left:auto;right:6px}
+.tag1.FAIL{color:var(--fail)}.tag1.RISK{color:var(--risk)}.tag1.PASS{color:var(--pass)}
+.rd.r{color:var(--risk);font-weight:700}.rd.p{color:var(--pass);font-weight:700}
+.gapnote.RISK{color:var(--risk)}.gapnote.PASS{color:var(--pass)}
+/* motion: hop cells land one by one, today first; the changed trace ends on its marker */
+.play .hp,.play .rd{animation:wipe .18s cubic-bezier(.2,0,0,1) var(--t) backwards}
+.play .hp>.mk1,.play .hp>.tag1{animation:mkin .2s linear var(--m) backwards}
+@keyframes wipe{from{clip-path:inset(-8px 100% -8px 0)}to{clip-path:inset(-8px -8px -8px -8px)}}
+@keyframes mkin{from{opacity:0}}
+.play .strip i{animation:mkin .14s linear var(--t) backwards}
+.strip i{animation:none}
+:root[data-paused] .play,:root[data-paused] .play *{animation-play-state:paused!important}
+@media print{.play,.play *{animation:none!important}.btn[data-rp],#pz{display:none}}
+@media(max-width:640px){.hp .tag1{display:none}.rd.r{white-space:normal}}
+
+.vword.PASS{color:var(--pass)}.vword.RISK{color:var(--risk)}
+.diff.ok{color:var(--pass)}.trace td.hot.rk{box-shadow:inset 0 4px 0 var(--risk)}.trace td.hot.rk .s,.trace td.hot.rk .diff{color:var(--risk)}
+.trace td.hot.ok{box-shadow:inset 0 4px 0 var(--text)}.trace td.hot.ok .s{color:var(--text)}
+.figtop>figcaption{flex:1 1 480px}
+.cmd{margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:var(--f0);color:var(--muted)}
+.cmd code{font:var(--f1)/1.4 "Cascadia Mono",Consolas,monospace;color:var(--text);background:var(--well);border:1px solid var(--soft);padding:4px 8px;user-select:all}
+
+.mk .k{stroke:currentColor}.mk .kf{fill:currentColor}.mk .p{stroke:var(--probe)}.mk .pf{fill:var(--probe)}.mk .g{stroke:var(--muted)}
+.mk.play .fr{stroke-dasharray:1;animation:mkd .45s cubic-bezier(.2,0,0,1) backwards}
+.mk.play .j{stroke-dasharray:1;animation:mkd .4s cubic-bezier(.2,0,0,1) 1s backwards}
+.mk.play .c{animation:mkin .1s linear .45s backwards,mkmv .4s cubic-bezier(.3,0,0,1) .55s backwards}
+.mk.play .gh{animation:mkin .1s linear .45s backwards}
+.mk.play .f{animation:mkin .12s linear calc(var(--i)*.12s) backwards}
+.mk.o-solid.play .c{animation:mkin .1s linear .5s backwards,mkmv .4s cubic-bezier(.3,0,0,1) .6s backwards}
+@keyframes mkd{from{stroke-dashoffset:1}}@keyframes mkin{from{opacity:0}}@keyframes mkmv{from{transform:translate(-2px,2px)}}
+:root[data-paused] .play,:root[data-paused] .play *{animation-play-state:paused!important}
+@media print{.play,.play *{animation:none!important}}
+</style>
+<script>(function(){var r=document.documentElement,q=new URLSearchParams(location.search),K='tes-r11-theme',t=q.get('theme');
+try{t=t||localStorage.getItem(K)}catch(e){}if(t)r.dataset.theme=t;if(q.get('motion')==='reduce')r.dataset.motion='reduce';
+addEventListener('DOMContentLoaded',function(){var $=function(i){return document.getElementById(i)},tb=$('thm'),back=null;
+function dark(){return r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function lab(){tb.textContent=dark()?'Light theme':'Dark theme'}lab();
+tb.onclick=function(){r.dataset.theme=dark()?'light':'dark';try{localStorage.setItem(K,r.dataset.theme)}catch(e){}lab()};
+document.addEventListener('click',function(e){var a=e.target.closest('a.ev');if(!a)return;var li=$(a.hash.slice(1));if(!li)return;e.preventDefault();
+li.closest('details').open=true;[].forEach.call(document.querySelectorAll('.reg li.on'),function(x){x.classList.remove('on')});li.classList.add('on');back=a;li.focus()});
+var dlg=$('kd'),inp=dlg.querySelector('input');function filt(){var s=inp.value.toLowerCase();[].forEach.call(dlg.querySelectorAll('li'),function(li){li.hidden=s&&li.textContent.toLowerCase().indexOf(s)<0})}
+function openK(){inp.value='';filt();dlg.showModal();inp.focus()}$('kb').onclick=openK;inp.oninput=filt;
+document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openK()}
+else if(e.key==='Escape'&&back&&document.activeElement.closest&&document.activeElement.closest('.reg')){back.focus();back=null}});
+var c=$('copy');if(c)c.onclick=function(){var s=$('said');navigator.clipboard.writeText($('tk').value).then(function(){s.textContent='Copied for the ticket'},function(){s.textContent='Copy failed: the text is under Ticket text'})};
+});})();</script>
+<script>(function(){var r=document.documentElement,K='tes-motion';
+function off(){return r.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches}
+function play(el){el.classList.remove('play');void el.getBoundingClientRect();el.classList.add('play')}
+addEventListener('DOMContentLoaded',function(){var pz=document.getElementById('pz'),st=false;try{st=localStorage.getItem(K)==='off'}catch(e){}
+function paused(){return r.hasAttribute('data-paused')}
+function lab(){if(!pz)return;pz.hidden=off();pz.setAttribute('aria-pressed',paused());pz.textContent=paused()?'Play motion':'Pause motion'}
+function set(p){if(p)r.setAttribute('data-paused','');else r.removeAttribute('data-paused');try{localStorage.setItem(K,p?'off':'on')}catch(e){}lab()}
+if(st)r.setAttribute('data-paused','');lab();if(pz)pz.onclick=function(){set(!paused())};
+[].forEach.call(document.querySelectorAll('[data-rp]'),function(b){b.hidden=off()});
+if(!off()&&!st)[].forEach.call(document.querySelectorAll('[data-anim]'),play);
+document.addEventListener('click',function(e){var b=e.target.closest('[data-rp]');if(!b||off())return;set(false);b.dataset.rp.split(' ').forEach(function(i){play(document.getElementById(i))})});
+});})();</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><a class="home" href="index.html"><svg class="mk hd o-offset" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" data-anim id="hdr"><g fill="none"><path class="k j" pathLength="1" stroke-width="2" d="M10 6L1 1"/><path class="k j" pathLength="1" stroke-width="2" d="M18 6L23 1"/><path class="k j" pathLength="1" stroke-width="2" d="M18 14L23 23"/><path class="k j" pathLength="1" stroke-width="2" d="M10 14L1 23"/><path class="k fr" pathLength="1" stroke-width="2" stroke-linecap="square" d="M1 1H23V23H1Z"/><path class="p c" stroke-width="2" d="M10 6H18V14H10Z"/></g></svg>Tesseract ID</a><h1><span class="v PASS"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>PASS</span> Require phishing-resistant MFA for privileged roles</h1><p class="meta">CHG-2039, Entra ID. Verdict VR-2039, 24 Nov 2026, 08:55 IST <a class="ev" href="#EV-3901">EV-3901</a></p><button class="btn main" id="copy" type="button">Copy for the ticket</button><span id="said" role="status"></span><button class="btn" id="pz" type="button" aria-pressed="false" hidden>Pause motion</button><button class="btn" id="kb" type="button" aria-keyshortcuts="Meta+K Control+K">Go to <kbd>⌘K</kbd></button><button class="btn" id="thm" type="button">Dark theme</button></header>
+<dialog id="kd" aria-label="Go to"><form method="dialog"><label for="kq">Go to</label><input id="kq" type="search" autocomplete="off"><ul><li><a href="overview-r11-instrument.html">Overview</a></li><li><a href="verdict-fail-r11-instrument.html">CHG-2041, FAIL</a></li><li><a href="verdict-risk-r12-instrument.html">CHG-2040, RISK</a></li><li><a href="verdict-pass-r12-instrument.html">CHG-2039, PASS</a></li><li><a href="logo-r12.html">Logo, round 12</a></li><li><a href="index.html">Start page</a></li><li><a href="#reg">Evidence register</a></li></ul><button class="btn" type="submit">Close</button></form></dialog>
+<main id="main" tabindex="-1">
+<section class="card verdict" aria-labelledby="vh"><div class="vhead"><h2 id="vh" class="vword PASS"><span class="sr">Verdict: </span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>PASS</h2><p class="lead">Proven for the 3 rules checked: privileged roles now need phishing-resistant MFA, and nobody loses access <a class="ev" href="#EV-3906">EV-3906</a> <a class="ev" href="#EV-3904">EV-3904</a></p></div><figure class="sig tr2" aria-labelledby="t2h"><div class="figtop"><figcaption><h3 id="t2h">Proof and trust at each step, privileged sign-in to the Admin portal</h3><p class="src">Engine values per step: factors proven <a class="ev" href="#EV-3906">EV-3906</a> and factors the next system accepts <a class="ev" href="#EV-3903">EV-3903</a> <a class="ev" href="#EV-3905">EV-3905</a>. The same steps are in the proof table below</p><span class="asm">Assumed, not yet in the product: factors per step</span></figcaption><button class="btn" type="button" data-rp="t2" hidden>Replay</button></div><ul class="key"><li><svg viewBox="0 0 32 12" aria-hidden="true"><path d="M0 6H32" stroke="currentColor" stroke-width="3"/></svg>Factors proven</li><li><svg viewBox="0 0 32 12" aria-hidden="true"><path d="M0 6H32" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/></svg>Factors the next system accepts</li><li>Readouts: proven / accepted</li></ul><div class="grid" id="t2" data-anim style="--ph:64px"><div class="rn" aria-hidden="true"></div><div class="h"><b>1<span class="nm"> Password</span></b><span class="nm">PingOne</span></div><div class="h"><b>2<span class="nm"> Second factor</span></b><span class="nm">PingID or key</span></div><div class="h"><b>3<span class="nm"> MFA claim</span></b><span class="nm">PingOne to Entra</span></div><div class="h"><b>4<span class="nm"> Access policy</span></b><span class="nm">Entra <span class="nw">CA-03</span></span></div><div class="h"><b>5<span class="nm"> Result</span></b><span class="nm">Admin portal</span></div><div class="rn">Today<span>agree at every step</span></div><div class="plot" aria-hidden="true"><span class="lv" style="top:18.75%">2</span><span class="lv" style="top:62.50%">1</span><div class="hp" style="--m:1870ms;--t:0ms"><i class="pv" style="top:62.50%"></i><i class="ac" style="top:62.50%"></i></div><div class="hp" style="--m:1870ms;--t:150ms"><i class="pv" style="top:18.75%"></i><i class="pvv" style="top:18.75%;height:43.75%"></i><i class="ac" style="top:18.75%"></i><i class="acv" style="top:18.75%;height:43.75%"></i></div><div class="hp" style="--m:1870ms;--t:300ms"><i class="pv" style="top:18.75%"></i><i class="ac" style="top:18.75%"></i></div><div class="hp" style="--m:1870ms;--t:450ms"><i class="pv" style="top:18.75%"></i><i class="ac" style="top:18.75%"></i></div><div class="hp" style="--m:1870ms;--t:600ms"><i class="pv" style="top:18.75%"></i><i class="ac" style="top:18.75%"></i></div></div><div class="rn" aria-hidden="true"></div><div class="rd" style="--m:1870ms;--t:0ms"><span class="sr">Today, step 1: </span>1 / 1<span class="sr"> factors proven / accepted</span></div><div class="rd" style="--m:1870ms;--t:150ms"><span class="sr">Today, step 2: </span>2 / 2<span class="sr"> factors proven / accepted</span></div><div class="rd" style="--m:1870ms;--t:300ms"><span class="sr">Today, step 3: </span>2 / 2<span class="sr"> factors proven / accepted</span></div><div class="rd" style="--m:1870ms;--t:450ms"><span class="sr">Today, step 4: </span>2 / 2<span class="sr"> factors proven / accepted</span></div><div class="rd" style="--m:1870ms;--t:600ms"><span class="sr">Today, step 5: </span>2 / 2<span class="sr"> factors proven / accepted</span></div><div class="rn">After the change<span>agree at every step, to step 5</span></div><div class="plot" aria-hidden="true"><span class="lv" style="top:18.75%">2</span><span class="lv" style="top:62.50%">1</span><div class="hp" style="--m:1870ms;--t:1050ms"><i class="pv" style="top:62.50%"></i><i class="ac" style="top:62.50%"></i></div><div class="hp" style="--m:1870ms;--t:1200ms"><i class="pv" style="top:18.75%"></i><i class="pvv" style="top:18.75%;height:43.75%"></i><i class="ac" style="top:18.75%"></i><i class="acv" style="top:18.75%;height:43.75%"></i></div><div class="hp" style="--m:1870ms;--t:1350ms"><i class="pv" style="top:18.75%"></i><i class="ac" style="top:18.75%"></i></div><div class="hp" style="--m:1870ms;--t:1500ms"><i class="pv" style="top:18.75%"></i><i class="ac" style="top:18.75%"></i></div><div class="hp" style="--m:1870ms;--t:1650ms"><i class="pv" style="top:18.75%"></i><i class="ac" style="top:18.75%"></i><i class="mk1 PASS end"></i><i class="tag1 PASS end">arrives</i></div></div><div class="rn" aria-hidden="true"></div><div class="rd" style="--m:1870ms;--t:1050ms"><span class="sr">After the change, step 1: </span>1 / 1<span class="sr"> factors proven / accepted</span> <span class=nm><a class="ev" href="#EV-3906">EV-3906</a></span></div><div class="rd" style="--m:1870ms;--t:1200ms"><span class="sr">After the change, step 2: </span>2 / 2<span class="sr"> factors proven / accepted</span> <span class=nm><a class="ev" href="#EV-3901">EV-3901</a> <a class="ev" href="#EV-3904">EV-3904</a></span></div><div class="rd" style="--m:1870ms;--t:1350ms"><span class="sr">After the change, step 3: </span>2 / 2<span class="sr"> factors proven / accepted</span> <span class=nm><a class="ev" href="#EV-3905">EV-3905</a></span></div><div class="rd" style="--m:1870ms;--t:1500ms"><span class="sr">After the change, step 4: </span>2 / 2<span class="sr"> factors proven / accepted</span> <span class=nm><a class="ev" href="#EV-3903">EV-3903</a> <a class="ev" href="#EV-3908">EV-3908</a></span></div><div class="rd p" style="--m:1870ms;--t:1650ms"><span class="sr">After the change, step 5: </span>2 / 2<span class="sr"> factors proven / accepted</span> <span class=nm><a class="ev" href="#EV-3906">EV-3906</a></span></div></div><p class="gapnote PASS">Proof and trust agree at all 5 steps. The second factor must now be a security key or Windows Hello <a class="ev" href="#EV-3901">EV-3901</a> <a class="ev" href="#EV-3904">EV-3904</a></p></figure><dl class="cells"><div><dt>Rules checked</dt><dd><span class="n">3</span><span class="d">no counterexample for any of them <a class="ev" href="#EV-3906">EV-3906</a></span></dd></div><div><dt>Privileged users</dt><dd><span class="n">17</span><span class="d">all have a suitable method <a class="ev" href="#EV-3904">EV-3904</a></span></dd></div><div><dt>Blocked</dt><dd><span class="n">0</span><span class="d">of 1,386 replayed sign-ins <a class="ev" href="#EV-3907">EV-3907</a></span></dd></div><div><dt>Not modelled exactly</dt><dd><span class="n">None</span><span class="d">every part on this path is exact <a class="ev" href="#EV-3909">EV-3909</a></span></dd></div></dl><p class="note"><b>What PASS does not cover:</b> a harm that none of the 3 rules describes is not checked <a class="ev" href="#EV-3906">EV-3906</a>. Wording drafted by AI; verdict, counts and diff come from the engine</p></section>
+<section class="card" aria-labelledby="pfh"><h2 id="pfh">The proof: what was proved, and how to check it</h2><p class="src">Solver run 08:54:20 against snapshot SN-0196 <a class="ev" href="#EV-3902">EV-3902</a></p><table role="table" class="r"><caption class="sr">What was proved</caption><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Rule</th><th role="columnheader" scope="col">Result</th><th role="columnheader" scope="col">How</th><th role="columnheader" scope="col">Record digest</th><th role="columnheader" scope="col">Evidence</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row"><span class="nw">INV-014</span>: every cloud app needs a second factor</th><td role="cell" data-l="Result">Holds</td><td role="cell" data-l="How">Solver, no counterexample (UNSAT)</td><td role="cell" data-l="Record digest"><span class="mono">sha256 <span>6f90</span> 4f01 &hellip; ae17</span></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3906">EV-3906</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row"><span class="nw">INV-006</span>: break-glass accounts are never blocked</th><td role="cell" data-l="Result">Holds; bg-01 and bg-02 stay excluded</td><td role="cell" data-l="How">Solver, no counterexample (UNSAT)</td><td role="cell" data-l="Record digest"><span class="mono">sha256 <span>8c9e</span> 7064 &hellip; 510c</span></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3903">EV-3903</a> <a class="ev" href="#EV-3906">EV-3906</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row"><span class="nw">INV-022</span>: no user loses their only path to a business app</th><td role="cell" data-l="Result">Holds for all 17 users</td><td role="cell" data-l="How">Solver, no counterexample (UNSAT)</td><td role="cell" data-l="Record digest"><span class="mono">sha256 <span>180c</span> d740 &hellip; a71c</span></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3904">EV-3904</a> <a class="ev" href="#EV-3906">EV-3906</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row"><span class="nw">CA-03</span> applies as modelled</th><td role="cell" data-l="Result">Confirmed</td><td role="cell" data-l="How">Entra What-If</td><td role="cell" data-l="Record digest"><span class="mono">sha256 <span>7933</span> 537c &hellip; a182</span></td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3908">EV-3908</a></td></tr>
+</tbody></table><span class="asm">Assumed, not yet in the product: record digests</span><p class="cmd">Re-check it outside Tesseract <code>tesseract evidence verify VR-2039 --walk</code></p><span class="asm">Assumed, not yet in the product: the verify command</span></section>
+<section class="card" aria-labelledby="ph"><h2 id="ph">The same sign-in, today and after the change</h2><p class="src">A privileged sign-in to the Admin portal. Only step 2 changes, as intended <a class="ev" href="#EV-3906">EV-3906</a></p><table role="table" class="r trace"><caption class="sr">The same sign-in, step by step</caption><thead role="rowgroup"><tr role="row"><td role="cell"></td><th role="columnheader" scope="col">1 Password<br><span class=muted>PingOne</span></th><th role="columnheader" scope="col">2 Second factor<br><span class=muted>PingID or key</span></th><th role="columnheader" scope="col">3 MFA claim<br><span class=muted>PingOne to Entra</span></th><th role="columnheader" scope="col">4 Access policy<br><span class=muted>Entra <span class="nw">CA-03</span></span></th><th role="columnheader" scope="col">5 Result<br><span class=muted>Admin portal</span></th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Today</th><td role="cell" data-l="1 Password"><span class="s">Correct</span>user-0031 <a class="ev" href="#EV-3907">EV-3907</a></td><td role="cell" data-l="2 Second factor"><span class="s">PingID</span>Any MFA accepted <a class="ev" href="#EV-3905">EV-3905</a></td><td role="cell" data-l="3 MFA claim"><span class="s">Sent, true</span>Second factor happened <a class="ev" href="#EV-3905">EV-3905</a></td><td role="cell" data-l="4 Access policy"><span class="s">Met</span><span class="nw">CA-03</span> requires MFA <a class="ev" href="#EV-3903">EV-3903</a></td><td role="cell" data-l="5 Result"><span class="s">Opens</span>as intended <a class="ev" href="#EV-3907">EV-3907</a></td></tr><tr role="row"><th role="rowheader" scope="row">After the change</th><td role="cell" data-l="1 Password"><span class="s">Correct</span>user-0031 <a class="ev" href="#EV-3906">EV-3906</a></td><td role="cell" data-l="2 Second factor" class="hot ok"><span class="diff ok">Changed, as intended</span><span class="s">Security key</span>PingID is not enough <a class="ev" href="#EV-3901">EV-3901</a> <a class="ev" href="#EV-3904">EV-3904</a></td><td role="cell" data-l="3 MFA claim"><span class="s">Sent, true</span>Key used <a class="ev" href="#EV-3905">EV-3905</a></td><td role="cell" data-l="4 Access policy" class="hot ok"><span class="diff ok">Changed, as intended</span><span class="s">Met</span>Phishing-resistant MFA <a class="ev" href="#EV-3901">EV-3901</a> <a class="ev" href="#EV-3908">EV-3908</a></td><td role="cell" data-l="5 Result"><span class="s">Opens</span>as intended <a class="ev" href="#EV-3906">EV-3906</a></td></tr></tbody></table></section>
+<div class="cols"><section class="card" aria-labelledby="dh"><h2 id="dh">Policy diff: one field changes</h2><p class="src">Compared with snapshot SN-0196 <a class="ev" href="#EV-3902">EV-3902</a></p><table role="table" class="r"><caption class="sr">Semantic policy diff</caption><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Field</th><th role="columnheader" scope="col">Before</th><th role="columnheader" scope="col">After</th><th role="columnheader" scope="col">Effect</th><th role="columnheader" scope="col">Evidence</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row"><span class="tag">Changed</span> Entra &rsaquo; <span class="nw">CA-03</span> &rsaquo; grant</th><td role="cell" data-l="Before">Require MFA</td><td role="cell" data-l="After">Require phishing-resistant MFA</td><td role="cell" data-l="Effect">Key or Windows Hello needed</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3901">EV-3901</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row"><span class="tag">Unchanged</span> Entra &rsaquo; <span class="nw">CA-03</span> &rsaquo; excluded users</th><td role="cell" data-l="Before">bg-01, bg-02</td><td role="cell" data-l="After">Same</td><td role="cell" data-l="Effect">Break-glass accounts stay out</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3903">EV-3903</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row"><span class="tag">Unchanged</span> Entra &rsaquo; corp.example &rsaquo; federation trust</th><td role="cell" data-l="Before">Accepts PingOne MFA</td><td role="cell" data-l="After">Same</td><td role="cell" data-l="Effect">That claim does not meet the new grant, so Entra asks for the key</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3905">EV-3905</a></td></tr>
+</tbody></table></section><section class="card" aria-labelledby="wgh"><h2 id="wgh">Who gains, who loses</h2><p class="src">Replay RP-0517: 182 privileged sign-ins used PingID; those users use their registered key instead <a class="ev" href="#EV-3907">EV-3907</a></p><table role="table" class="r"><caption class="sr">Who gains and who loses</caption><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Who</th><th role="columnheader" scope="col">Gains</th><th role="columnheader" scope="col">Loses</th><th role="columnheader" scope="col">Users</th><th role="columnheader" scope="col">Evidence</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Privileged role holders</th><td role="cell" data-l="Gains">Nothing</td><td role="cell" data-l="Loses">PingID as a method; no access lost</td><td role="cell" data-l="Users">17</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3904">EV-3904</a> <a class="ev" href="#EV-3907">EV-3907</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">Break-glass accounts</th><td role="cell" data-l="Gains">Nothing</td><td role="cell" data-l="Loses">Nothing</td><td role="cell" data-l="Users">2 accounts</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3903">EV-3903</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">Everyone else</th><td role="cell" data-l="Gains">Nothing</td><td role="cell" data-l="Loses">Nothing</td><td role="cell" data-l="Users">Not affected</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3906">EV-3906</a></td></tr>
+</tbody></table></section></div>
+<section class="card" aria-labelledby="lh"><h2 id="lh">What PASS does not cover</h2><p class="src">A PASS is a proof for the rules checked, on this snapshot <a class="ev" href="#EV-3906">EV-3906</a></p><table role="table" class="r"><caption class="sr">Limits of this verdict</caption><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Limit</th><th role="columnheader" scope="col">What it means</th><th role="columnheader" scope="col">Evidence</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Rules checked</th><td role="cell" data-l="What it means">Only the 3 rules above. A harm no rule describes is not checked</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3906">EV-3906</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">Time of the snapshot</th><td role="cell" data-l="What it means">State at 08:51 IST. A role granted later is not covered</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3902">EV-3902</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">People</th><td role="cell" data-l="What it means">Assumes each user still has their registered key to hand</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3904">EV-3904</a></td></tr>
+<tr role="row"><th role="rowheader" scope="row">What we could not model exactly</th><td role="cell" data-l="What it means">None. Every part on this path was modelled exactly</td><td role="cell" data-l="Evidence"><a class="ev" href="#EV-3909">EV-3909</a></td></tr>
+</tbody></table></section>
+<details class="card"><summary>Ticket text <span class="muted">what Copy for the ticket copies, folded</span></summary><textarea id="tk" readonly rows="9" aria-label="Verdict as ticket text" style="width:100%;font:var(--f0)/1.5 Consolas,monospace;background:var(--bg);color:var(--text);border:1px solid var(--line)">CHG-2039 PASS: Require phishing-resistant MFA for privileged roles
+Verdict VR-2039, 24 Nov 2026, 08:55 IST
+Why it passes: no counterexample exists for the 3 rules checked. Break-glass accounts stay excluded. EV-3903 EV-3906
+What changes: CA-03 asks privileged roles for phishing-resistant MFA, not any MFA. EV-3901
+Who is affected: 17 privileged users. All have a suitable method, so nobody is blocked. EV-3904 EV-3907
+What PASS does not cover: a harm that none of the 3 rules describes is not checked. EV-3906
+What we could not model exactly: none. EV-3909
+Wording drafted by AI. Verdict, counts and diff come from the engine.</textarea></details>
+<details class="card reg" id="reg"><summary>Evidence register <span class="muted">9 records, folded. Select an id to open its record; Escape returns</span></summary><ul><li id="EV-3901" tabindex="-1"><b class="mono">EV-3901</b> ChangeSet<br><span class="muted">Entra <span class="nw">CA-03</span>, before and after; read 08:50:30</span></li>
+<li id="EV-3902" tabindex="-1"><b class="mono">EV-3902</b> Snapshot SN-0196<br><span class="muted">All connected tenants, state before the change; read 08:51:04</span></li>
+<li id="EV-3903" tabindex="-1"><b class="mono">EV-3903</b> Access policy<br><span class="muted">Entra <span class="nw">CA-03</span> scope and exclusions; from SN-0196</span></li>
+<li id="EV-3904" tabindex="-1"><b class="mono">EV-3904</b> Registered methods<br><span class="muted">Entra authentication methods, 17 users; from SN-0196</span></li>
+<li id="EV-3905" tabindex="-1"><b class="mono">EV-3905</b> Federation trust<br><span class="muted">Entra domain corp.example; from SN-0196</span></li>
+<li id="EV-3906" tabindex="-1"><b class="mono">EV-3906</b> Solver result UNSAT<br><span class="muted"><span class="nw">INV-014</span>, <span class="nw">INV-006</span>, <span class="nw">INV-022</span>; 08:54:20</span></li>
+<li id="EV-3907" tabindex="-1"><b class="mono">EV-3907</b> Replay RP-0517<br><span class="muted">Privileged sign-ins, 25 Oct to 23 Nov 2026 (30 days); 08:53:11</span></li>
+<li id="EV-3908" tabindex="-1"><b class="mono">EV-3908</b> Vendor oracle<br><span class="muted">Entra What-If for <span class="nw">CA-03</span>; 08:54:41</span></li>
+<li id="EV-3909" tabindex="-1"><b class="mono">EV-3909</b> Model coverage<br><span class="muted">All parts on this path exact; 08:54:55</span></li>
+</ul></details>
+</main>
+</body>
+</html>

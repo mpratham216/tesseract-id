@@ -28,6 +28,15 @@ Evidence ids and field names are **provisional**: `contracts/` does not exist ye
 
 **Round 5** (25 Nov 2026). `logo-motion.html`; the moving logo is also in `verdict-fail-v3.html`. Still files: `logo/moved-cell-still.svg`, `logo/moved-cell-favicon.svg`.
 
+**Round 12** (28 Nov 2026, Instrument). Run `python design/_src/r12.py`. `logo-r12.html` (three options; pick Offset cell, exported as `logo/r12-mark-{light,dark,mono}.svg` and `logo/r12-favicon.svg`), `verdict-pass-r12-instrument.html`, `verdict-risk-r12-instrument.html`; `verdict-fail-r11-instrument.html` and `overview-r11-instrument.html` regenerated with the new logo and the animated trace.
+
+## Round 12 decisions
+- **Logo colour is the probe** (indigo #2f3f8f / #9aa8f0): the measuring channel, never a verdict colour; ink frame, coloured cell. A script check keeps it at least 3:1 on every Instrument background and 60 degrees of hue away from fail, risk and pass.
+- **Geometry on whole units:** 24 grid for the mark, a separate 16 grid for the favicon (frame, solid cell, joins).
+- **Motion plays once** (1.4 s), ease-out with no overshoot, then rests. Header Pause holds it, remembered; Replay per figure. Without script, under reduced motion and in print the final state shows.
+- **Trace landing:** hop cells wipe in one by one, today first; the changed row lands hop by hop to where it parts (FAIL) or is first approximated (RISK), the rest of that row lands as one beat, and the marker on the parting hop lands last. PASS ends on "arrives" at step 5.
+- **Assumed data** (factors per step, record digests, the verify command) is labelled "Assumed, not yet in the product" on screen.
+
 ## Round 5 decisions
 - **The Product Owner chose Inside out** (25 Nov 2026; Breathe was the designer's pick and stays for reference): 5 s moving, 1 s still. Four joins grow from the corners and never cross, the outer size is constant, and the loop does not jump. At 32 px and below a simpler timeline closes the old gap before the new cell opens. Weak at 16 px: around 54% it is nearly a plain square.
 - **Depth, not resizing:** the frame stays; the cell scales towards one off-centre point. Only CSS `transform`.
