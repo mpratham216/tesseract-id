@@ -1,4 +1,9 @@
+# Read by BuildKit only (default since Docker 23); the legacy builder ignores this file.
+**/.env
+**/.env.*
+**/.git
+**/.claude
 .venv
-__pycache__
+**/__pycache__
 .pytest_cache
 .ruff_cache
