@@ -54,7 +54,7 @@ def module(name: str) -> Any:
     try:
         return importlib.import_module(name)
     except ModuleNotFoundError as error:
-        pytest.fail(f"C1-S6 not implemented: cannot import {name} ({error})")
+        pytest.fail(f"not implemented: cannot import {name} ({error})")
 
 
 def base() -> Any:

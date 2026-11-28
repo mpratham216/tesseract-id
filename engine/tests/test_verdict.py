@@ -332,6 +332,41 @@ def test_layer_reference_removing_a_target_makes_every_reference_to_it_dangle(
         assert_dangling(collected, entity_id, pointers)
 
 
+def test_layer_reference_a_missing_target_in_an_unlisted_tenant_dangles() -> None:
+    """Plan C1-S6 (3): a v0 type segment and no entity with that id; the tenant does not matter."""
+    document = golden("snapshot-full.json")
+    target = "entra/t2/group/g-9"
+    assert "entra/t2" not in document["tenants"]
+    policy = next(p for p in document["caPolicies"] if p["id"] == f"{PREFIX}caPolicy/p-1")
+    repair(policy, {"pointer": "/conditions/3/exclude/0/ref", "value": target})
+    collected = collect(document)
+    assert_dangling(wire(collected), policy["id"], member("/conditions/3/exclude/0"))
+    assert build(golden("verdict-pass.json"), collected)["result"] == "RISK"
+
+
+@pytest.mark.parametrize(
+    "incomplete_first", [True, False], ids=["incomplete-first", "complete-first"]
+)
+def test_layer_collection_a_complete_duplicate_does_not_hide_an_incomplete_item(
+    incomplete_first: bool,
+) -> None:
+    document = golden("snapshot-full.json")
+    complete = next(c for c in document["coverage"] if c["entityType"] == "user")
+    assert complete["kind"] == "complete"
+    incomplete = {
+        "tenant": complete["tenant"],
+        "entityType": "user",
+        "kind": "incomplete",
+        "reason": "predicted",
+    }
+    others = [c for c in document["coverage"] if c is not complete]
+    pair = [incomplete, complete] if incomplete_first else [complete, incomplete]
+    document["coverage"] = others + pair
+    collected = collect(document)
+    assert keys(wire(collected)) == keys([coverage_ref("user", "predicted")])
+    assert build(golden("verdict-pass.json"), collected)["result"] == "RISK"
+
+
 def test_an_exact_snapshot_collects_nothing() -> None:
     """Without this, a collector that always reports something would pass every layer test."""
     assert collect(golden("snapshot-full.json")) == frozenset()
@@ -402,6 +437,16 @@ def full_sites() -> tuple[Site, ...]:
     return tuple(exact_sites(golden("snapshot-full.json")))
 
 
+def remaining_sites(changed: list[str]) -> list[Site]:
+    """`exact_sites` after changes at these pointers, without revalidating every site (slow):
+    a change removes only the sites at or below it."""
+    return [
+        site
+        for site in full_sites()
+        if not any(site[0] == p or site[0].startswith(f"{p}/") for p in changed)
+    ]
+
+
 def apply(document: Any, site: Site) -> dict[str, Any]:
     """Apply the change and return the ref it must add to the collected set."""
     pointer, replacement = site
@@ -453,10 +498,14 @@ def test_turning_an_exact_item_approximated_changes_a_verdict_only_to_risk(
 ) -> None:
     document = golden("snapshot-full.json")
     # Start anywhere from exact to partly approximated.
+    changed: list[str] = []
     for _ in range(data.draw(st.integers(0, 2), label="already approximated")):
-        apply(document, data.draw(st.sampled_from(exact_sites(document)), label="before"))
+        site = data.draw(st.sampled_from(remaining_sites(changed)), label="before")
+        apply(document, site)
+        changed.append(site[0])
     before = build(candidate, collect(document))
-    added = apply(document, data.draw(st.sampled_from(exact_sites(document)), label="change"))
+    site = data.draw(st.sampled_from(remaining_sites(changed)), label="change")
+    added = apply(document, site)
     collected = collect(document)
     after = build(candidate, collected)
     assert typed(added) in keys(wire(collected))
