@@ -11,3 +11,9 @@ Run from `web/`. Do not edit this folder (only an `import` line may move).
 - Page: `<title>` contains "Tesseract"; exactly one `main` landmark containing "Tesseract".
 - Files: `pnpm-workspace.yaml` with `minimumReleaseAge: 10080`, `trustPolicy: no-downgrade` and an `allowBuilds` map with no entry set to `true` (and never `dangerouslyAllowAllBuilds: true`); `tsconfig.json` with `"strict": true`; `.storybook/main.ts` with `disableTelemetry: true`; TypeScript 6.0.x; `pnpm-lock.yaml`.
 - ESLint (flat config) must error on `dangerouslySetInnerHTML` and on `https://` imports for `.ts/.tsx`, including `tests/config/controls/*` when run with `--no-ignore`. `pnpm lint`, `typecheck` and `format:check` must exclude `tests/config/controls/` (those files fail on purpose).
+
+## UI-2b (CI)
+
+- `package.json` script `test:visual` = `playwright test -c tests/playwright.visual.config.ts`. It runs only in the pinned Linux Playwright image (`mcr.microsoft.com/playwright:v1.65.1...@sha256:...`).
+- Baselines live in `tests/visual/__screenshots__/shell.spec.ts/`. None are committed yet: until QA adds them from that image's output, all four visual tests fail. A first run writes the two shell PNGs there (never commit Windows ones). CI must not pass `--update-snapshots`.
+- Budget: `python3 scripts/web_dep_budget.py <lockfile>` (repo root, stdlib only) counts the distinct packages reachable from the `.` importer's `dependencies` and `optionalDependencies` through `snapshots` (baseline 3). Exit 0 and print the count when within it; exit 1 and print count and baseline when over; non-zero when the lockfile is missing or unreadable.

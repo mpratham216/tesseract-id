@@ -119,6 +119,9 @@ Pinned in `deploy/local/`. Digests **VERIFIED**: read from `docker pull` by the 
 | Python (build and runtime) | `python:3.13.18-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90` | `engine.Dockerfile` |
 | uv (installed in build stage) | `uv==0.13.9` via `pip install` (version pin, no hash) | `engine.Dockerfile`; CI pins the same version in `setup-uv` |
 | gitleaks (CI secret scan, C0-S6) | `ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` | `ci.yml` (`gitleaks`, full history) |
+| Playwright (web CI job, UI-2b) | `mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579` (multi-arch index) | `ci.yml` (`web`, job container) |
+
+- **Playwright image digest:** checked by the Platform agent (UI-2b) via the anonymous MCR registry API: the SHA-256 of the manifest body equals its `Docker-Content-Digest`. **UNVERIFIED** by `docker pull`; CI run 46474905186 (PR 48) pulled it by this digest and ran every web gate green. The image ships Node 26; the job pins Node 24.22.3 with `setup-node`.
 
 ## CI actions (C0-S6)
 Pinned in `.github/workflows/ci.yml`. SHAs **VERIFIED**: read with `git ls-remote` by the Platform engineer on 2026-11-23 (peeled SHAs for annotated tags). Upgrade rule: decision 8.
@@ -130,10 +133,15 @@ Pinned in `.github/workflows/ci.yml`. SHAs **VERIFIED**: read with `git ls-remot
 | `gradle/actions/setup-gradle` | v6.4.1 | `8da46b539cd8fe6ab27ca75128919a18d757604c` | `platform` |
 | `astral-sh/setup-uv` | v10.4.0 | `1db35dd8eee11c5894872e0b383ae6c406cf738d` | `engine` |
 | `google/osv-scanner-action/osv-scanner-action` | v2.7.1 | `32d3cd482bdadfb38b186c0ad1b031902d55d932` | `osv-scan` |
+| `actions/setup-node` | v7.1.0 | `949feb2413d6458794dcd2491c4babbbce0c15c1` | `web` (installs Node 24.22.3 inside the Playwright image) |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | `web` (uploads `web-visual-output` when the visual step fails; kept 3 days) |
 
+- **`setup-node` and `upload-artifact` SHAs (UI-2b):** **VERIFIED** with `git ls-remote` by the Orchestrator on 2026-11-30 (lightweight tags `v7.1.0`, `v7.0.2`); both ran in CI run 46474905186 (PR 48).
+- **Accepted risk:** pnpm comes from Corepack via `packageManager` in `web/package.json`, which pins the version but carries **no integrity hash**.
 - gitleaks runs as a digest-pinned image (see Container images), not `gitleaks-action`: the action scanned only first-parent PR ranges and fetched an unchecked binary (C0-S6 review).
 - **Accepted risk:** the OSV action's `action.yml` (pinned by SHA) runs `ghcr.io/google/osv-scanner-action:v2.7.1` by tag, not digest.
-- OSV-Scanner covers only `engine/uv.lock`; the platform is not scanned until Gradle gets a lockfile (follow-up).
+- OSV-Scanner covers `engine/uv.lock` and, from UI-2b, `web/pnpm-lock.yaml`; the platform is not scanned until Gradle gets a lockfile (follow-up).
+- **Accepted risk:** OSV ignores **GHSA-g3hv-75wg-m249** (medium; `minimatch` 10.2.6 via `glob@13.0.7` via Storybook's docgen plugin `@joshwooding/vite-plugin-react-docgen-typescript` 0.7.0; dev-only, never shipped) until **2027-01-31**, via `scripts/osv-scanner.toml` passed with `--config=`. No fix: minimatch 11 makes glob 13 silently match nothing, there is no patched 10.x, Storybook 10.6.x requires the plugin at `^0.7.0`, and plugin 0.9.1 drops glob but is outside that range. Revisit when Storybook allows plugin `>=0.9` or on expiry. `ignoreUntil` is deprecated in osv-scanner v2.7.1 (new name `effectiveUntil`), and the ignore ends at the start of that date. PO accepted 2026-11-30 (PR 48).
 
 ## Spring Boot 4 test APIs (for QA and devs)
 Boot 4 split test support into per-technology modules with matching `-test` starters (e.g. `spring-boot-starter-webmvc` + `spring-boot-starter-webmvc-test`); several Boot 3 test imports no longer compile. Rows were checked against 4.0/4.1 docs; C0-S3 (Boot 4.2.0) confirmed `@ServiceConnection` and the `local.server.port` property.

@@ -1,6 +1,9 @@
 """C0-S6 acceptance tests: .github/workflows/ci.yml (text/regex checks; stdlib only)."""
 
+import json
 import re
+import subprocess
+import sys
 from itertools import pairwise
 from pathlib import Path
 
@@ -176,3 +179,220 @@ def test_build_context_excludes_secrets_vcs_agent_files_and_outputs(image, outpu
     required = [".env", ".git/config", ".claude/settings.json", *outputs]
     leaked = [p for p in required if not _excluded(p, ignore)]
     assert not leaked, f"{ignore_file.name} lets into the {image} build context: {leaked}"
+
+
+# --- UI-2b (TES-26): web job, OSV lockfile, visual image, production dependency budget ---
+
+WEB_GATES = [  # plan UI-frontend section 5; `pnpm test:stories` joins in UI-3a
+    "pnpm install --frozen-lockfile",
+    "pnpm format:check",
+    "pnpm lint",
+    "pnpm typecheck",
+    "pnpm build",
+    "pnpm test:e2e",
+]
+LOCKFILE = ROOT / "web" / "pnpm-lock.yaml"
+BUDGET = ROOT / "scripts" / "web_dep_budget.py"
+BUDGET_RUN = "python3 scripts/web_dep_budget.py web/pnpm-lock.yaml"  # from the repo root
+# react, react-dom, scheduler: the production closure of UI-2a's merged lockfile
+BASELINE = 3
+PINNED_IMAGE = r"mcr\.microsoft\.com/playwright:v1\.65\.1(?:-[a-z0-9]+)?@sha256:[0-9a-f]{64}"
+
+
+def _code(text: str) -> str:
+    return re.sub(r"(^|\s)#.*", "", text)
+
+
+@pytest.fixture(scope="module")
+def web(text) -> str:
+    """The `web` job's block, comments removed."""
+    jobs = re.split(r"^  (?=[\w-]+:\s*$)", _code(text).split("\njobs:", 1)[1], flags=re.M)
+    found = [j for j in jobs if re.match(r"web:\s*$", j, re.M)]
+    assert len(found) == 1, "no `web` job"
+    return found[0]
+
+
+def _steps(job: str) -> list[str]:
+    return re.split(r"^      - ", job, flags=re.M)[1:]
+
+
+def _step_running(job: str, cmd: str) -> str:
+    found = [s for s in _steps(job) if _runs(s) == [cmd]]
+    assert len(found) == 1, f"`{cmd}` must be the whole command of exactly one step, found {len(found)}"
+    return found[0]
+
+
+def _step_dir(job: str, step: str) -> str:
+    """The step's working-directory, else the job's `defaults.run` one, else the repo root."""
+    default = re.search(r"^    defaults:\s*\n\s+run:\s*\n\s+working-directory:\s*(\S+)", job, re.M)
+    own = re.search(r"^\s*working-directory:\s*(\S+)", step, re.M)
+    found = own or default
+    return (found.group(1) if found else ".").strip("'\"").removeprefix("./").rstrip("/") or "."
+
+
+@pytest.mark.parametrize("cmd", WEB_GATES)
+def test_web_gate_is_own_step_in_web_dir(web, cmd):
+    assert _step_dir(web, _step_running(web, cmd)) == "web"
+
+
+def test_web_job_timeout_is_15_minutes(web):
+    assert re.search(r"^    timeout-minutes:\s*15\s*$", web, re.M)
+
+
+def test_web_job_holds_no_secret(text, web):
+    for banned in (r"\bsecrets\s*[.\[:]", r"toJSON\(\s*secrets", r"github\.token", r"^\s*environment:"):
+        assert not re.search(banned, web, re.I | re.M), f"web job: {banned}"
+    # no workflow-level env can hand the job a secret either
+    assert not re.search(r"\bsecrets\s*[.\[]", _code(text).split("\njobs:", 1)[0])
+
+
+def test_web_job_permissions_are_read_only(web):
+    # top level is `contents: read` (tested above); the job may not widen it
+    assert not re.search(r":\s*(write|write-all)\b", web)
+
+
+def test_web_job_actions_pinned_to_full_sha(web):
+    uses = _uses(web)
+    assert uses, "web job uses no action (not even checkout)"
+    for u in uses:
+        assert re.fullmatch(r"[\w.-]+/[\w.-]+(?:/[\w./-]+)?@[0-9a-f]{40}", u), f"not SHA-pinned: {u}"
+
+
+def test_web_gates_cannot_be_skipped_or_ignored(text, web):
+    assert "continue-on-error" not in web
+    assert not re.search(r"^    if:", web, re.M), "the web job must not be conditional"
+    for step in _steps(web):
+        if any(r.startswith("pnpm ") or "test:visual" in r or "web_dep_budget" in r for r in _runs(step)):
+            assert not re.search(r"^\s*if:", step, re.M), f"conditional gate step: {step}"
+    assert not re.search(r"\|\|\s*(true|:)", web)
+    assert not re.search(r"^\s+paths(-ignore)?:", _code(text), re.M), "no path filter (plan UI-2b)"
+
+
+def test_visual_tests_run_in_digest_pinned_playwright_image(web):
+    refs = re.findall(r"mcr\.microsoft\.com/playwright[^\s'\"]*", web)
+    assert refs, "no Playwright image in the web job"
+    for ref in refs:
+        assert re.fullmatch(PINNED_IMAGE, ref), f"image not pinned as v1.65.1 tag + @sha256 digest: {ref}"
+    steps = [s for s in _steps(web) if "test:visual" in s]
+    assert len(steps) == 1, "`pnpm test:visual` needs exactly one step of its own"
+    assert not any(g in steps[0] for g in WEB_GATES), "visual step must not also run another gate"
+    assert "update-snapshots" not in web and not re.search(r"test:visual.*\s-u\b", web), "CI must not rewrite baselines"
+    job_container = re.search(rf"^    container:\s*(?:\n\s+image:\s*)?['\"]?{PINNED_IMAGE}", web, re.M)
+    in_docker_run = re.search(rf"docker run[\s\S]*{PINNED_IMAGE}[\s\S]*test:visual", steps[0])
+    assert job_container or in_docker_run, "test:visual does not run inside the pinned image"
+
+
+def test_visual_script_uses_the_qa_visual_config():
+    scripts = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))["scripts"]
+    assert scripts.get("test:visual") == "playwright test -c tests/playwright.visual.config.ts"
+
+
+def test_adr_0004_lists_web_job_actions_and_image(web):
+    adr = (ROOT / "docs" / "adr" / "0004-baseline-versions.md").read_text(encoding="utf-8")
+    digests = re.findall(r"playwright[^\s'\"]*@(sha256:[0-9a-f]{64})", web)
+    assert digests, "no image digest in the web job"
+    pins = digests + [u.split("@")[1] for u in _uses(web)]
+    assert not [p for p in pins if p not in adr], "ADR-0004 does not list every web job action SHA and image digest"
+
+
+def test_osv_scans_web_lockfile_and_still_engine(text):
+    steps = [s for s in _steps(_code(text)) if "google/osv-scanner-action/" in s]
+    assert len(steps) == 1
+    args = re.findall(r"^\s*(--lockfile=\S+)\s*$", steps[0], re.M)
+    assert {"--lockfile=engine/uv.lock", "--lockfile=web/pnpm-lock.yaml"} <= set(args), args
+
+
+def test_budget_check_is_own_step_in_web_job(web):
+    assert _step_dir(web, _step_running(web, BUDGET_RUN)) == "."
+
+
+def _budget(lockfile: Path) -> subprocess.CompletedProcess[str]:
+    assert BUDGET.is_file(), f"missing {BUDGET}"
+    return subprocess.run(
+        [sys.executable, str(BUDGET), str(lockfile)], capture_output=True, text=True, timeout=60, check=False
+    )
+
+
+def _sub_once(s: str, old: str, new: str) -> str:
+    assert s.count(old) == 1, f"fixture anchor not unique in web/pnpm-lock.yaml: {old!r}"
+    return s.replace(old, new)
+
+
+def _importer_dep(s: str, section: str, name: str, version: str) -> str:
+    entry = f"      {name}:\n        specifier: {version}\n        version: {version}\n"
+    # "    dependencies:" repeats under snapshots, so anchor it on the "." importer
+    anchor = "  .:\n    dependencies:\n" if section == "dependencies" else f"    {section}:\n"
+    return _sub_once(s, anchor, anchor + entry)
+
+
+def _new_snapshot(s: str, key: str) -> str:
+    s = _sub_once(s, "\npackages:\n\n", f"\npackages:\n\n  {key}:\n    resolution: {{integrity: sha512-synthetic}}\n\n")
+    return _sub_once(s, "\nsnapshots:\n\n", f"\nsnapshots:\n\n  {key}: {{}}\n\n")
+
+
+def _transitive(s: str, section: str, name: str) -> str:
+    """Give the leaf production package `scheduler` one child, version 1.0.0."""
+    new = f"  scheduler@0.28.0:\n    {section}:\n      {name}: 1.0.0\n"
+    return _sub_once(s, "  scheduler@0.28.0: {}\n", new)
+
+
+EXTRA_PRODUCTION_PACKAGE = {
+    "new direct dependency": lambda s: _new_snapshot(
+        _importer_dep(s, "dependencies", "synthetic-extra", "1.0.0"), "synthetic-extra@1.0.0"
+    ),
+    "new transitive dependency": lambda s: _new_snapshot(
+        _transitive(s, "dependencies", "synthetic-extra"), "synthetic-extra@1.0.0"
+    ),
+    "new transitive optional dependency": lambda s: _new_snapshot(
+        _transitive(s, "optionalDependencies", "synthetic-extra"), "synthetic-extra@1.0.0"
+    ),
+    "new scoped transitive dependency": lambda s: _new_snapshot(
+        _transitive(s, "dependencies", "'@synthetic/extra'"), "'@synthetic/extra@1.0.0'"
+    ),
+    # already in the lockfile for development: moving it to production must count
+    "dev package becomes production": lambda s: _importer_dep(s, "dependencies", "prettier", "3.10.1"),
+    "second version of a production package": lambda s: _new_snapshot(
+        _importer_dep(s, "dependencies", "scheduler-old", "scheduler@0.27.0"), "scheduler@0.27.0"
+    ),
+}
+
+
+def test_budget_passes_on_the_baseline_lockfile():
+    r = _budget(LOCKFILE)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert re.search(rf"\b{BASELINE}\b", r.stdout), f"must print the count ({BASELINE}): {r.stdout!r}"
+
+
+@pytest.mark.parametrize("case", EXTRA_PRODUCTION_PACKAGE)
+def test_budget_control_one_extra_production_package_fails(tmp_path, case):
+    lock = tmp_path / "pnpm-lock.yaml"
+    lock.write_text(EXTRA_PRODUCTION_PACKAGE[case](LOCKFILE.read_text(encoding="utf-8")), encoding="utf-8")
+    r = _budget(lock)
+    out = r.stdout + r.stderr
+    # exit 1 + both numbers: a crash or a parse error must not count as the control failing
+    assert r.returncode == 1 and "Traceback" not in out, out
+    assert re.search(rf"\b{BASELINE + 1}\b", out) and re.search(rf"\b{BASELINE}\b", out), out
+
+
+def test_budget_ignores_a_new_dev_dependency(tmp_path):
+    s = LOCKFILE.read_text(encoding="utf-8")
+    s = _new_snapshot(_importer_dep(s, "devDependencies", "synthetic-extra", "1.0.0"), "synthetic-extra@1.0.0")
+    lock = tmp_path / "pnpm-lock.yaml"
+    lock.write_text(s, encoding="utf-8")
+    r = _budget(lock)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("content", [None, "", "not a lockfile\n", "lockfileVersion: '9.0'\n"])
+def test_budget_fails_closed_on_unreadable_lockfile(tmp_path, content):
+    lock = tmp_path / "pnpm-lock.yaml"
+    if content is not None:
+        lock.write_text(content, encoding="utf-8")
+    assert _budget(lock).returncode != 0, "a lockfile it cannot read must not pass the budget"
+
+
+@pytest.mark.parametrize("case", EXTRA_PRODUCTION_PACKAGE)
+def test_budget_fixtures_apply_to_the_real_lockfile(case):
+    """Guards the controls above: each mutation must still find its anchor."""
+    s = LOCKFILE.read_text(encoding="utf-8")
+    assert EXTRA_PRODUCTION_PACKAGE[case](s) != s

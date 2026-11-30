@@ -55,6 +55,51 @@ jobs:
       # QA's CI-workflow acceptance tests live outside engine/tests (Greptile, C0-S6 review)
       - run: uv run --project engine --locked pytest tests/e2e/test_ci_workflow.py tests/e2e/test_git_hooks.py
 
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The whole job runs in the pinned Playwright image: its browsers serve e2e and visual (no download step),
+    # and visual baselines come only from this image (v1.65.1, Ubuntu noble). Image ships Node 26: see setup-node.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.3" # ADR-0004; must match web/package.json `engines`
+      # Corepack ships with Node 24 and takes the exact pnpm version from `packageManager`.
+      # shortcut: no pnpm store cache (small tree); add one if the install gets slow.
+      - run: corepack enable
+      - run: test "$(node --version)" = v24.22.3
+      - run: python3 scripts/web_dep_budget.py web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: web
+      - run: pnpm format:check
+        working-directory: web
+      - run: pnpm lint
+        working-directory: web
+      - run: pnpm typecheck
+        working-directory: web
+      - run: pnpm build
+        working-directory: web
+      - run: pnpm test:e2e
+        working-directory: web
+      - id: visual
+        run: pnpm test:visual
+        working-directory: web
+      # So QA can take the Linux baselines (and read diffs) from a failed run; synthetic UI only.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.visual.outcome == 'failure'
+        with:
+          name: web-visual-output
+          path: |
+            web/test-results/
+            web/tests/visual/__screenshots__/
+          if-no-files-found: warn
+          retention-days: 3
+
   images:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -81,8 +126,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Composite action (docker image v2.7.1): exits non-zero on vulnerabilities; no SARIF upload.
-      # Java has no Gradle lockfile yet, so only engine/uv.lock is scanned (follow-up).
+      # Java has no Gradle lockfile yet, so Java is not scanned (follow-up).
       - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
+            --config=scripts/osv-scanner.toml
             --lockfile=engine/uv.lock
+            --lockfile=web/pnpm-lock.yaml
