@@ -1,9 +1,8 @@
 package com.tesseractid.platform.ir;
 
 import java.util.List;
-import tools.jackson.databind.JsonNode;
 
-/** Root state document. The {@code JsonNode} arrays get their records in C1-S5. */
+/** Root state document. */
 public record Snapshot(
     String irVersion,
     List<String> tenants,
@@ -14,13 +13,13 @@ public record Snapshot(
     List<Group> groups,
     List<GroupMembership> groupMemberships,
     List<RoleAssignment> roleAssignments,
-    List<JsonNode> caPolicies,
-    List<JsonNode> namedLocations,
-    List<JsonNode> authStrengths,
-    List<JsonNode> authMethodPolicies,
-    List<JsonNode> userAuthMethods,
-    List<JsonNode> domains,
-    List<JsonNode> devices) {
+    List<CaPolicy> caPolicies,
+    List<NamedLocation> namedLocations,
+    List<AuthStrength> authStrengths,
+    List<AuthMethodPolicy> authMethodPolicies,
+    List<UserAuthMethods> userAuthMethods,
+    List<Domain> domains,
+    List<Device> devices) {
 
   public Snapshot {
     Checks.irVersion(irVersion);

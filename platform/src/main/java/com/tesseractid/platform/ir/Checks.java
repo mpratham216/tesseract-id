@@ -20,6 +20,10 @@ final class Checks {
   private static final Pattern SOURCE_POINTER =
       Pattern.compile("(?:/(?:[A-Za-z0-9@._$-]|~[01])*+)*+");
 
+  private static final Pattern COUNTRY_CODE = Pattern.compile("[A-Z]{2}");
+  private static final Pattern CIDR = Pattern.compile("[0-9A-Fa-f.:]{2,45}+/[0-9]{1,3}+");
+  private static final Pattern ARTIFACT_REF = Pattern.compile("[A-Za-z0-9._~-]++");
+
   private Checks() {}
 
   static <T> T required(T value, String name) {
@@ -65,6 +69,18 @@ final class Checks {
 
   static void sourcePointer(String value) {
     matches(value, "sourcePointer", 256, SOURCE_POINTER);
+  }
+
+  static void countryCode(String value) {
+    matches(value, "CountryCode", 2, COUNTRY_CODE);
+  }
+
+  static void cidr(String value) {
+    matches(value, "cidr", 49, CIDR);
+  }
+
+  static void artifactRef(String value) {
+    matches(value, "ArtifactRef", 128, ARTIFACT_REF);
   }
 
   /** An inline schema enum. */
