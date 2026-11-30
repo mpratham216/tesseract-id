@@ -26,6 +26,8 @@ import tools.jackson.databind.JsonNode;
  *   <li>union {@code $def} X: sealed interface X permitting exactly one record per arm: type Y for
  *       a {@code $ref} to Y, nested {@code X.<Tag>} for an inline arm ({@code Fidelity.Exact})
  *   <li>optional property: {@code Optional<T>}; required: not Optional
+ *   <li>inline object property p of {@code $def} X: nested record {@code X.<P>} ({@code
+ *       SignIn.Context})
  *   <li>boolean: {@code boolean} or {@code Boolean}; integer: {@code long} or {@code Long}; array:
  *       {@code List<element>}
  * </ul>
@@ -34,15 +36,12 @@ final class SchemaConformance {
 
   private final Function<String, Class<?>> named;
   private final Function<Object, String> wire;
-  private final Set<String> pending;
   private final Set<String> seen = new HashSet<>();
   final List<String> differences = new ArrayList<>();
 
-  SchemaConformance(
-      Function<String, Class<?>> named, Function<Object, String> wire, Set<String> pending) {
+  SchemaConformance(Function<String, Class<?>> named, Function<Object, String> wire) {
     this.named = named;
     this.wire = wire;
-    this.pending = pending;
   }
 
   /** True when this $def has a Java type of its own. */
@@ -60,7 +59,7 @@ final class SchemaConformance {
     } else if (def.node().has("oneOf")) {
       checkUnion(def, type);
     } else {
-      checkRecord(def.file(), def.node(), type);
+      checkRecord(def, type);
     }
   }
 
@@ -90,7 +89,7 @@ final class SchemaConformance {
         arms.put(named.apply(target.name()), target);
       } else {
         String tag = discriminator(branch);
-        String nested = Character.toUpperCase(tag.charAt(0)) + tag.substring(1);
+        String nested = capitalised(tag);
         arms.put(named.apply(union.name() + "$" + nested), new Ref(union.file(), nested, branch));
       }
     }
@@ -100,6 +99,10 @@ final class SchemaConformance {
           type.getSimpleName() + ": arms " + names(permitted) + ", schema " + names(arms.keySet()));
     }
     arms.forEach((arm, ref) -> checkDef(ref, arm));
+  }
+
+  private static String capitalised(String name) {
+    return Character.toUpperCase(name.charAt(0)) + name.substring(1);
   }
 
   private static String discriminator(JsonNode branch) {
@@ -115,7 +118,8 @@ final class SchemaConformance {
     return types.stream().map(Class::getSimpleName).collect(Collectors.toSet());
   }
 
-  private void checkRecord(String file, JsonNode schema, Class<?> type) {
+  private void checkRecord(Ref def, Class<?> type) {
+    JsonNode schema = def.node();
     if (!type.isRecord()) {
       differences.add(type.getSimpleName() + ": not a record");
       return;
@@ -154,7 +158,16 @@ final class SchemaConformance {
         differences.add(
             where + (element == null ? ": optional, not Optional" : ": required, is Optional"));
       }
-      checkType(file, properties.get(name), element == null ? javaType : element, where);
+      Type actual = element == null ? javaType : element;
+      JsonNode property = properties.get(name);
+      if (property.path("type").asString("").equals("object")) {
+        String nested = def.name() + "$" + capitalised(name);
+        Class<?> expected = named.apply(nested);
+        expect(actual == expected, where, nested.replace('$', '.'), actual);
+        checkDef(new Ref(def.file(), nested, property), expected);
+      } else {
+        checkType(def.file(), property, actual, where);
+      }
     });
   }
 
@@ -167,9 +180,7 @@ final class SchemaConformance {
   private void checkType(String file, JsonNode schema, Type actual, String where) {
     if (schema.has("$ref")) {
       Ref target = IrContracts.resolve(schema.get("$ref").stringValue(), file);
-      if (pending.contains(target.file())) {
-        expect(actual == JsonNode.class, where, "JsonNode (pending)", actual);
-      } else if (isNamed(target.node())) {
+      if (isNamed(target.node())) {
         Class<?> type = named.apply(target.name());
         expect(actual == type, where, type.getSimpleName(), actual);
         checkDef(target, type);

@@ -7,10 +7,6 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -24,13 +20,6 @@ final class IrContracts {
 
   static final String PACKAGE = "com.tesseractid.platform.ir";
   static final Path ROOT = Path.of("..", "contracts", "ir", "v0");
-
-  /**
-   * Schema files whose records arrive later: their arrays on Snapshot are {@code List<JsonNode>}
-   * until then. QA removes them in C1-S5.
-   */
-  static final Set<String> PENDING =
-      Set.of("policy.json", "auth.json", "domain.json", "device.json");
 
   /** A test-side reader only; the production reader is {@code IrJson}. */
   static final JsonMapper TREES = JsonMapper.builder().build();
@@ -60,18 +49,6 @@ final class IrContracts {
     String pointer = hash < 0 ? "" : ref.substring(hash + 1);
     JsonNode node = tree(file).at(pointer);
     return new Ref(file, pointer.substring(pointer.lastIndexOf('/') + 1), node);
-  }
-
-  static Set<String> pendingArrays() {
-    List<String> names = new ArrayList<>();
-    for (Map.Entry<String, JsonNode> property :
-        tree("snapshot.json").get("properties").properties()) {
-      JsonNode ref = property.getValue().path("items").path("$ref");
-      if (ref.isString() && PENDING.contains(ref.stringValue().split("#")[0])) {
-        names.add(property.getKey());
-      }
-    }
-    return Set.copyOf(names);
   }
 
   // --- the production API, by name ------------------------------------------
