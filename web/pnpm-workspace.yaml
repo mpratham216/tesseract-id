@@ -1,0 +1,5 @@
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+# Build scripts stay blocked; esbuild is only a Storybook fallback and needs none.
+allowBuilds:
+  esbuild: false
