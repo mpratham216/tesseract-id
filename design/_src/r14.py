@@ -9,18 +9,22 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from r10 import ratio  # noqa: E402
-from r13 import EDGE, LAMP, SHADE, SKY, STONE, defs, f, fluted_square, glow, mix, sky_cell  # noqa: E402
+import r13  # noqa: E402
+from r13 import SKY, defs, f, fluted_ring, glow, mix  # noqa: E402
 
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RIM = "#fbecd8"  # pale stone; the depth colour is multiplied over it
-WALL = "#f1d3b0"
-SIDE = {"top": .0, "right": .38, "bottom": .55, "left": .15}  # as round 13: light from the sky, each wall faces it differently
-DUSK = "#14070a"
+# Round 14b: quiet neutrals with one warm accent (the sky cell and its light). The stone is a hint, not the palette.
+EDGE, SHADE, DUSK = "#1d1d1f", "#1a1a1c", "#0e0e10"
+EDGE_DARK = "#d6d4d0"  # the mark's edge on dark grounds
+RIM = "#f5f4f1"  # pale stone; the depth colour is multiplied over it
+WALL = "#e7e4df"
+r13.EDGE, r13.GOLD, r13.LAMP = EDGE, "#f2d29c", "#d99a4e"  # the accent, softened; r13's defs() and glow() read these
+LAMP = r13.LAMP
 
-# big: 64 px and up, fluted rims; small: 32 px and down, plain storeys, fewer of them, a bigger sky (the storeys turned to mud)
-BIG = dict(name="b", q=.7, s0=112, k=9, lo=-2, hi=7, A=16, fine=True, vig=.78, edge=1.6)
+# big: 64 px and up, fluted rims; small: 32 px and down, plain storeys, fewer of them, a bigger sky (the flutes turned to mud)
+BIG = dict(name="b", q=.7, s0=112, k=24, lo=-2, hi=7, A=16, fine=True, vig=.78, edge=1.6)
 SMALL = dict(name="s", q=.6, s0=106, k=0, lo=-2, hi=5, A=30, fine=False, vig=.5, edge=6)
-TOWER = dict(BIG, name="t", lo=-5, hi=6, edge=0, fd=.28, k=13)  # the intro: the sky is part of the tower and comes closer
+TOWER = dict(BIG, name="t", lo=-5, hi=6, edge=0, fd=.035, k=32)  # the intro: the sky is part of the tower and comes closer
 K_RISE, Z0 = 5.4, .62  # storeys climbed in the intro; starting zoom (further back than the mark, so more storeys show)
 LIP = .86
 
@@ -47,41 +51,53 @@ def bez(c, x):
 
 
 def wall_defs(uid, g):
-    vis = 1 - g["q"] / LIP  # share of each wall triangle left visible above the next storey
-    dirs = {"top": (0, 0, 0, 1), "right": (1, 0, 0, 0), "bottom": (0, 1, 0, 0), "left": (0, 0, 1, 0)}
-    out = []
-    for side, (x1, y1, x2, y2) in dirs.items():
-        dark, lit = mix(WALL, SHADE, .55 + SIDE[side] * .6), mix(WALL, SKY, .5 - SIDE[side] * .6)
-        out.append(f'<linearGradient id="{uid}{side}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"><stop offset="0" stop-color="{dark}"/>'
-                   f'<stop offset="{f(vis)}" stop-color="{lit}"/></linearGradient>')
-    return "".join(out)
+    """The wall of a round storey is a ring from its rim in to the next storey: dark where it meets the balcony, lit towards the sky."""
+    return (f'<radialGradient id="{uid}w"><stop offset="{f(g["q"] / LIP)}" stop-color="{mix(WALL, SKY, .5)}"/>'
+            f'<stop offset="1" stop-color="{mix(WALL, SHADE, .6)}"/></radialGradient>')
+
+
+def circle(r):
+    return f"M{f(-r)} 0A{f(r)} {f(r)} 0 1 1 {f(r)} 0A{f(r)} {f(r)} 0 1 1 {f(-r)} 0Z"
 
 
 def storey(uid, s, g):
-    h, l, k, fd = s / 2, s * LIP / 2, g["k"], g.get("fd", .4)
+    """A round storey seen from below: a fluted balcony (round and angular flutes taking turns, as on the monument), its rail,
+    and the wall ring up to the next storey. Every storey is drawn the same, only scaled, so a one-storey rise lands on the same picture."""
+    h, l, k, fd = s / 2, s * LIP / 2, g["k"], g.get("fd", .045)
     out = []
     if g["fine"]:  # the balcony above casts a soft band of shade (no blur filter: the intro scales these to full screen)
-        out.append(f'<path d="{fluted_square(s * 1.05, k, s / k * fd)}" fill="{SHADE}" opacity=".42"/>')
-    rim = fluted_square(s, k, s / k * fd) if k else f"M{f(-h)} {f(-h)}H{f(h)}V{f(h)}H{f(-h)}Z"
+        out.append(f'<path d="{fluted_ring(h * 1.05, k, h * fd, -math.pi / 2)}" fill="{SHADE}" opacity=".42"/>')
+    rim = fluted_ring(h, k, h * fd, -math.pi / 2) if k else circle(h)
     out.append(f'<path d="{rim}" fill="{RIM}" stroke="{EDGE}" stroke-width="{f(s * .005)}"/>')
     if g["fine"]:
-        r = s * .93 / 2
-        out.append(f'<rect x="{f(-r)}" y="{f(-r)}" width="{f(2 * r)}" height="{f(2 * r)}" fill="none" stroke="{SKY}" '
+        out.append(f'<circle r="{f(s * .93 / 2)}" fill="none" stroke="{SKY}" '
                    f'stroke-width="{f(s * .008)}" stroke-dasharray="{f(s * .009)} {f(s * .018)}" opacity=".85"/>')
-    tri = {"top": (-l, -l, l, -l), "right": (l, -l, l, l), "bottom": (l, l, -l, l), "left": (-l, l, -l, -l)}
-    for side, (ax, ay, bx, by) in tri.items():
-        out.append(f'<path d="M{f(ax)} {f(ay)}L{f(bx)} {f(by)}L0 0Z" fill="url(#{uid}{side})" stroke="{EDGE}" stroke-width="{f(s * .003)}"/>')
+    out.append(f'<circle r="{f(l)}" fill="url(#{uid}w)" stroke="{EDGE}" stroke-width="{f(s * .003)}"/>')
+    if g["fine"]:  # the angular flutes run on down the wall as faint ribs
+        ribs = "".join(f"M{pt(l, a)}L{pt(s * g['q'] / 2, a)}" for a in (-math.pi / 2 + (i + .5) * 2 * math.pi / k for i in range(1, k, 2)))
+        out.append(f'<path d="{ribs}" stroke="{EDGE}" stroke-width="{f(s * .003)}" opacity=".22"/>')
     return "".join(out)
 
 
-TINT = [(0, "#ffffff"), (.1, "#fff4e2"), (.26, "#f3c08e"), (.46, "#cf6f43"), (.7, "#8c3422"), (1, "#4f170f")]  # sky -> buff -> terracotta -> deep
-TINT_DOWN = [(0, "#ffe9c4"), (.13, "#6a2016"), (.4, "#b9583a"), (.75, "#eeb88a"), (1, "#fbe3c6")]  # looking down: the floor glows, the shaft is deep
+def pt(r, a):
+    return f"{f(r * math.cos(a))} {f(r * math.sin(a))}"
 
 
-def vignette(uid, g, cls="", inverse=False):
-    """Depth colour fixed to the frame, not the storeys (multiplied over pale stone): as a storey moves out it reddens and darkens,
-    so the loop seam holds and the warmth of round 13 comes back."""
-    st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in (TINT_DOWN if inverse else TINT))
+def sky_cell(uid, d):
+    """The round opening at the top, with a small tesseract in it: the future, already there. The accent lives here."""
+    h, c, e = d / 2, d / 5, d / 2 * math.sqrt(.5)
+    return (f'<g class="sky"><circle r="{f(h)}" fill="url(#{uid}sky)" stroke="{EDGE}" stroke-width=".8"/>'
+            f'<rect x="{f(-c)}" y="{f(-c)}" width="{f(2 * c)}" height="{f(2 * c)}" fill="{LAMP}"/>'
+            f'<path d="M{f(-e)} {f(-e)}L{f(-c)} {f(-c)}M{f(e)} {f(-e)}L{f(c)} {f(-c)}M{f(e)} {f(e)}L{f(c)} {f(c)}M{f(-e)} {f(e)}L{f(-c)} {f(c)}" stroke="{LAMP}" stroke-width=".7" opacity=".8"/></g>')
+
+
+TINT = [(0, "#ffffff"), (.1, "#fff8ec"), (.26, "#e8e5e0"), (.46, "#b8b5b0"), (.7, "#767470"), (1, "#3c3b39")]  # sky -> warm white -> stone greys
+
+
+def vignette(uid, g, cls=""):
+    """Depth shade fixed to the frame, not the storeys (multiplied over pale stone): as a storey moves out it darkens,
+    so the loop seam holds. Neutral now; only the sky keeps a little warmth."""
+    st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in TINT)
     return (f'<radialGradient id="{uid}v{cls}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="92">{st}</radialGradient>',
             f'<rect class="{cls}" x="-200" y="-200" width="400" height="400" fill="url(#{uid}v{cls})" style="mix-blend-mode:multiply"/>')
 
@@ -96,12 +112,12 @@ def mark(uid, g, size, opt="", still=False):
     cls = "r14 still" if still else f"r14 anim {opt} {g['name']}"
     return (f'<svg class="{cls}" viewBox="-64 -64 128 128" width="{size}" height="{size}" aria-hidden="true">'
             f'<defs>{defs(uid)[6:-7]}{wall_defs(uid, g)}{vd}{dusk_d if opt == "B" else ""}'
-            f'<clipPath id="{uid}c"><rect x="-64" y="-64" width="128" height="128"/></clipPath></defs>'
-            f'<g clip-path="url(#{uid}c)"><rect x="-64" y="-64" width="128" height="128" fill="{SHADE}"/>'
+            f'<clipPath id="{uid}c"><circle r="64"/></clipPath></defs>'
+            f'<g clip-path="url(#{uid}c)"><circle r="64" fill="{SHADE}"/>'
             f'<g class="zoom">{st}</g>{vr}'
             + (f'<rect class="dusk" x="-200" y="-200" width="400" height="400" fill="url(#{uid}d)"/>' if opt == "B" else "")
             + f'{sky_cell(uid, g["A"])}<g class="glow">{glow(uid, g["A"] * 1.9)}</g></g>'
-            f'<rect class="edge" x="{f(-64 + e / 2)}" y="{f(-64 + e / 2)}" width="{f(128 - e)}" height="{f(128 - e)}" fill="none" stroke="var(--mk-edge,{EDGE})" stroke-width="{f(e)}"/></svg>')
+            f'<circle class="edge" r="{f(64 - e / 2)}" fill="none" stroke="var(--mk-edge,{EDGE})" stroke-width="{f(e)}"/></svg>')
 
 
 def tower():
@@ -109,15 +125,14 @@ def tower():
     The depth colour stays fixed to the screen and lifts as you arrive; the small tesseract in the sky fades so the cell is pure light."""
     g, uid, A = TOWER, "tw", TOWER["A"]
     vu, ru = vignette(uid, g, "vu")
-    vd, rd = vignette(uid, g, "vd", inverse=True)
     st = "".join(f'<g>{storey(uid, s, g)}</g>' for _, s in sizes(g))
-    h, c = A / 2, A / 4.2
+    h, c, e = A / 2, A / 5, A / 2 * math.sqrt(.5)
     fut = (f'<g class="fut"><rect x="{f(-c)}" y="{f(-c)}" width="{f(2 * c)}" height="{f(2 * c)}" fill="{LAMP}" opacity=".8"/>'
-           f'<path d="M{f(-h)} {f(-h)}L{f(-c)} {f(-c)}M{f(h)} {f(-h)}L{f(c)} {f(-c)}M{f(h)} {f(h)}L{f(c)} {f(c)}M{f(-h)} {f(h)}L{f(-c)} {f(c)}" stroke="{LAMP}" stroke-width=".3" opacity=".7"/></g>')
-    sky = f'<rect x="{f(-h)}" y="{f(-h)}" width="{f(A)}" height="{f(A)}" fill="url(#{uid}sky)" stroke="{EDGE}" stroke-width=".25"/>'
+           f'<path d="M{f(-e)} {f(-e)}L{f(-c)} {f(-c)}M{f(e)} {f(-e)}L{f(c)} {f(-c)}M{f(e)} {f(e)}L{f(c)} {f(c)}M{f(-e)} {f(e)}L{f(-c)} {f(c)}" stroke="{LAMP}" stroke-width=".3" opacity=".7"/></g>')
+    sky = f'<circle r="{f(h)}" fill="url(#{uid}sky)" stroke="{EDGE}" stroke-width=".25"/>'
     return (f'<svg class="tower" viewBox="-64 -64 128 128" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
-            f'<defs>{defs(uid)[6:-7]}{wall_defs(uid, g)}{vu}{vd}</defs><rect x="-200" y="-200" width="400" height="400" fill="{SHADE}"/>'
-            f'<g class="zoom" transform="scale({Z0})">{st}</g>{ru}{rd}<g class="zoom2" transform="scale({Z0})">{sky}{fut}{glow(uid, A * 2.2)}</g></svg>')
+            f'<defs>{defs(uid)[6:-7]}{wall_defs(uid, g)}{vu}</defs><rect x="-200" y="-200" width="400" height="400" fill="{SHADE}"/>'
+            f'<g class="zoom" transform="scale({Z0})">{st}</g>{ru}<g class="zoom2" transform="scale({Z0})">{sky}{fut}{glow(uid, A * 2.2)}</g></svg>')
 
 
 # ---------------------------------------------------------------- motion (CSS, once, then rest on the still)
@@ -167,7 +182,7 @@ OPTS = [
      "Each storey opens from the sky's size to its own, 0.1 s apart."),
     ("D", "Edges settle", False, "1.5 s",
      "The centre holds still. The outer storeys start turned, as if shaken, and come into line, the edges last: confidence that reaches the edges.",
-     "Turns of up to 21 degrees at the edge, none at the centre. No overshoot."),
+     "Turns of up to 21 degrees at the edge, none at the centre. No overshoot. On a round plan only the flutes show the turn, so at 32 px and below (plain rings) D is nearly still."),
 ]
 
 
@@ -175,12 +190,12 @@ OPTS = [
 V3 = open(os.path.join(OUT, "sign-in-v3.html"), encoding="utf-8").read()
 WORD = re.search(r'<svg class="nm".*?</svg>', V3, re.S).group(0)
 WORD_H = WORD.replace(' role="img" aria-label="Tesseract ID"', ' aria-hidden="true"')
-TOK = {  # (light, dark): the round 13 sandstone, as semantic tokens
-    "bg": ("#f7f0e6", "#17100d"), "surface": ("#fffaf3", "#1f1511"), "sunken": ("#efe3d2", "#120b09"),
-    "text": ("#26140f", "#f4e7d8"), "muted": ("#5e4639", "#c8b09e"), "line": ("#d2bba5", "#4b372d"),
-    "control": ("#7b5d4d", "#a88a77"), "focus": ("#9a472d", "#e9b98a"), "edge": (EDGE, STONE[5]),
+TOK = {  # (light, dark): plain neutral surfaces; only the left pane (hero) keeps a soft warm tint
+    "bg": ("#f6f6f5", "#121213"), "surface": ("#ffffff", "#1a1a1b"), "sunken": ("#efefee", "#0d0d0e"),
+    "text": ("#1d1d1f", "#ededec"), "muted": ("#55555a", "#a9a9ad"), "line": ("#d4d4d6", "#3a3a3d"),
+    "control": ("#76767b", "#8a8a90"), "focus": ("#1d1d1f", "#ededec"), "edge": (EDGE, EDGE_DARK),
     "fail": ("#a3191f", "#ff9a8f"), "pass": ("#1d6b3c", "#7dd8a0"), "risk": ("#8a4b00", "#f3bd5a"),
-    "hero0": ("#fffaf0", "#3b2216"), "hero1": ("#f2e2ca", "#1f130e"), "hero2": ("#e9d3b5", "#150d0a"),
+    "hero0": ("#fdfbf7", "#262320"), "hero1": ("#f5f2ed", "#1c1b19"), "hero2": ("#ece9e4", "#141413"),
 }
 
 
@@ -245,7 +260,7 @@ def logo_page():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Logo, round 14 - Tesseract ID</title>
+<title>Logo, round 14b - Tesseract ID</title>
 <link rel="icon" href="logo/r14-favicon.svg">
 <script>{HEAD_JS}}})()</script>
 <style>
@@ -266,15 +281,15 @@ a{{color:var(--text)}}:focus-visible{{outline:3px solid var(--focus);outline-off
 </style>
 </head>
 <body><main>
-<header class="p"><h1>Logo, round 14: Storeys in time, animated</h1>
-<p>Round 13's Storeys in time, redrawn so it can move: every storey is the one inside it, 1/0.7 times larger, as in a real shaft seen from below. Rising by one storey gives the same picture again, so every motion here ends exactly on the still. Light comes from the sky, and the depth shading is fixed to the frame, so a storey darkens as it comes towards you.</p>
-<p>Each option plays once on load, in 1.5 s or less, then rests. Point at a mark or press Replay to play it again. Pause stops everything and is remembered. Under reduced motion, in print and without script you see the still. At 32 px and below a plain version runs: three storeys, no flutes, a larger sky.</p>
+<header class="p"><h1>Logo, round 14b: Storeys in time, round</h1>
+<p>Round 14's tower, now on a round plan: the storeys are concentric rings narrowing to the bright cell, the way the tower looks from inside looking up. Balconies take turns of round and angular flutes; at 32 px and below they are plain rings. The colour is quiet neutral stone with one warm accent, the sky and its small tesseract. As before: every storey is the one inside it, 1/0.7 times larger, as in a real shaft seen from below. Rising by one storey gives the same picture again, so every motion here ends exactly on the still. Light comes from the sky, and the depth shading is fixed to the frame, so a storey darkens as it comes towards you.</p>
+<p>Each option plays once on load, in 1.5 s or less, then rests. Point at a mark or press Replay to play it again. Pause stops everything and is remembered. Under reduced motion, in print and without script you see the still. At 32 px and below a plain version runs: fewer rings, no flutes, a larger sky.</p>
 <p><a href="index.html">Back to index</a> · <a href="sign-in-r14.html?intro=1">The sign-in intro</a> · <a href="logo-r13.html">Round 13</a></p>
 <p><button class="btn" id="pz" type="button" aria-pressed="false">Pause motion</button> <button class="btn" id="all" type="button">Replay all</button></p></header>
-<section class="sec" aria-labelledby="h-still"><div class="p"><h2 id="h-still">The still</h2><p>The rest frame of all four options. The edge is deep sandstone on light pages and pale buff on dark ones, so the mark stays 3:1 or more from either ground.</p></div><div class="two">{big}</div></section>
+<section class="sec" aria-labelledby="h-still"><div class="p"><h2 id="h-still">The still</h2><p>The rest frame of all four options. The edge is near-black on light pages and pale grey on dark ones, so the mark stays 3:1 or more from either ground.</p></div><div class="two">{big}</div></section>
 {secs}
 <section class="sec p" aria-labelledby="h-pick"><h2 id="h-pick">My pick: A. Inside out</h2><ul>
-<li>It's the motion the PO already loves, and it is the same move as the sign-in intro: one storey up in the header, four storeys up on the way in. The brand has one gesture.</li>
+<li>It's the motion the PO already loves, and it is the same move as the sign-in intro: one storey up in the header, five storeys up on the way in. The brand has one gesture.</li>
 <li>It ends exactly on the still, with no snap, because the stack is geometric. The other three end on the still too, but by stopping a change; this one ends by arriving.</li>
 <li>Runner-up D, Edges settle: it tells the story best (certainty reaching the edges), but turning storeys at 24 px reads more as a wobble than as settling.</li>
 <li>Unsure: whether 1.5 s is long enough for Inside out to feel calm in a header. Round 5 took 5 s to move.</li></ul></section>
@@ -298,7 +313,7 @@ var at=new URLSearchParams(location.search).get('at');if(at!==null)document.getA
 
 def favicon():
     s = mark("f", SMALL, 0, still=True).replace(' class="r14 still"', ' xmlns="http://www.w3.org/2000/svg"').replace(' width="0" height="0" aria-hidden="true"', "")
-    return s.replace("var(--mk-edge,#2a110c)", "#2a110c").replace("<defs>", f"<defs><style>@media(prefers-color-scheme:dark){{.edge{{stroke:{STONE[5]}}}}}</style>", 1) + "\n"
+    return s.replace(f"var(--mk-edge,{EDGE})", EDGE).replace("<defs>", f"<defs><style>@media(prefers-color-scheme:dark){{.edge{{stroke:{EDGE_DARK}}}}}</style>", 1) + "\n"
 
 
 # ---------------------------------------------------------------- sign-in page
@@ -320,7 +335,7 @@ a{color:var(--text)}:focus-visible{outline:3px solid var(--focus);outline-offset
 #motion svg{display:block;fill:currentColor}#motion .play,[data-still] #motion .pause{display:none}[data-still] #motion .play{display:block}
 .si{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px)}
 .hero{background:var(--hero);border-right:var(--rule);display:flex;flex-direction:column;justify-content:center;gap:28px;padding:48px 64px}
-.hero .big{width:184px;height:184px;box-shadow:0 18px 40px -18px rgba(42,17,12,.55)}.hero .nm{width:292px;height:48px;display:block}
+.hero .big{width:184px;height:184px;border-radius:50%;box-shadow:0 18px 40px -20px rgba(0,0,0,.4)}.hero .nm{width:292px;height:48px;display:block}
 .hero p{font-size:var(--t2);max-width:30ch;line-height:1.35}.hero .meta{font-size:var(--t0);max-width:52ch;color:var(--muted)}
 .panel{padding:56px 56px 40px;display:flex;flex-direction:column;justify-content:center}
 .panel section{display:grid;gap:16px;max-width:440px}
@@ -351,35 +366,33 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:v
 [data-intro] .si{opacity:0;animation:failsafe 0s 3s forwards}@keyframes failsafe{to{opacity:1}}
 #intro{position:fixed;inset:0;z-index:50;overflow:hidden;cursor:pointer}
 #intro .tower{position:absolute;inset:0;width:100%;height:100%;display:block}#intro .zoom,#intro .zoom2{transform-origin:0 0}
-#intro .vd{display:none}#intro.down .vu{display:none}#intro.down .vd{display:inline}
-#intro .cell{position:fixed;left:0;top:0;width:0;height:0;opacity:0;background:var(--hero);pointer-events:none}#intro .cell .lit{position:absolute;inset:0;background:radial-gradient(closest-side,#ffffff,#fff6e4 60%,#f6d08a);box-shadow:0 0 90px 30px rgba(246,208,138,.55)}
-#intro .skipi{position:absolute;right:16px;bottom:16px;min-height:44px;min-width:44px;padding:0 18px;font:inherit;font-weight:600;color:#fff6e4;background:rgba(28,11,16,.78);border:1px solid #e0ad7e;cursor:pointer}
-#intro .skipi:focus-visible{outline:3px solid #fff6e4}
+#intro .cell{position:fixed;left:0;top:0;width:0;height:0;opacity:0;background:var(--hero);pointer-events:none}#intro .cell .lit{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(closest-side,#ffffff,#fff6e4 60%,#f6d08a);box-shadow:0 0 90px 30px rgba(246,208,138,.55)}
+#intro .skipi{position:absolute;right:16px;bottom:16px;min-height:44px;min-width:44px;padding:0 18px;font:inherit;font-weight:600;color:#ffffff;background:rgba(20,20,22,.8);border:1px solid #d6d4d0;cursor:pointer}
+#intro .skipi:focus-visible{outline:3px solid #ffffff}
 @media(prefers-reduced-motion:reduce){#intro{display:none}}@media print{#intro{display:none}}
 """
 
 INTRO_JS = """
 (function(){var r=document.documentElement,q=new URLSearchParams(location.search),calm=matchMedia('(prefers-reduced-motion: reduce)'),Q=%(q)s,K=%(k)s,A=%(a)s,Z=%(z)s,cur=null;
 function seen(){try{return sessionStorage.getItem('tid-intro')}catch(e){return '1'}}
-function dir(){var d=q.get('dir');if(d!=='up'&&d!=='down')try{d=localStorage.getItem('intro-dir')}catch(e){}return d==='down'?'down':'up'}
 function bez(c,x){var lo=0,hi=1,t,i;for(i=0;i<40;i++){t=(lo+hi)/2;if(3*(1-t)*(1-t)*t*c[0]+3*(1-t)*t*t*c[2]+t*t*t<x)lo=t;else hi=t}return 3*(1-t)*(1-t)*t*c[1]+3*(1-t)*t*t*c[3]+t*t*t}
 function play(){
  if(cur)cur();r.removeAttribute('data-intro');
  if(calm.matches||r.hasAttribute('data-still')||document.hidden)return;
  try{sessionStorage.setItem('tid-intro','1')}catch(e){}
- var d=dir(),o=document.getElementById('intro-t').content.firstElementChild.cloneNode(true),anims=[],ev=['pointerdown','keydown','wheel','touchstart'];
- o.classList.add(d);document.body.appendChild(o);
+ var o=document.getElementById('intro-t').content.firstElementChild.cloneNode(true),anims=[],ev=['pointerdown','keydown','wheel','touchstart'];
+ document.body.appendChild(o);
  function add(el,kf,opt){var a=el.animate(kf,Object.assign({fill:'backwards',easing:'linear'},opt));anims.push(a);return a}
- /* 1. rise (or fall) four storeys: a geometric zoom, so each storey takes the same time to pass */
- var ez=d==='down'?[.62,0,.34,1]:[.5,0,.18,1],fr=[],i;
+ /* 1. rise four storeys: a geometric zoom, so each storey takes the same time to pass */
+ var ez=[.5,0,.18,1],fr=[],i;
  for(i=0;i<=30;i++)fr.push({transform:'scale('+(Z*Math.pow(1/Q,K*bez(ez,i/30))).toFixed(4)+')'});
  [].forEach.call(o.querySelectorAll('.zoom,.zoom2'),function(g){add(g,fr,{duration:1500,fill:'forwards'})});
  /* light floods in as you arrive: the depth colour lifts and the small tesseract in the sky fades, so the cell is pure light */
- [].forEach.call(o.querySelectorAll('.vu,.vd,.fut'),function(g){add(g,[{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:1500,fill:'forwards',easing:'ease-in'})});
+ [].forEach.call(o.querySelectorAll('.vu,.fut'),function(g){add(g,[{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:1500,fill:'forwards',easing:'ease-in'})});
  /* 2. the bright cell opens into the left pane; the tower dissolves and the page is behind it */
  var h=document.querySelector('.hero').getBoundingClientRect(),u=Math.max(innerWidth,innerHeight)/128,w=A*Z*Math.pow(1/Q,K)*u,
   x=(innerWidth-w)/2,y=(innerHeight-w)/2,cell=o.querySelector('.cell'),px=function(v){return v.toFixed(1)+'px'};
- var open=add(cell,[{left:px(x),top:px(y),width:px(w),height:px(w),opacity:1},{left:px(h.left),top:px(h.top),width:px(h.width),height:px(h.height),opacity:1}],
+ var open=add(cell,[{left:px(x),top:px(y),width:px(w),height:px(w),borderRadius:'50%%',opacity:1},{left:px(h.left),top:px(h.top),width:px(h.width),height:px(h.height),borderRadius:'0',opacity:1}],
   {delay:1450,duration:500,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});
  add(cell.firstChild,[{opacity:1},{opacity:1,offset:.3},{opacity:0}],{delay:1450,duration:500,fill:'forwards'});
  add(o.querySelector('.tower'),[{opacity:1},{opacity:0}],{delay:1450,duration:300,fill:'forwards',easing:'ease-out'});
@@ -397,7 +410,6 @@ function play(){
  var at=q.get('at');if(at!==null)anims.forEach(function(a){a.pause();a.currentTime=+at});else{var tm=setTimeout(stop,2500);anims.push({cancel:function(){clearTimeout(tm)},finished:Promise.resolve()})}
 }
 document.getElementById('replay').onclick=function(e){e.stopPropagation();play()};
-var sel=document.getElementById('dir');sel.value=dir();sel.onchange=function(){try{localStorage.setItem('intro-dir',sel.value)}catch(e){}};
 if(r.hasAttribute('data-intro')||q.get('intro')==='1'||q.has('at'))play();})();
 """
 
@@ -429,8 +441,7 @@ def sign_in():
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<span class="dn">Design only, round 14</span><span class="sp"></span>
-<label>Intro<select id="dir"><option value="up">Up into the light (pick)</option><option value="down">Down to the floor</option></select></label>
+<span class="dn">Design only, round 14b</span><span class="sp"></span>
 <button id="replay" type="button">Replay intro</button>
 <label>Show state (demo)<select id="pick">
 <option value="email">Email</option><option value="look">Looking up and hand-off</option><option value="key">Passkey (idea)</option>
