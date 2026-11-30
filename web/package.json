@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "storybook:build": "storybook build --disable-telemetry",
-    "test:e2e": "playwright test -c tests/playwright.config.ts"
+    "test:e2e": "playwright test -c tests/playwright.config.ts",
+    "test:visual": "playwright test -c tests/playwright.visual.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
