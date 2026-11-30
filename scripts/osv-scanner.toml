@@ -1,0 +1,5 @@
+# Accepted risks for CI's osv-scan, applied only via --config in .github/workflows/ci.yml (lit: PO review).
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-01-31
+reason = "Dev-only Storybook docgen path (minimatch 10.2.6 via glob 13), never shipped; inputs are our own fixed glob patterns; minimatch 11 breaks glob 13. Revisit when Storybook moves off @joshwooding/vite-plugin-react-docgen-typescript ^0.7.0 or on expiry. PO accepted 2026-11-30 (PR 48)."
