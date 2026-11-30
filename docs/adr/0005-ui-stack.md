@@ -1,6 +1,6 @@
 # ADR-0005: Web console stack (React SPA, platform as BFF)
 
-- **Status:** Accepted by the PO in chat, 2026-11-24. **Amended 2026-11-25** with the PR #21 review findings the PO asked to carry (rules 4, 5, 7 to 11 and the D3 and D12 rows). The PO asked for the findings; **the amended wording is Proposed until the PO reads it**
+- **Status:** Accepted by the PO in chat, 2026-11-24. **Amended 2026-11-25** with the PR #21 review findings the PO asked to carry (rules 4, 5, 7 to 11 and the D3 and D12 rows). **The PO read and accepted the amended wording on 2026-11-30 (PR #39).**
 - **Date:** 2026-11-24
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** TES-20 (Linear) · [UI plan](../plans/UI-frontend.md) · [research](../research/ui-stack.md) (TES-17, PR #21)
