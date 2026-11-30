@@ -121,7 +121,7 @@ Pinned in `deploy/local/`. Digests **VERIFIED**: read from `docker pull` by the 
 | gitleaks (CI secret scan, C0-S6) | `ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` | `ci.yml` (`gitleaks`, full history) |
 | Playwright (web CI job, UI-2b) | `mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579` (multi-arch index) | `ci.yml` (`web`, job container) |
 
-- **Playwright image digest:** checked by the Platform agent (UI-2b) via the anonymous MCR registry API: the SHA-256 of the manifest body equals its `Docker-Content-Digest`. **UNVERIFIED** by `docker pull` and by a CI run (none seen yet). The image ships Node 26; the job pins Node 24.22.3 with `setup-node`.
+- **Playwright image digest:** checked by the Platform agent (UI-2b) via the anonymous MCR registry API: the SHA-256 of the manifest body equals its `Docker-Content-Digest`. **UNVERIFIED** by `docker pull`; CI run 46474905186 (PR 48) pulled it by this digest and ran every web gate green. The image ships Node 26; the job pins Node 24.22.3 with `setup-node`.
 
 ## CI actions (C0-S6)
 Pinned in `.github/workflows/ci.yml`. SHAs **VERIFIED**: read with `git ls-remote` by the Platform engineer on 2026-11-23 (peeled SHAs for annotated tags). Upgrade rule: decision 8.
@@ -136,7 +136,7 @@ Pinned in `.github/workflows/ci.yml`. SHAs **VERIFIED**: read with `git ls-remot
 | `actions/setup-node` | v7.1.0 | `949feb2413d6458794dcd2491c4babbbce0c15c1` | `web` (installs Node 24.22.3 inside the Playwright image) |
 | `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | `web` (uploads `web-visual-output` when the visual step fails; kept 3 days) |
 
-- **`setup-node` and `upload-artifact` SHAs (UI-2b):** **VERIFIED** with `git ls-remote` by the Orchestrator on 2026-11-30 (lightweight tags `v7.1.0`, `v7.0.2`); no CI run seen yet.
+- **`setup-node` and `upload-artifact` SHAs (UI-2b):** **VERIFIED** with `git ls-remote` by the Orchestrator on 2026-11-30 (lightweight tags `v7.1.0`, `v7.0.2`); both ran in CI run 46474905186 (PR 48).
 - **Accepted risk:** pnpm comes from Corepack via `packageManager` in `web/package.json`, which pins the version but carries **no integrity hash**.
 - gitleaks runs as a digest-pinned image (see Container images), not `gitleaks-action`: the action scanned only first-parent PR ranges and fetched an unchecked binary (C0-S6 review).
 - **Accepted risk:** the OSV action's `action.yml` (pinned by SHA) runs `ghcr.io/google/osv-scanner-action:v2.7.1` by tag, not digest.
