@@ -183,12 +183,13 @@ def test_build_context_excludes_secrets_vcs_agent_files_and_outputs(image, outpu
 
 # --- UI-2b (TES-26): web job, OSV lockfile, visual image, production dependency budget ---
 
-WEB_GATES = [  # plan UI-frontend section 5; `pnpm test:stories` joins in UI-3a
+WEB_GATES = [  # plan UI-frontend section 5
     "pnpm install --frozen-lockfile",
     "pnpm format:check",
     "pnpm lint",
     "pnpm typecheck",
     "pnpm build",
+    "pnpm test:stories",
     "pnpm test:e2e",
 ]
 LOCKFILE = ROOT / "web" / "pnpm-lock.yaml"
