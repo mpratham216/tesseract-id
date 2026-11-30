@@ -8,7 +8,22 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind")
 @JsonSubTypes(@JsonSubTypes.Type(Opaque.class))
 @JsonTypeName("opaque")
-public record Opaque(Reason reason, String sourcePointer) implements RoleScope {
+public record Opaque(Reason reason, String sourcePointer)
+    implements RoleScope,
+        UserMember,
+        ApplicationMember,
+        LocationMember,
+        PlatformMember,
+        ClientAppMember,
+        RiskMember,
+        Condition,
+        GrantItem,
+        Grant,
+        LocationDefinition,
+        Combination,
+        TargetMember,
+        Authentication,
+        PolicyOutcome {
 
   public Opaque {
     Checks.required(reason, "reason");

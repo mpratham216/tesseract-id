@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tesseractid.platform.ir.IrContracts.Ref;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.JsonNode;
 
 /** The structural check itself, on deliberately wrong records (C1-S4a acceptance criterion). */
 class SchemaConformanceSelfTest {
@@ -79,8 +81,7 @@ class SchemaConformanceSelfTest {
                 throw new AssertionError(e);
               }
             },
-            constant -> ((Enum<?>) constant).name(),
-            Set.of());
+            constant -> ((Enum<?>) constant).name());
     check.checkDef(new Ref("inline", name, IrContracts.TREES.readTree(schema)), type);
     return check.differences;
   }
@@ -129,6 +130,108 @@ class SchemaConformanceSelfTest {
             differences(
                 "{\"oneOf\": [" + exact + "," + other + "," + third + "]}", "Shape", Shape.class))
         .hasRootCauseInstanceOf(ClassNotFoundException.class);
+  }
+
+  // --- inline object properties (C1-S5: targets, context, observed) -----------
+
+  private static final String NESTING =
+      """
+      {"type": "object",
+       "properties": {"targets": {"type": "object",
+         "properties": {"names": {"type": "array", "items": {"type": "string"}}},
+         "required": ["names"]}},
+       "required": ["targets"]}
+      """;
+
+  record Nest(Nest.Targets targets) {
+    record Targets(List<String> names) {}
+  }
+
+  record WrongElement(WrongElement.Targets targets) {
+    record Targets(List<Object> names) {}
+  }
+
+  record ExtraComponent(ExtraComponent.Targets targets) {
+    record Targets(List<String> names, String extra) {}
+  }
+
+  record NotARecord(NotARecord.Targets targets) {
+    static final class Targets {}
+  }
+
+  record Untyped(Object targets) {
+    record Targets(List<String> names) {}
+  }
+
+  @Test
+  void aMatchingNestedRecordHasNoDifference() {
+    assertThat(differences(NESTING, "Nest", Nest.class)).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      classes = {WrongElement.class, ExtraComponent.class, NotARecord.class, Untyped.class})
+  void aWrongNestedRecordIsDetected(Class<?> wrong) {
+    assertThat(differences(NESTING, wrong.getSimpleName(), wrong)).isNotEmpty();
+  }
+
+  // --- referenced element types (C1-S5: Snapshot arrays, List<Method>) --------
+
+  private static final String REFS =
+      """
+      {"type": "object",
+       "properties": {
+         "methods": {"type": "array", "items": {"$ref": "auth.json#/$defs/Method"}}},
+       "required": ["methods"]}
+      """;
+
+  record MethodsAsStrings(List<String> methods) {}
+
+  record MethodsAsJson(List<JsonNode> methods) {}
+
+  @ParameterizedTest
+  @ValueSource(classes = {MethodsAsStrings.class, MethodsAsJson.class})
+  void anUntypedReferencedElementIsDetected(Class<?> wrong) {
+    SchemaConformance check =
+        new SchemaConformance(n -> Mode.class, constant -> ((Enum<?>) constant).name());
+    check.checkDef(new Ref("inline", "Wrong", IrContracts.TREES.readTree(REFS)), wrong);
+    assertThat(check.differences).anyMatch(d -> d.contains("methods[]"));
+  }
+
+  // --- inline enum values (a String component, so only reading can check) -----
+
+  private static final String INLINE_ENUM =
+      """
+      {"type": "object",
+       "properties": {"mode": {"type": "string", "enum": ["off", "on"]}},
+       "required": ["mode"]}
+      """;
+
+  record ExactMode(String mode) {
+    ExactMode {
+      Checks.oneOf(mode, "mode", "off", "on");
+    }
+  }
+
+  record AnyMode(String mode) {}
+
+  record MissingMode(String mode) {
+    MissingMode {
+      Checks.oneOf(mode, "mode", "on");
+    }
+  }
+
+  @ParameterizedTest
+  @CsvSource({"ExactMode, true", "AnyMode, false", "MissingMode, false"})
+  void inlineEnumValuesAreChecked(String name, boolean right) throws ClassNotFoundException {
+    Class<?> type = Class.forName(getClass().getName() + "$" + name);
+    List<String> wrong =
+        InlineEnums.violations(
+            new Ref("inline", name, IrContracts.TREES.readTree(INLINE_ENUM)),
+            IrContracts.TREES.readTree("{\"mode\": \"on\"}"),
+            type,
+            new HashSet<>());
+    assertThat(wrong.isEmpty()).isEqualTo(right);
   }
 
   @Test
