@@ -6,11 +6,14 @@ import com.tesseractid.platform.ir.IrContracts.Ref;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,11 +24,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.StringNode;
 
-/**
- * C1 plan section 9: round trip, hand-written negatives and golden mutants. Scope so far: the
- * Snapshot root, the common and the directory types; pending arrays are only carried through.
- */
+/** C1 plan section 9: round trip, hand-written negatives and golden mutants. */
 class IrRoundTripTest {
 
   private static final String MINIMAL = "golden/snapshot-minimal.json";
@@ -35,8 +36,25 @@ class IrRoundTripTest {
           "golden/snapshot-directory.json",
           "golden/snapshot-full.json",
           "golden/snapshot-approximated.json");
-  private static final Set<String> IN_SCOPE_ROOTS =
-      Set.of("snapshot.json", "common.json#/$defs/SnapshotRef");
+  private static final Map<String, String> ROOT_TYPES =
+      Map.of(
+          "snapshot.json", "Snapshot",
+          "common.json#/$defs/SnapshotRef", "SnapshotRef",
+          "signin.json", "SignInBatch",
+          "verdict.json", "Verdict");
+  private static final List<String> SCHEMA_FILES =
+      Stream.of(
+              "common",
+              "directory",
+              "policy",
+              "auth",
+              "domain",
+              "device",
+              "signin",
+              "verdict",
+              "snapshot")
+          .map(name -> name + ".json")
+          .toList();
 
   /** A valid document, the Java type (by simple name) that reads it, and its schema. */
   record Document(String type, Ref schema, JsonNode json) {
@@ -48,17 +66,26 @@ class IrRoundTripTest {
   }
 
   static Stream<Document> goldens() {
-    Ref snapshot = new Ref("snapshot.json", "Snapshot", IrContracts.tree("snapshot.json"));
-    return Stream.concat(
-        SNAPSHOTS.stream().map(path -> new Document("Snapshot", snapshot, IrContracts.tree(path))),
-        Stream.of(
-            new Document(
-                "SnapshotRef",
-                IrContracts.resolve("common.json#/$defs/SnapshotRef", "common.json"),
-                IrContracts.tree("golden/snapshot-ref.json"))));
+    return Stream.of(
+            SNAPSHOTS.stream().map(path -> golden("snapshot.json", path)),
+            Stream.of("golden/signin-batch.json", "golden/signin-batch-incomplete.json")
+                .map(path -> golden("signin.json", path)),
+            Stream.of("pass", "fail", "risk")
+                .map(arm -> golden("verdict.json", "golden/verdict-" + arm + ".json")),
+            Stream.of(golden("common.json#/$defs/SnapshotRef", "golden/snapshot-ref.json")))
+        .flatMap(Function.identity());
   }
 
-  /** Every distinct common-type value anywhere in the goldens, inside entities too. */
+  private static Document golden(String root, String path) {
+    String type = ROOT_TYPES.get(root);
+    Ref schema =
+        root.contains("#")
+            ? IrContracts.resolve(root, root)
+            : new Ref(root, type, IrContracts.tree(root));
+    return new Document(type, schema, IrContracts.tree(path));
+  }
+
+  /** Every distinct value of a named $def anywhere in the goldens, inside entities too. */
   static Set<Document> fragments() {
     Set<Document> found = new LinkedHashSet<>();
     goldens().forEach(g -> collect(g.schema(), g.json(), found));
@@ -69,9 +96,7 @@ class IrRoundTripTest {
     JsonNode node = schema.node();
     if (node.has("$ref")) {
       Ref target = IrContracts.resolve(node.get("$ref").stringValue(), schema.file());
-      if (target.file().equals("common.json")
-          && SchemaConformance.isNamed(target.node())
-          && !target.node().has("enum")) {
+      if (SchemaConformance.isNamed(target.node()) && !target.node().has("enum")) {
         found.add(new Document(target.name(), target, value));
       }
       collect(target, value, found);
@@ -99,7 +124,7 @@ class IrRoundTripTest {
   }
 
   /** The oneOf branch whose const properties the value carries (as written, maybe a $ref). */
-  private static Ref arm(Ref union, JsonNode value) {
+  static Ref arm(Ref union, JsonNode value) {
     for (JsonNode branch : union.node().get("oneOf")) {
       JsonNode resolved =
           branch.has("$ref")
@@ -141,18 +166,22 @@ class IrRoundTripTest {
 
   @ParameterizedTest
   @MethodSource("fragments")
-  void commonTypeValueRoundTrips(Document fragment) {
+  void namedTypeValueRoundTrips(Document fragment) {
     assertRoundTrip(fragment.type(), fragment.json());
   }
 
   @Test
-  void fragmentsCoverEveryCommonObjectAndUnion() {
+  void fragmentsCoverEveryNamedObjectAndUnion() {
+    // only ever referenced as an arm of a union, so exercised through it
+    Set<String> armOnly = Set.of("Approximated", "All", "None", "IdMember");
     Set<String> expected = new LinkedHashSet<>();
-    for (Map.Entry<String, JsonNode> def :
-        IrContracts.tree("common.json").get("$defs").properties()) {
-      boolean armOnly = def.getKey().equals("Approximated");
-      if (SchemaConformance.isNamed(def.getValue()) && !def.getValue().has("enum") && !armOnly) {
-        expected.add(def.getKey());
+    for (String file : SCHEMA_FILES) {
+      for (Map.Entry<String, JsonNode> def : IrContracts.tree(file).path("$defs").properties()) {
+        if (SchemaConformance.isNamed(def.getValue())
+            && !def.getValue().has("enum")
+            && !armOnly.contains(def.getKey())) {
+          expected.add(def.getKey());
+        }
       }
     }
     // SnapshotRef is only ever a root document, so the goldens count too
@@ -198,24 +227,14 @@ class IrRoundTripTest {
   // --- hand-written negatives ---------------------------------------------------
 
   static Stream<Arguments> negatives() {
-    Set<String> pending = IrContracts.pendingArrays();
     return IrContracts.tree("invalid/index.json")
         .valueStream()
-        .filter(e -> IN_SCOPE_ROOTS.contains(e.get("root").stringValue()))
-        .filter(e ->
-            switch (e.get("stage").stringValue()) {
-              case "parser" -> true;
-              // a defect inside a pending array is checked once its records exist
-              case "schema" -> {
-                String[] pointer = e.get("fix").get("pointer").stringValue().split("/");
-                yield !(pointer.length > 2 && pending.contains(pointer[1]));
-              }
-              default -> false; // contract stage: Python only (section 9)
-            })
+        // contract stage: Python only (section 9)
+        .filter(e -> !e.get("stage").stringValue().equals("contract"))
         .map(e ->
             Arguments.of(
                 e.get("file").stringValue(),
-                e.get("root").stringValue().endsWith("SnapshotRef") ? "SnapshotRef" : "Snapshot",
+                Objects.requireNonNull(ROOT_TYPES.get(e.get("root").stringValue())),
                 e));
   }
 
@@ -240,7 +259,7 @@ class IrRoundTripTest {
         new Mutant(pointer.substring(0, slash), pointer.substring(slash + 1), fix.get("value")));
   }
 
-  /** The parser stage covers the whole document, also the parts no record describes yet. */
+  /** The parser stage covers the whole document, also inside entity arrays. */
   @ParameterizedTest
   @ValueSource(
       strings = {
@@ -320,9 +339,7 @@ class IrRoundTripTest {
     JsonNode node = schema.node();
     if (node.has("$ref")) {
       Ref target = IrContracts.resolve(node.get("$ref").stringValue(), schema.file());
-      if (!IrContracts.PENDING.contains(target.file())) {
-        mutate(target, value, pointer, mutants);
-      }
+      mutate(target, value, pointer, mutants);
     } else if (node.has("oneOf")) {
       mutate(arm(schema, value), value, pointer, mutants);
     } else if (value.isObject()) {
@@ -344,9 +361,6 @@ class IrRoundTripTest {
       }
     } else if (value.isArray()) {
       JsonNode items = node.get("items");
-      if (IrContracts.PENDING.contains(items.path("$ref").asString("").split("#")[0])) {
-        return;
-      }
       for (int i = 0; i < value.size(); i++) {
         String index = Integer.toString(i);
         wrongValues(value.get(i)).forEach(wrong -> mutants.add(new Mutant(pointer, index, wrong)));
@@ -371,7 +385,32 @@ class IrRoundTripTest {
     return json.stream().map(IrContracts.TREES::readTree).toList();
   }
 
-  // --- length limits (compact constructors) -------------------------------------
+  // --- enum values --------------------------------------------------------------
+
+  /** Every schema enum value is read, and nothing else; the goldens only show some of them. */
+  @Test
+  void everyEnumPositionAcceptsExactlyTheSchemaValues() {
+    Set<JsonNode> visited = new HashSet<>();
+    List<String> wrong = new ArrayList<>();
+    mutationTargets()
+        .forEach(target ->
+            wrong.addAll(
+                InlineEnums.violations(
+                    target.schema(), target.json(), IrContracts.type(target.type()), visited)));
+    assertThat(wrong).isEmpty();
+    Set<JsonNode> declared = new HashSet<>();
+    SCHEMA_FILES.forEach(file -> enumNodes(IrContracts.tree(file), declared));
+    assertThat(visited).containsAll(declared);
+  }
+
+  private static void enumNodes(JsonNode node, Set<JsonNode> found) {
+    if (node.path("enum").isArray()) {
+      found.add(node.get("enum"));
+    }
+    node.values().forEach(child -> enumNodes(child, found));
+  }
+
+  // --- length limits and patterns (compact constructors) ------------------------
 
   /** The value is a pattern-valid prefix padded with 'a' up to maxLength, then one over. */
   @ParameterizedTest(name = "{0} {2} max {3}")
@@ -383,6 +422,11 @@ class IrRoundTripTest {
         "Opaque; {'kind':'opaque','reason':'stale','sourcePointer':'%s'}; /; 256",
         "FactEntityId; {'kind':'exact','value':'%s'}; a/a/a/; 2048",
         "Coverage; {'kind':'complete','entityType':'user','tenant':'%s'}; a/; 512",
+        "Federation; {'issuer':'%s','mfaBehavior':{'kind':'exact',"
+            + "'value':'enforceMfaByFederatedIdp'}}; a; 512",
+        "FactDeviceText; {'kind':'exact','value':'%s'}; a; 64",
+        "ApproximationRef; {'kind':'entity','entityId':'a/a/a/a','reason':'stale',"
+            + "'pointer':'%s'}; /; 256",
         "SnapshotRef; {'irVersion':'0.1','contentHash':'sha256:"
             + "0000000000000000000000000000000000000000000000000000000000000000',"
             + "'snapshotId':'%s'}; a; 128"
@@ -404,6 +448,73 @@ class IrRoundTripTest {
                 .deepCopy();
     provenance.put(property, "%s");
     assertBoundary("Provenance", provenance.toString(), prefix, padding, max);
+  }
+
+  @ParameterizedTest(name = "{0}.{1} max {3}")
+  @CsvSource({"Domain, name, a, 253", "SignInBatch, tenant, a/, 512"})
+  void memberMaxLengthIsEnforced(String type, String property, String prefix, int max) {
+    ObjectNode copy =
+        (ObjectNode)
+            mutationTargets()
+                .filter(d -> d.type().equals(type))
+                .findFirst()
+                .orElseThrow()
+                .json()
+                .deepCopy();
+    copy.put(property, "%s");
+    assertBoundary(type, copy.toString(), prefix, "a", max);
+  }
+
+  @Test
+  void artifactRefMaxLengthIsEnforced() {
+    ObjectNode fail = (ObjectNode) IrContracts.tree("golden/verdict-fail.json");
+    fail.put("counterexampleRef", "%s");
+    assertBoundary("Verdict", fail.toString(), "a", "a", 128);
+  }
+
+  /** Patterns and minLength beyond the trailing newline that every mutant tries. */
+  @ParameterizedTest(name = "{0} {1} [{2}]")
+  @CsvSource(
+      delimiter = ';',
+      quoteCharacter = '`',
+      value = {
+        "Federation; /issuer; ``",
+        "Federation; /issuer; a b",
+        "Federation; /issuer; idp-é",
+        "FactDeviceText; /value; ``",
+        "FactDeviceText; /value; Windöws",
+        "Domain; /name; ``",
+        "Domain; /name; user@contoso.example",
+        "FactIp; /value; 1",
+        "FactIp; /value; 198.51.100.7/32",
+        "FactIp; /value; host.example",
+        "FactCountry; /value; nz",
+        "FactCountry; /value; NZL",
+        "LocationDefinition; /cidrs/0; 192.0.2.0",
+        "LocationDefinition; /cidrs/0; 192.0.2.0/1234",
+        "ApproximationRef; /pointer; accountEnabled",
+        "ApproximationRef; /pointer; /a~2",
+        "Verdict; /proofRefs/0; ``",
+        "Verdict; /proofRefs/0; proofs/0001",
+        "SignInBatch; /from; 2026-01-15T10:00:00Z"
+      })
+  void aStringOutsideItsPatternIsRejected(String type, String pointer, String value) {
+    // a golden value that has a string there (the approximated arm of a Fact has no value)
+    JsonNode document =
+        mutationTargets()
+            .filter(d -> d.type().equals(type))
+            .map(Document::json)
+            .filter(json -> json.at(pointer).isString())
+            .findFirst()
+            .orElseThrow()
+            .deepCopy();
+    assertRoundTrip(type, document);
+    int slash = pointer.lastIndexOf('/');
+    apply(
+        document,
+        new Mutant(
+            pointer.substring(0, slash), pointer.substring(slash + 1), StringNode.valueOf(value)));
+    assertThat(IrContracts.rejects(IrContracts.bytes(document), IrContracts.type(type))).isTrue();
   }
 
   private static void assertBoundary(
