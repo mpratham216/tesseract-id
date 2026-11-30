@@ -26,7 +26,7 @@ Every component goes through the same agile loop, using the software-factory met
 | 1 | 2 Developer agents | **Keep two, specialised: one Java dev and one Python dev.** Each works in its own git worktree. | Two languages means two specialists. Each story gets an isolated branch, so they never overwrite each other. |
 | 2 | Tester / QA (manual + automation) | **Keep.** QA writes the tests *before* the code exists. | Tests written from the spec by a *different* agent are a hard-to-fake check. That's what lets us leave the implementation loop dark. |
 | 4 | Code Reviewer | **Keep, read-only, on a different model from the devs.** | A reviewer that can edit tends to "fix" things instead of judging them. Its rubric covers correctness, security and simplicity, plus IAM-specific checks. |
-| 5, 6 | UI/UX Developer, Designer | **Inactive until component C15 (web console), then merged into one role at first.** | Components C0–C14 have no UI. Running these agents earlier costs money and produces work nobody verifies. |
+| 5, 6 | UI/UX Developer, Designer | **Changed (PO decisions D9, D10, 2026-11-24): `ui-dev` and `ui-designer` start before C15.** One UI story in flight, inside the limit of 2 dev stories. | First UI stories use synthetic data and do not wait for C1–C12 ([UI plan](plans/UI-frontend.md), [ADR-0005](adr/0005-ui-stack.md)). Start approved: UI-2a (2026-11-24); UI-2b, UI-3a, UI-3b, UI-3c (with the moving logo, split as UI-3f), UI-4a and UI-4b (2026-11-25), one after another, mock data only, PO review before each merge. Charts, login and real data are not approved; each later story needs its own approval. |
 | 8, 9 | Infrastructure Engineer, DevOps Engineer | **One Platform agent now. Split it when non-prod and prod both exist.** | Early on the work is a repo, CI and a local Docker stack, which is one person's job. |
 
 **Active from day one:** you, the Orchestrator, Project Manager, Architect, Java dev, Python dev, QA, Code Reviewer and Platform (7 agents plus you).
@@ -86,7 +86,7 @@ Every component goes through the same agile loop, using the software-factory met
 
 **Java (`tesseract-platform`)**
 - **Spring Boot 4.x** and **Spring Modulith**: a *modular monolith* whose module boundaries are verified in tests. No microservices yet.
-- **Spring Security:** OAuth2 resource server, method security.
+- **Spring Security:** OAuth2 resource server, method security; plus OAuth2 client for console login ([ADR-0005](adr/0005-ui-stack.md), D3).
 - **`JdbcClient`** (no Spring Data JDBC; C2 D2) + **Flyway** on **PostgreSQL** (snapshots stored as JSONB with content hashes).
 - Retries and rate limits on vendor APIs: a small loop and a semaphore (no Resilience4j; C2 D2).
 - Secrets: **HashiCorp Vault** (or Azure Key Vault) through plain `RestClient` (no Spring Cloud Vault; C2 D1).
@@ -110,7 +110,7 @@ Every component goes through the same agile loop, using the software-factory met
 - Large APIs such as MS Graph are exposed as a **search + execute** pair, as in Cloudflare's Code Mode.
 - Vendor MCP servers become *one optional backend*, not a dependency.
 
-**Later:** the web console in **React + TypeScript (Vite)**, the only place a third language appears. Local infrastructure runs on **Docker Compose** (Postgres, Vault, both services). Non-prod and prod come later, with **Terraform** and **GitHub Actions**.
+**Web console:** **React + TypeScript (Vite)**, the only place a third language appears; it starts before C15 ([UI plan](plans/UI-frontend.md)) and completes at C15. Local infrastructure runs on **Docker Compose** (Postgres, Vault, both services). Non-prod and prod come later, with **Terraform** and **GitHub Actions**.
 
 ---
 
@@ -135,7 +135,7 @@ The first milestone (**M1, after C0–C6**) is a thin, real proof: *"Tesseract r
 | C12 | **Verdict engine + evidence store:** PASS/FAIL/RISK rules and plain-English explanations | both | Verdicts are reproducible and auditable | Lit |
 | C13 | **Intake:** CI gate first, then the verification proxy, then the change feed | Java | A Terraform PR gets a verdict comment | Lit |
 | C14 | **AI at the edges:** explanations, English → invariant drafts, mapping assist (always checked by the solver) | Python | AI output never reaches a verdict without being checked | Lit |
-| C15 | **Web console + design system** (UI/UX + Designer join here) | TypeScript | A practitioner can review a verdict end to end | Lit design · dark component code |
+| C15 | **Web console + design system** (work starts earlier: UI-2 on synthetic data, real verdicts after C12; [UI plan](plans/UI-frontend.md)) | TypeScript | A practitioner can review a verdict end to end | Lit design, login, verdict and evidence rendering · dark other component code |
 | C16 | **Environments:** non-prod and prod, observability, hardening, pentest | infra | Real environments with release gates | Lit |
 
 ---
