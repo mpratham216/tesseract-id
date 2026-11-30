@@ -5,7 +5,7 @@ import tseslint from "typescript-eslint";
 // esquery regexes cannot contain "/" or "\", so they are written \x2f and \x5c.
 // Remote: leading blank, http(s):, data:, protocol-relative, or backslash (UNC).
 const remote = String.raw`/^(\s|https?:|data:|\x2f\x2f|\x5c)/i`;
-const sink = String.raw`/^(innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|srcDoc)$/`;
+const sink = String.raw`/^(innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|[sS][rR][cC][dD][oO][cC])$/`;
 
 export default tseslint.config(
   { ignores: ["dist", "storybook-static", "tests/config/controls"] },
