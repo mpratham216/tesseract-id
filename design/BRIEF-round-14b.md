@@ -14,3 +14,6 @@ Every round 14 rule still applies: monument geometry and rhythm only (no script,
 
 ## Hand-back
 Push, with a trailer naming your model. Hand back in under 8 lines: what the round mark looks like, the palette in one line, and what is UNVERIFIED.
+
+## Decision (PO, 2026-11-30)
+"Go with A, Inside out." The round tower mark with round 5's Inside out motion, played once in 1.5 s, is the everyday logo. The sign-in intro rises up. Options B, C and D stay on `logo-r14.html` as history only.
