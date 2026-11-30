@@ -51,7 +51,7 @@ public final class EgressClients {
     EgressResponse get(String path, String token);
   }
 
-  /** {@code allowedHosts} are exact {@code host:port} pairs. Empty allows nothing. */
+  /** {@code allowedHosts} are exact {@code host:port} pairs, any case. Empty allows nothing. */
   @ConfigurationProperties("tesseract.egress")
   record Settings(
       @DefaultValue List<String> allowedHosts, @DefaultValue("30s") Duration exchangeTimeout) {}
@@ -234,7 +234,8 @@ public final class EgressClients {
     // a null host covers relative, opaque and encoded-host URIs; '@' is any userinfo, even empty
     require(
         "https".equals(uri.getScheme()) && host != null && !uri.getRawAuthority().contains("@"));
-    require(settings.allowedHosts().contains(host + ":" + port(uri)));
+    String hostPort = host + ":" + port(uri);
+    require(settings.allowedHosts().stream().anyMatch(hostPort::equalsIgnoreCase));
     List<InetAddress> addresses;
     try {
       addresses = resolver.resolve(host);

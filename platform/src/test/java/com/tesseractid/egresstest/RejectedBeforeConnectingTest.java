@@ -3,16 +3,20 @@ package com.tesseractid.egresstest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tesseractid.platform.egress.EgressClients;
+import com.tesseractid.platform.egress.EgressException;
 import com.tesseractid.platform.egress.HostResolver;
 import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -91,6 +95,59 @@ class RejectedBeforeConnectingTest extends EgressTestSupport {
 
     assertThat(wire.settledConnections()).isZero();
     assertThat(other.settledConnections()).isZero();
+  }
+
+  /**
+   * TES-63. The resolver is asked only after the allow-list check, so its failure (IO_ERROR) shows
+   * the host passed, without any network. The Turkish locale catches a lower-casing without
+   * Locale.ROOT, which would turn "I" into a dotless i.
+   */
+  @ParameterizedTest(name = "allowed {0} request {1}")
+  @CsvSource({
+    "api.vendor.example:443, https://API.Vendor.example/x",
+    "API.Vendor.EXAMPLE:443, https://api.vendor.example/x",
+    "Api.Vendor.example:443, https://aPI.vENDOR.EXAMPLE:443/x",
+    "api.vendor.example:443, https://API.VENDOR.EXAMPLE/x"
+  })
+  void theAllowListMatchesTheHostIgnoringCase(String allowed, String uri) {
+    Locale previous = Locale.getDefault();
+    Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+    try {
+      URI target = URI.create(uri);
+      EgressClients clients = egress(unresolved(), allow(allowed));
+
+      assertThat(assertEgressFailure(() -> clients.vendor(target, bearer()).get(target)).category())
+          .isEqualTo(EgressException.Category.IO_ERROR);
+      assertThat(
+              assertEgressFailure(
+                      () -> clients.tokenEndpoint(target).post(Map.of("grant_type", "x")))
+                  .category())
+          .isEqualTo(EgressException.Category.IO_ERROR);
+    } finally {
+      Locale.setDefault(previous);
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "https://EVIL.API.Vendor.example/x",
+        "https://API.Vendor.EXAMPLE.Evil.example/x",
+        "https://API2.Vendor.example/x",
+        "https://API.Vendor.example:8443/x"
+      })
+  void aDifferentHostOrPortInAnyCaseIsStillRefused(String uri) {
+    URI target = URI.create(uri);
+    EgressClients clients = egress(unresolved(), allow("Api.Vendor.example:443"));
+
+    assertRejected(() -> clients.vendor(target, bearer()).get(target));
+    assertRejected(() -> clients.tokenEndpoint(target).post(Map.of("grant_type", "x")));
+  }
+
+  private static HostResolver unresolved() {
+    return host -> {
+      throw new UnknownHostException("synthetic");
+    };
   }
 
   @Test

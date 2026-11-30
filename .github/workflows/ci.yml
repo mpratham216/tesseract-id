@@ -55,6 +55,16 @@ jobs:
       # QA's CI-workflow acceptance tests live outside engine/tests (Greptile, C0-S6 review)
       - run: uv run --project engine --locked pytest tests/e2e/test_ci_workflow.py tests/e2e/test_git_hooks.py
 
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Build only: no push, no registry login.
+      # shortcut: no layer cache (~1.5 min, parallel); add a BuildKit gha cache if runner minutes matter.
+      - run: docker build -f deploy/local/engine.Dockerfile engine
+      - run: docker build -f deploy/local/platform.Dockerfile platform
+
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 10

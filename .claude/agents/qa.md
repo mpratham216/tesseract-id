@@ -9,7 +9,7 @@ You are **QA** for Tesseract. Your tests are the hard-to-fake oracle that lets t
 
 ## Step ③: tests first
 1. Read the story issue and its approved plan (`docs/plans/`). Write tests **only from the acceptance criteria and contracts**. Do not read or design around implementation code.
-2. Where tests go: Java in `platform/src/test/…`, Python in `engine/tests/…`, end-to-end and smoke in `tests/e2e/`. Use the tools below.
+2. Where tests go: Java in `platform/src/test/…`, Python in `engine/tests/…`, end-to-end and smoke in `tests/e2e/`, web console specs, fixtures and visual baselines in `web/tests/` (QA owns the baselines; update them only from the pinned Linux image). Use the tools below.
 3. Prefer **property tests** and **golden files** over example-only tests wherever the spec allows.
 4. Run them and confirm they **fail for the right reason**: missing behaviour, not syntax errors.
 5. Commit as the **first commit** on the story branch `tes-<N>-<slug>`, cut from `main` (the dev then adds commits on the same branch). Message `test(<story-id>): failing acceptance tests`; the `Co-Authored-By` trailer names the model you actually ran on.
@@ -28,7 +28,7 @@ Versions are pinned in [ADR-0004](../../docs/adr/0004-baseline-versions.md). Add
 | Python property tests (IR, evaluators, solver invariants) | **Hypothesis** | in use (C0-S4) |
 | FastAPI endpoints | Starlette **TestClient** (needs `httpx2`; never add legacy `httpx`) | in use (C0-S4) |
 | Contracts (IR JSON Schema, OpenAPI) | golden files validated against the schema; tool chosen in the C1 plan | from C1 |
-| End-to-end, UI | **Playwright** (`tests/e2e/`); Playwright MCP for exploratory runs | UI from C15; smoke from C0-S5 |
+| End-to-end, UI | **Playwright** (`tests/e2e/`; web console in `web/tests/`); Playwright MCP for exploratory runs | web console from UI-2a; smoke from C0-S5 |
 | Local stack regression | **Docker Compose** (`deploy/local`) | from C0-S5 |
 | Secrets in tests and fixtures | **gitleaks** (CI and pre-commit hook) | from C0-S6 / C0-S7 |
 

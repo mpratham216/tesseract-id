@@ -1,11 +1,16 @@
 """C0-S6 acceptance tests: .github/workflows/ci.yml (text/regex checks; stdlib only)."""
 
 import re
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
-WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
+# (Dockerfile, context), repo-root relative, as in deploy/local/docker-compose.yml
+# shortcut: hard-coded, not read from compose; update with any compose build change (plan first)
+IMAGES = {(f"deploy/local/{n}.Dockerfile", n) for n in ("engine", "platform")}
 
 
 @pytest.fixture(scope="module")
@@ -104,3 +109,70 @@ def test_cache_for_gradle_and_uv(text):
 def test_no_secret_echo(text):
     for r in _runs(text):
         assert not re.search(r"echo\s+.*\$\{\{\s*secrets\.", r)
+
+
+def _built(job: str) -> set[tuple[str, str]]:
+    """(Dockerfile, context) of each single-line `docker build ... -f <file> ... <context>` run step.
+
+    shortcut: the context must be the last word; multi-line `run: |` steps and build actions are not seen.
+    """
+    found = set()
+    for r in _runs(job):
+        words = r.split()
+        if words[:2] != ["docker", "build"] and words[:3] != ["docker", "buildx", "build"]:
+            continue
+        for flag, value in pairwise(words):
+            if flag in ("-f", "--file"):
+                found.add((value.removeprefix("./"), words[-1].removeprefix("./").rstrip("/")))
+    return found
+
+
+def test_one_job_builds_both_images_without_push_or_login(text):
+    """TES-64. The commands run from the repo root (no working-directory)."""
+    jobs = re.split(r"^  (?=[\w-]+:\s*$)", text.split("\njobs:", 1)[1], flags=re.M)
+    building = [j for j in jobs if _built(j) >= IMAGES]
+    assert building, f"no single job runs `docker build` for all of {sorted(IMAGES)}"
+    for job in building:
+        assert "working-directory" not in job
+        assert "continue-on-error" not in job, "a broken image must fail CI"
+    # whole workflow: nothing may publish an image or authenticate to a registry
+    code = re.sub(r"(^|\s)#.*", "", text)
+    for banned in (r"--push\b", r"\bpush:\s*true", r"type=registry", r"push=true", r"packages:\s*write",
+                   r"\b(docker|podman|buildx|compose)\b.*\s(push|login)\b", r"login-action", r"-login@"):
+        assert not re.search(banned, code, re.I), f"image push / registry login: {banned}"
+
+
+def _excluded(path: str, ignore: str) -> bool:
+    """.dockerignore semantics: root-anchored globs, `**` any depth, a directory covers its files, last match wins."""
+    result = False
+    for line in ignore.splitlines():
+        pattern = line.strip()
+        if not pattern or pattern.startswith("#"):
+            continue
+        negated = pattern.startswith("!")
+        glob = re.escape(pattern.lstrip("!").strip("/"))
+        glob = glob.replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
+        if re.fullmatch(glob + "(?:/.*)?", path):
+            result = not negated
+    return result
+
+
+@pytest.mark.parametrize(
+    ("image", "outputs"),
+    [
+        (
+            "engine",
+            [".venv/pyvenv.cfg", "src/tesseract_engine/__pycache__/main.pyc", ".pytest_cache/x", ".ruff_cache/x"],
+        ),
+        ("platform", ["build/libs/app-SNAPSHOT.jar", ".gradle/x"]),
+    ],
+)
+def test_build_context_excludes_secrets_vcs_agent_files_and_outputs(image, outputs):
+    # Docker uses <Dockerfile>.dockerignore if present, else <context>/.dockerignore
+    own = ROOT / "deploy" / "local" / f"{image}.Dockerfile.dockerignore"
+    ignore_file = own if own.is_file() else ROOT / image / ".dockerignore"
+    assert ignore_file.is_file(), f"no ignore file for the {image} image"
+    ignore = ignore_file.read_text(encoding="utf-8")
+    required = [".env", ".git/config", ".claude/settings.json", *outputs]
+    leaked = [p for p in required if not _excluded(p, ignore)]
+    assert not leaked, f"{ignore_file.name} lets into the {image} build context: {leaked}"
