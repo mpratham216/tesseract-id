@@ -80,35 +80,17 @@ const controls = readdirSync(dir)
   .filter((f) => f.startsWith("control-"))
   .sort();
 const isClean = (f: string) => f.startsWith("control-clean");
-let status: number | null = null;
-const errorsBy = new Map<string, Msg[]>();
+type FileResult = { filePath: string; messages: Msg[] };
+const baseName = (path: string) => path.replace(/\\/g, "/").split("/").pop()!;
 
-// One ESLint spawn over every control (JSON output); each control is asserted per file below.
-test.beforeAll(() => {
-  const r = spawnSync(
-    "pnpm",
-    ["exec", "eslint", "--no-ignore", "-f", "json", ...controls.map((f) => `${dir}/${f}`)],
-    {
-      shell: true,
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    },
-  );
-  status = r.status;
-  let out: { filePath: string; messages: Msg[] }[] = [];
-  try {
-    out = JSON.parse(r.stdout || "[]");
-  } catch {
-    /* lint tool missing: no entries, every control test fails */
-  }
-  for (const f of out) {
-    const name = f.filePath.replace(/\\/g, "/").split("/").pop()!;
-    errorsBy.set(
-      name,
-      f.messages.filter((m) => m.severity === 2),
-    );
-  }
-});
+// Problems for one listed control in the JSON output of the single batched run (empty = as expected).
+const lintProblems = (f: string, results: FileResult[]): string[] => {
+  const mine = results.filter((r) => baseName(r.filePath) === f);
+  if (mine.length !== 1) return [`listed ${f} appears ${mine.length} times in the eslint output, not once`];
+  const errors = mine[0].messages.filter((m) => m.severity === 2);
+  if (isClean(f)) return errors.map((m) => `clean control has an error: ${m.ruleId}`);
+  return errors.some((m) => m.ruleId === "no-restricted-syntax") ? [] : ["no no-restricted-syntax error"];
+};
 
 test("lint controls cover every needed case", () => {
   expect(controls.length).toBeGreaterThanOrEqual(60);
@@ -117,20 +99,40 @@ test("lint controls cover every needed case", () => {
       controls.some((f) => f.endsWith(`.${ext}`)),
       ext,
     ).toBe(true);
+  for (const f of ["control-clean.tsx", "control-dangerous-html.tsx", "control-remote-import.ts"])
+    expect(controls).toContain(f);
 });
 
-for (const f of controls) {
-  test(`lint control: ${f}`, () => {
-    const errors = errorsBy.get(f);
-    expect(errors, `eslint produced no result for ${f}`).toBeDefined();
-    if (isClean(f)) {
-      expect(errors).toEqual([]);
-    } else {
-      expect(errors!.filter((m) => m.ruleId === "no-restricted-syntax").length).toBeGreaterThan(0);
-      expect(status).not.toBe(0);
-    }
-  });
-}
+// One ESLint spawn over every control (CI minutes), with one soft assertion per file.
+test("lint controls: one batched eslint run, every file as expected", () => {
+  test.setTimeout(300_000);
+  const r = spawnSync(
+    "pnpm",
+    ["exec", "eslint", "--no-ignore", "-f", "json", ...controls.map((f) => `${dir}/${f}`)],
+    { shell: true, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 240_000 },
+  );
+  // 1 = lint errors found; 2 (crash, bad config) or null (killed) must not pass as "controls failed".
+  expect(r.status, r.stderr).toBe(1);
+  const results: FileResult[] = JSON.parse(r.stdout);
+  expect(results.length, "eslint reported a different number of files than listed").toBe(controls.length);
+  for (const f of controls) expect.soft(lintProblems(f, results), f).toEqual([]);
+});
+
+test("control: a listed file missing from (or doubled in) the eslint output fails", () => {
+  const bad = { severity: 2, ruleId: "no-restricted-syntax" };
+  const entry = (f: string) => ({ filePath: `C:\\x\\${f}`, messages: isClean(f) ? [] : [bad] });
+  const full = controls.map(entry);
+  expect(controls.flatMap((f) => lintProblems(f, full))).toEqual([]);
+  // Every listed file, the clean ones included: absence must never read as "0 errors".
+  for (const f of controls) {
+    const without = full.filter((r) => baseName(r.filePath) !== f);
+    expect(lintProblems(f, without), `missing ${f}`).not.toEqual([]);
+    expect(lintProblems(f, [...full, entry(f)]), `doubled ${f}`).not.toEqual([]);
+    // The wrong result for a listed file fails too.
+    const messages = isClean(f) ? [bad] : [{ severity: 2, ruleId: "no-unused-vars" }];
+    expect(lintProblems(f, [{ filePath: f, messages }]), `wrong result ${f}`).not.toEqual([]);
+  }
+});
 
 test("pnpm typecheck covers web/tests (a type error in a spec fails it); controls are excluded", () => {
   test.setTimeout(300_000);
