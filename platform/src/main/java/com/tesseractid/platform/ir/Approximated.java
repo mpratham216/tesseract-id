@@ -8,7 +8,8 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind")
 @JsonSubTypes(@JsonSubTypes.Type(Approximated.class))
 @JsonTypeName("approximated")
-public record Approximated(Reason reason, String detailCode) implements FactBoolean, FactEntityId {
+public record Approximated(Reason reason, String detailCode)
+    implements FactBoolean, FactEntityId, FactUserType {
   public Approximated {
     Checks.required(reason, "reason");
     Checks.detailCode(detailCode);
