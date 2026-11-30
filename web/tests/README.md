@@ -9,5 +9,5 @@ Run from `web/`. Do not edit this folder (only an `import` line may move).
 - Exact-pinned devDependencies needed: `@playwright/test`, `@axe-core/playwright`.
 - Themes follow `prefers-color-scheme`; `body` background differs between light and dark.
 - Page: `<title>` contains "Tesseract"; exactly one `main` landmark containing "Tesseract".
-- Files: `pnpm-workspace.yaml` with `minimumReleaseAge: 10080`, `trustPolicy: no-downgrade` and `onlyBuiltDependencies` or `ignoredBuiltDependencies`; `tsconfig.json` with `"strict": true`; `.storybook/main.ts` with `disableTelemetry: true`; TypeScript 6.0.x; `pnpm-lock.yaml`.
+- Files: `pnpm-workspace.yaml` with `minimumReleaseAge: 10080`, `trustPolicy: no-downgrade` and an `allowBuilds` map with no entry set to `true` (and never `dangerouslyAllowAllBuilds: true`); `tsconfig.json` with `"strict": true`; `.storybook/main.ts` with `disableTelemetry: true`; TypeScript 6.0.x; `pnpm-lock.yaml`.
 - ESLint (flat config) must error on `dangerouslySetInnerHTML` and on `https://` imports for `.ts/.tsx`, including `tests/config/controls/*` when run with `--no-ignore`. `pnpm lint`, `typecheck` and `format:check` must exclude `tests/config/controls/` (those files fail on purpose).

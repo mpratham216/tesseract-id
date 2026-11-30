@@ -3,9 +3,11 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { expect, test } from "@playwright/test";
 
 // Run from web/ (playwright's cwd).
-// A killed run can leave this behind; it is inside tsconfig's include, so remove it before anything else.
+// Tests here share the disk (probe file, storybook output), so opt out of fullyParallel.
+// "default", not "serial": serial would skip the remaining tests after the first failure.
+test.describe.configure({ mode: "default" });
+
 const probe = "tests/config/zz-type-error-probe.spec.ts";
-rmSync(probe, { force: true });
 const read = (p: string) => readFileSync(p, "utf8");
 const pkg = () => JSON.parse(read("package.json"));
 const EXACT = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -31,7 +33,7 @@ test("pnpm settings: 7-day release age, no-downgrade, build scripts blocked", ()
   const y = read("pnpm-workspace.yaml");
   expect(y).toMatch(/^minimumReleaseAge:\s*10080\s*$/m); // minutes = 7 days
   expect(y).toMatch(/^trustPolicy:\s*no-downgrade\s*$/m);
-  expect(y).not.toMatch(/dangerouslyAllowAllBuilds:\s*true/);
+  expect(y).not.toMatch(/dangerouslyAllowAllBuilds:\s*true/i);
   expect(y).toMatch(/^allowBuilds:/m);
   expect(allowsABuild(y), "an allowBuilds entry is true").toBe(false);
 });
@@ -40,13 +42,17 @@ test("pnpm settings: 7-day release age, no-downgrade, build scripts blocked", ()
 const allowsABuild = (yaml: string) => {
   const y = yaml.replace(/#.*$/gm, "");
   return (
-    /^\s+["']?[^\s:"']+["']?\s*:\s*true\s*$/m.test(y) || /allowBuilds\s*:\s*\{[^}]*:\s*["']?true\b/.test(y)
+    /^\s+["']?[^\s:"']+["']?\s*:\s*true\s*$/im.test(y) || /allowBuilds\s*:\s*\{[^}]*:\s*["']?true\b/i.test(y)
   );
 };
 test("allowBuilds check catches block and flow style true", () => {
   expect(allowsABuild("allowBuilds:\n  x: true\n")).toBe(true);
   expect(allowsABuild("allowBuilds: {x: true}\n")).toBe(true);
   expect(allowsABuild("allowBuilds: { esbuild: false, x: true }\n")).toBe(true);
+  for (const v of ["True", "TRUE"]) {
+    expect(allowsABuild(`allowBuilds:\n  x: ${v}\n`), v).toBe(true);
+    expect(allowsABuild(`allowBuilds: {x: ${v}}\n`), v).toBe(true);
+  }
   expect(allowsABuild("allowBuilds:\n  esbuild: false\n")).toBe(false);
   expect(allowsABuild("allowBuilds: {esbuild: false}\n")).toBe(false);
 });
@@ -129,6 +135,8 @@ for (const f of controls) {
 test("pnpm typecheck covers web/tests (a type error in a spec fails it); controls are excluded", () => {
   test.setTimeout(300_000);
   const tsc = () => spawnSync("pnpm", ["typecheck"], { shell: true, encoding: "utf8", timeout: 120_000 });
+  // A killed run can leave the probe behind; it is inside tsconfig's include.
+  rmSync(probe, { force: true });
   try {
     writeFileSync(probe, 'export const n: number = "not a number";\n');
     const bad = tsc();
