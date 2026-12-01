@@ -48,7 +48,7 @@ Every component goes through the same agile loop, using the software-factory met
 ### Lit vs dark (where a human must read it)
 | Dark: machine-verified only | Lit: you read it before it ships |
 |---|---|
-| Code generated from schemas (IR models, API clients) | Identity IR schema and every contract change |
+| Code generated from schemas (Pydantic IR models, API clients); hand-written Java IR records covered by the structural contract test ([ADR-0006](adr/0006-contract-codegen.md)) | Identity IR schema and every contract change |
 | Formatting, lint fixes, dependency bumps with green CI | Vendor-semantics evaluators (CA, PingOne, federation trust, Intune, Saviynt) |
 | Test scaffolding, fixtures | SMT encoding, invariant library, verdict rules |
 | Refactors fully covered by property and contract tests | Credential broker, code-mode sandbox, anything that holds secrets |
@@ -102,7 +102,7 @@ Every component goes through the same agile loop, using the software-factory met
 - Tests: **pytest + Hypothesis** (property tests are our cheapest hard-to-fake check).
 
 **Contracts between the two**
-- The Identity IR is defined once in **JSON Schema**. Java records and Pydantic models are *generated* from it, so that's a dark loop.
+- The Identity IR is defined once in **JSON Schema**. Pydantic models are *generated* from it; Java IR records are hand-written sealed records + Jackson, guarded by a structural contract test against the schema ([ADR-0006](adr/0006-contract-codegen.md), C1 D1). Both are dark loops (lit/dark map in `CLAUDE.md`).
 - Service APIs use **OpenAPI**. Contract tests run in CI on both sides.
 
 **Code-mode runtime** (decided in a spike at C4, with an ADR):

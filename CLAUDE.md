@@ -10,7 +10,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 | `platform/` | Java 25, Spring Boot 4, Spring Modulith, Gradle (Kotlin DSL, wrapper committed). Package `com.tesseractid.platform`, main class `TesseractPlatformApplication`. Control plane: credentials, Wormhole connectors, snapshots, intake, evidence. |
 | `engine/` | Python 3.13, FastAPI, Pydantic v2, uv. Package `tesseract_engine`, app `tesseract_engine.main:app`. Reasoning plane: IR, evaluators, replay, Z3, verdicts, code-mode runner. |
 | `web/` | Web console: React 19, TypeScript, Vite 8, pnpm ([ADR-0005](docs/adr/0005-ui-stack.md)). `src/app/` shell and routes, `src/components/ui/` components with stories, `src/features/` screens, `src/styles/` tokens, `src/api/generated/` (never hand-edited), `.storybook/`, `tests/` (QA). The browser calls only the platform and never computes a verdict, diff or count. |
-| `contracts/` | `ir/` JSON Schema (Identity IR), `api/` OpenAPI. Source of truth; Java records and Pydantic models are generated from it. |
+| `contracts/` | `ir/` JSON Schema (Identity IR), `api/` OpenAPI. Source of truth; Pydantic models are generated from it; Java IR records are hand-written sealed records + Jackson, guarded by the structural contract test ([ADR-0006](docs/adr/0006-contract-codegen.md)). |
 | `deploy/local/` | Docker Compose: Postgres 17, Vault (dev mode only), both services. |
 | `.github/` | `workflows/` (CI), PR template, issue templates. |
 | `.claude/` | `agents/` (one file per role), `settings.json` (model pins, ADR-0003). |
@@ -47,7 +47,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 ## Lit / dark map (single source; other docs link here)
 | Dark: machine-verified only | Lit: Product Owner reads it before it ships |
 |---|---|
-| Code generated from schemas (IR models, API clients) | Every plan; Identity IR schema and every contract change |
+| Code generated from schemas (Pydantic IR models, API clients); hand-written Java IR records covered by the structural contract test ([ADR-0006](docs/adr/0006-contract-codegen.md)) | Every plan; Identity IR schema and every contract change |
 | Formatting and lint fixes | Vendor-semantics evaluators (CA, PingOne, federation trust, Intune, Saviynt) |
 | Dependency **patch** bumps, and minors of semver libraries per ADR-0004, with green CI | Dependency **line** changes as defined in ADR-0004 (minor for frameworks/toolchains/0.x, major for other libraries) |
 | Test scaffolding, fixtures | SMT encoding, invariant library, verdict rules |
