@@ -107,7 +107,7 @@ Checked by web search on 2026-11-24 (official pages read through search summarie
 - **UI-2b:** Playwright 1.65 Docker images ship Node 26, so that image must be given Node 24.22.3, or the difference recorded here.
 - Playwright asks for the latest 24.x, so Node security patches should be taken promptly (patch = dark, minor = lit, decision 4).
 
-### UI-3a additions (TES-27, Proposed 2026-12-01; lit, the PO reads them with the PR)
+### UI-3a additions (TES-27, approved by the PO 2026-12-01 with font option B; lit, the PO reads the PR)
 The smallest set for tokens, four components, stories in Vitest with axe, one font and one icon set. Drafted by the Architect; versions, licences, dependencies and peer ranges **VERIFIED** with `npm view` by the Orchestrator on 2026-12-01. **Version rule:** newest stable version published **on or before 2026-11-24** (7 days, D12), except Storybook addons, which match `storybook` 10.6.7. Exact pins in `package.json`; later bumps follow decision 4.
 
 | Package | Dev / prod | Pin | Published | Licence | Why |
@@ -122,7 +122,7 @@ The smallest set for tokens, four components, stories in Vitest with axe, one fo
 | `@storybook/addon-a11y` | dev | 10.6.7 (= `storybook`) | — | MIT | axe per story; brings `axe-core` (MPL-2.0, already in the lockfile, dev only) |
 | `playwright` | dev | 1.65.1 (= `@playwright/test` and the CI image) | 2026-11-13 | Apache-2.0 | Peer of the browser provider |
 
-- **Font (P11, PO decides).** Option A **Selawik** (Microsoft's metric-compatible Segoe UI replacement, SIL OFL 1.1). VERIFIED 2026-12-01 via the GitHub API: the repo has no font files, only `Selawik_Release.zip` as a release asset; the licence **reserves the font name "Selawik"**, so a converted (e.g. woff2) file may not keep the name. We would commit the unmodified TTFs from the zip plus `LICENSE.txt` under `web/src/assets/fonts/` and record their SHA-256 here. Option B **`@fontsource-variable/open-sans` 5.3.0** (OFL-1.1, no dependencies, published 2026-07-19): woff2 via npm with a lockfile integrity hash, prod, +1 package. **Recommended: B** (hash-pinned, ready woff2, no hand-copied binaries); A is closer to Segoe UI's metrics.
+- **Font (P11, PO decides).** Option A **Selawik** (Microsoft's metric-compatible Segoe UI replacement, SIL OFL 1.1). VERIFIED 2026-12-01 via the GitHub API: the repo has no font files, only `Selawik_Release.zip` as a release asset; the licence **reserves the font name "Selawik"**, so a converted (e.g. woff2) file may not keep the name. We would commit the unmodified TTFs from the zip plus `LICENSE.txt` under `web/src/assets/fonts/` and record their SHA-256 here. Option B **`@fontsource-variable/open-sans` 5.3.0** (OFL-1.1, no dependencies, published 2026-07-19): woff2 via npm with a lockfile integrity hash, prod, +1 package. **PO chose B (2026-12-01).**
 - **Skipped (each is a later line here if a story needs it):** `class-variance-authority`, `clsx`, `tailwind-merge` (copied shadcn code is adapted: variants as a plain object, classes joined by hand), `tw-animate-css` and any animation library, `@storybook/addon-docs`, `@vitest/coverage-v8`, `jsdom`/`happy-dom` (browser mode instead), `@testing-library/*`, a second icon set.
 - **Install scripts:** `@tailwindcss/oxide` 4.3.5 has no install or postinstall script (native binaries come as optional platform packages), so `allowBuilds` needs no new entry. If pnpm asks for one, stop: that is a lit line.
 
