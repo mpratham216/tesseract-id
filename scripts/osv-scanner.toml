@@ -3,3 +3,8 @@
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-01-31
 reason = "Dev-only Storybook docgen path (minimatch 10.2.6 via glob 13), never shipped; inputs are our own fixed glob patterns; minimatch 11 breaks glob 13. Revisit when Storybook moves off @joshwooding/vite-plugin-react-docgen-typescript ^0.7.0 or on expiry. PO accepted 2026-11-30 (PR 48)."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-01-31
+reason = "Dev-only Storybook docgen path (glob 13.0.7 via @joshwooding/vite-plugin-react-docgen-typescript ^0.7.0), never shipped; we pass no ignore patterns from input; fix is glob 14.0.6, outside the plugin's glob ^13 range. PO accepted 2026-12-01."
