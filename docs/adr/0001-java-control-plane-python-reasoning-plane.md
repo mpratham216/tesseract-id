@@ -20,6 +20,7 @@ We will build two planes with a hard trust boundary between them:
 2. **Reasoning plane: `engine/` (Python 3.13, FastAPI, Pydantic v2).** IR normalisation, vendor-semantics evaluators, replay, Z3, verdicts, the code-mode runner and AI edges. It **never** holds vendor credentials and has no vendor SDKs. It reaches vendor data only through **bindings**: typed Python functions that call the Wormhole broker in `platform/`. Code-mode scripts run in a sandbox with no network and can only call those bindings.
 3. **Contracts are the seam.**
    - The Identity IR is defined once in **JSON Schema** (`contracts/ir/`). Java records and Pydantic v2 models are **generated** from it (dark loop); the schema itself is lit.
+     *Amended by [ADR-0006](0006-contract-codegen.md) (D1, 2026-11): only the Pydantic models are generated; Java IR records are hand-written sealed records + Jackson, guarded by a structural contract test against the schema.*
    - Service APIs in both directions are **OpenAPI** (`contracts/api/`).
    - Contract tests run in CI on both sides; golden IR files must round-trip in both languages (C1).
    - Code generators are chosen in C1 with their own ADR.
@@ -30,7 +31,7 @@ We will build two planes with a hard trust boundary between them:
   - The credential boundary is enforced by process and network topology, not by convention: a compromised engine or sandbox **cannot obtain vendor credentials or write to vendors**. Its binding calls are read-only, audited and rate-limited.
   - **What it does not protect:** a compromised engine can still read, and potentially exfiltrate, any snapshot or vendor data the bindings expose (identities, group memberships, policies, sign-in logs). The engine is therefore a **sensitive-data component**: egress restrictions, least-privilege binding scopes, audit of binding calls and no PII in logs apply to it as well (designed in C2/C4, lit).
   - Each language does what it is best at: Spring for enterprise security, long support lines and buyer comfort; Python for Z3, Polars/DuckDB and LLM tooling.
-  - Typed, generated models on both sides make the seam machine-checkable.
+  - Typed, generated models on both sides make the seam machine-checkable. *(Amended by [ADR-0006](0006-contract-codegen.md), D1: Java side hand-written, checked by the structural contract test.)*
 - **Negative / costs (honest)**
   - **Two toolchains:** Gradle + JDK and uv + Python, two lint/format setups, two dependency-update streams.
   - **Two CI jobs** plus a contracts job; more CI minutes on a 2,000-minute free plan.
