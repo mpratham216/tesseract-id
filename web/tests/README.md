@@ -15,8 +15,8 @@ Run from `web/`. Do not edit this folder (only an `import` line may move).
 ## UI-2b (CI)
 
 - `package.json` script `test:visual` = `playwright test -c tests/playwright.visual.config.ts`. It runs only in the pinned Linux Playwright image (`mcr.microsoft.com/playwright:v1.65.1...@sha256:...`).
-- Baselines live in `tests/visual/__screenshots__/shell.spec.ts/`. None are committed yet: until QA adds them from that image's output, all four visual tests fail. A first run writes the two shell PNGs there (never commit Windows ones). CI must not pass `--update-snapshots`.
-- Budget: `python3 scripts/web_dep_budget.py <lockfile>` (repo root, stdlib only) counts the distinct packages reachable from the `.` importer's `dependencies` and `optionalDependencies` through `snapshots` (baseline 3). Exit 0 and print the count when within it; exit 1 and print count and baseline when over; non-zero when the lockfile is missing or unreadable.
+- Baselines live in `tests/visual/__screenshots__/shell.spec.ts/`. The shell PNGs are committed, taken from that image (CI run 46613847620; retaken once the UI-3a tokens landed). A first run writes the two shell PNGs there (never commit Windows ones). CI must not pass `--update-snapshots`.
+- Budget: `python3 scripts/web_dep_budget.py <lockfile>` (repo root, stdlib only) counts the distinct packages reachable from the `.` importer's `dependencies` and `optionalDependencies` through `snapshots` (baseline 16). Exit 0 and print the count when within it; exit 1 and print count and baseline when over; non-zero when the lockfile is missing or unreadable.
 
 ## UI-3a (tokens, status components, stories)
 
@@ -26,4 +26,4 @@ Run from `web/`. Do not edit this folder (only an `import` line may move).
 - `verdict-badge.tsx` exports `VerdictBadge` with prop `verdict`. Only the exact strings PASS, FAIL, RISK are recognised; anything else renders UNKNOWN. Root element: `data-verdict` (the shown word), text is only that word, one `svg aria-hidden="true"` (a different shape per verdict), `color` and `background-color` are the verdict tokens.
 - Button renders one native `button`; keyboard focus is an `outline` of at least 2px in `--focus`. The Compact story wraps it in `data-density="compact"` and is shorter than Default. LongText stories have at least 60 characters. Panel renders a `section`. No radius and no box-shadow.
 - ESLint errors, with "colour" or "color" in the message, on raw colours in `src/components/**` (controls: `tests/config/controls/raw-colour/`). The HTML-sink and remote-import bans must still apply there.
-- Script `test:stories` (ui-dev's). Visual baselines `tests/visual/__screenshots__/components.spec.ts/<story-id>-<scheme>.png`: none yet; QA takes them from the CI image's artifact. The shell baselines will need retaking once tokens land.
+- Script `test:stories` (ui-dev's). Visual baselines `tests/visual/__screenshots__/components.spec.ts/<story-id>-<scheme>.png`: committed, taken from the CI image's artifact (run 46613847620). The shell baselines were retaken with them.
