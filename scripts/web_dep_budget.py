@@ -8,7 +8,8 @@ import re
 import sys
 from pathlib import Path
 
-BASELINE = 3  # react, react-dom, scheduler (UI-2a's merged lockfile); growth needs an ADR-0005 line
+# ADR-0005 rule 9: UI-2a's 3, plus its two UI-3a growth lines (3 -> 14, 14 -> 16); growth needs a new line
+BASELINE = 16
 PRODUCTION = ("dependencies", "optionalDependencies")
 
 
