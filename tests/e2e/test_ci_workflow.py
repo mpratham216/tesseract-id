@@ -195,8 +195,8 @@ WEB_GATES = [  # plan UI-frontend section 5
 LOCKFILE = ROOT / "web" / "pnpm-lock.yaml"
 BUDGET = ROOT / "scripts" / "web_dep_budget.py"
 BUDGET_RUN = "python3 scripts/web_dep_budget.py web/pnpm-lock.yaml"  # from the repo root
-# react, react-dom, scheduler: the production closure of UI-2a's merged lockfile
-BASELINE = 3
+# ADR-0005 rule 9: UI-2a's 3, grown in UI-3a to 16 (includes type-only @types/react and csstype)
+BASELINE = 16
 PINNED_IMAGE = r"mcr\.microsoft\.com/playwright:v1\.65\.1(?:-[a-z0-9]+)?@sha256:[0-9a-f]{64}"
 
 
