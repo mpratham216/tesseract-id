@@ -1,5 +1,6 @@
 {
  "irVersion": "0.1",
+ "brokenOnPurpose": true,
  "tenants": ["entra/contoso-fictional"],
  "startedAt": "2026-01-15T10:00:00.000Z",
  "finishedAt": "2026-01-15T10:05:00.000Z",
