@@ -1,0 +1,50 @@
+/* Scan src/ only: by default Tailwind also builds classes it finds in test control files. */
+@import "tailwindcss" source("..");
+@import "@fontsource-variable/open-sans";
+@import "./tokens.css";
+
+/* Only token colours and sizes exist as utilities; Tailwind's palette, radii and shadows are removed. */
+@theme inline {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-focus: var(--focus);
+  --color-verdict-pass: var(--verdict-pass);
+  --color-verdict-pass-bg: var(--verdict-pass-bg);
+  --color-verdict-fail: var(--verdict-fail);
+  --color-verdict-fail-bg: var(--verdict-fail-bg);
+  --color-verdict-risk: var(--verdict-risk);
+  --color-verdict-risk-bg: var(--verdict-risk-bg);
+
+  --text-t0: var(--t0);
+  --text-t1: var(--t1);
+  --text-t2: var(--t2);
+  --text-t3: var(--t3);
+
+  --spacing: var(--u);
+  --font-sans: "Open Sans Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--t1);
+    line-height: 1.45;
+  }
+  main {
+    padding: calc(var(--u) * 4);
+  }
+  h1 {
+    font-size: var(--t3);
+    font-weight: 600;
+  }
+}
