@@ -1,6 +1,6 @@
 # ADR-0004: Baseline versions for C0 and Spring Boot 4 test APIs
 
-- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn. **2026-11-23 (C0-S6, TES-10):** CI actions and rule 8. **2026-11-24 (TES-20):** web plane (lit: the PO reads it with the UI plan). **2026-11-25 (TES-23, PR #24 review):** web lint, format and type lines, Proposed until the PO reads them.
+- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn. **2026-11-23 (C0-S6, TES-10):** CI actions and rule 8. **2026-11-24 (TES-20):** web plane (lit: the PO reads it with the UI plan). **2026-11-25 (TES-23, PR #24 review):** web lint, format and type lines, Proposed until the PO reads them. **2026-12-01 (UI-3a, TES-27):** UI-3a web lines, Proposed and UNVERIFIED.
 - **Date:** 2026-11-22
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C0-S1] https://github.com/mpratham216/tesseract-id/issues/1 · [C0 plan](../plans/C0-foundations.md)
@@ -106,6 +106,25 @@ Checked by web search on 2026-11-24 (official pages read through search summarie
 - **Local Node 22.17.1:** meets Vite's floor and pnpm's "22 or newer", but not Playwright's "latest 22.x" (22.23.5 on 2026-11-11), and it misses later security releases. Install 24.22.3 before UI-2a.
 - **UI-2b:** Playwright 1.65 Docker images ship Node 26, so that image must be given Node 24.22.3, or the difference recorded here.
 - Playwright asks for the latest 24.x, so Node security patches should be taken promptly (patch = dark, minor = lit, decision 4).
+
+### UI-3a additions (TES-27, Proposed 2026-12-01; lit, the PO reads them with the PR)
+The smallest set for tokens, four components, stories in Vitest with axe, one font and one icon set. Drafted by the Architect; versions, licences, dependencies and peer ranges **VERIFIED** with `npm view` by the Orchestrator on 2026-12-01. **Version rule:** newest stable version published **on or before 2026-11-24** (7 days, D12), except Storybook addons, which match `storybook` 10.6.7. Exact pins in `package.json`; later bumps follow decision 4.
+
+| Package | Dev / prod | Pin | Published | Licence | Why |
+|---|---|---|---|---|---|
+| `tailwindcss` | dev (compiled to static CSS at build) | 4.3.5 (line 4.3, framework) | 2026-11-06 | MIT | D2 |
+| `@tailwindcss/vite` | dev | 4.3.5 | 2026-11-06 | MIT | Vite plugin; peer `vite ^5.2.0 \|\| ^6 \|\| ^7 \|\| ^8` (Vite 8 OK) |
+| `@base-ui/react` | **prod** | 1.9.0 (line 1.x) | 2026-10-09 | MIT | D2 primitives (Button, `useRender`). Optional peers `date-fns`, `@date-fns/tz` not installed |
+| `lucide-react` | **prod** | 1.79.0 (line 1.x) | 2026-11-24 | ISC | The one icon set; no dependencies; tree-shaken per icon |
+| `vitest` | dev | 5.1.1 (line 5.1, toolchain; **not 4.1** as first drafted) | 2026-11-18 | MIT | `test:stories` runner; peer `vite ^6.4 \|\| ^7 \|\| ^8` |
+| `@vitest/browser-playwright` | dev | 5.1.1 | 2026-11-18 | MIT | Browser provider (real Chromium); brings `@vitest/browser` 5.1.1 |
+| `@storybook/addon-vitest` | dev | 10.6.7 (= `storybook`) | — | MIT | Stories as Vitest tests; peer `vitest ^4 \|\| ^5` |
+| `@storybook/addon-a11y` | dev | 10.6.7 (= `storybook`) | — | MIT | axe per story; brings `axe-core` (MPL-2.0, already in the lockfile, dev only) |
+| `playwright` | dev | 1.65.1 (= `@playwright/test` and the CI image) | 2026-11-13 | Apache-2.0 | Peer of the browser provider |
+
+- **Font (P11, PO decides).** Option A **Selawik** (Microsoft's metric-compatible Segoe UI replacement, SIL OFL 1.1). VERIFIED 2026-12-01 via the GitHub API: the repo has no font files, only `Selawik_Release.zip` as a release asset; the licence **reserves the font name "Selawik"**, so a converted (e.g. woff2) file may not keep the name. We would commit the unmodified TTFs from the zip plus `LICENSE.txt` under `web/src/assets/fonts/` and record their SHA-256 here. Option B **`@fontsource-variable/open-sans` 5.3.0** (OFL-1.1, no dependencies, published 2026-07-19): woff2 via npm with a lockfile integrity hash, prod, +1 package. **Recommended: B** (hash-pinned, ready woff2, no hand-copied binaries); A is closer to Segoe UI's metrics.
+- **Skipped (each is a later line here if a story needs it):** `class-variance-authority`, `clsx`, `tailwind-merge` (copied shadcn code is adapted: variants as a plain object, classes joined by hand), `tw-animate-css` and any animation library, `@storybook/addon-docs`, `@vitest/coverage-v8`, `jsdom`/`happy-dom` (browser mode instead), `@testing-library/*`, a second icon set.
+- **Install scripts:** `@tailwindcss/oxide` 4.3.5 has no install or postinstall script (native binaries come as optional platform packages), so `allowBuilds` needs no new entry. If pnpm asks for one, stop: that is a lit line.
 
 ## Container images (local stack, C0-S5)
 Pinned in `deploy/local/`. Digests **VERIFIED**: read from `docker pull` by the Platform engineer on 2026-11-23. Upgrade rule: decision 7.
