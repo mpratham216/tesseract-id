@@ -35,7 +35,8 @@ paths:
       description: >-
         The body is read as raw bytes, parsed with the strict reader (ADR-0006 rule 3) and
         validated against the generated snapshot model. Counts are the lengths of the snapshot
-        entity arrays. VS-A2 (TES-66) adds the verdict and `snapshotRef`.
+        entity arrays. Content-Type is not enforced (only the platform calls this; it always
+        sends application/json). VS-A2 (TES-66) adds the verdict and `snapshotRef`.
       requestBody:
         required: true
         content:

@@ -14,7 +14,7 @@ We will give the platform **one small internal channel to the engine, owned by a
 
 1. **Port and adapter.** `verification` declares a port `EngineClient` (one method per engine operation; A1: send snapshot bytes, get echo) and one adapter `HttpEngineClient` built on Spring's `RestClient`. Tests replace the adapter with a stub bean (port seam) and test the adapter itself with Spring's `MockRestServiceServer` (spring-test, no new dependency).
 2. **One URL.** The adapter calls exactly one base URL from `tesseract.engine.url` (env `TESSERACT_ENGINE_URL`; compose `http://engine:8000`). No other class can call the engine, because no other class outside `egress` may hold an HTTP client (point 8); `verification` has `allowedDependencies = {"ir"}` and must not depend on `egress`, `credentials` or `wormhole` (ArchUnit).
-3. **Nothing secret crosses.** The adapter builds a fresh request: the IR bytes, `Content-Type: application/json`, `Accept: application/json`. No inbound header (cookie, authorization, forwarded headers) is copied; no credential, Vault address or token is ever added. A test asserts the outbound header set.
+3. **Nothing secret crosses.** The adapter builds a fresh request: the IR bytes, `Content-Type: application/json`, `Accept: application/json`. No inbound header (cookie, authorization, forwarded headers) is copied; no credential, Vault address or token is ever added. A test asserts the outbound header set on the adapter built from **Boot's auto-configured `RestClient.Builder`** (so customizers such as observation/tracing are included), not a plain `RestClient.builder()`.
 4. **Bytes, unchanged.** The platform forwards the bytes it accepted (after its size cap and `IrJson` check), not a re-serialised document, so the engine reads what the caller sent (and A2's `contentHash` will cover it).
 5. **Bounded.** Connect and read timeouts and a response size cap (A1: 64 KiB). In A1 the echo bytes pass through after that cap and a `Content-Type` check; from A2 (TES-66) the response is read with `IrJson` into hand-written records ([ADR-0006](0006-contract-codegen.md)). Error mapping (engine down, timeout, bad response) is VS-A3.
 6. **The engine trusts nothing.** It re-reads every body with `strict_loads` and the generated model, whatever the platform checked.
@@ -37,7 +37,7 @@ We will give the platform **one small internal channel to the engine, owned by a
 ## Verification
 - Platform tests: outbound request has only the allowed headers and the exact inbound bytes; ArchUnit/Modulith: `verification` depends only on `ir`; stub-port controller tests.
 - Stack e2e (CI `stack` job): browser -> platform -> engine returns the golden echo.
-- **UNVERIFIED:** `MockRestServiceServer.bindTo(RestClient.Builder)` on Spring Framework 7 / Boot 4.2 (recalled from Framework 6.1 docs, not rechecked here); `RestClient` timeout configuration on Boot 4.2 (`JdkClientHttpRequestFactory`).
+- **UNVERIFIED:** `MockRestServiceServer.bindTo(RestClient.Builder)` on Spring Framework 7 / Boot 4.2 (recalled from Framework 6.1 docs, not rechecked here); the Boot 4.2 test slice that binds `MockRestServiceServer` to the injected builder (recalled as `@RestClientTest`, moved to its own Boot test module in Boot 4); `RestClient` timeout configuration on Boot 4.2 (`JdkClientHttpRequestFactory`).
 
 ## Revisit when
 The engine is reachable from anything but the platform (C16 non-prod), a second platform module needs the engine, or traffic volume calls for async.

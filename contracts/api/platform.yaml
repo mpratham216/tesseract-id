@@ -30,7 +30,9 @@ paths:
               $ref: "../ir/v0/snapshot.json"
       responses:
         "200":
-          description: The engine's echo, unchanged.
+          description: >-
+            The engine's echo, unchanged. In VS-A1 the platform does not validate it against
+            echo.json (the engine's tests do); VS-A2 reads it into checked Java records.
           content:
             application/json:
               schema:
