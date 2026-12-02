@@ -110,6 +110,41 @@ jobs:
       - run: docker build -f deploy/local/engine.Dockerfile engine
       - run: docker build -f deploy/local/platform.Dockerfile platform
 
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE: docker compose --env-file .env -f deploy/local/docker-compose.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9" # must match deploy/local/engine.Dockerfile
+          enable-cache: true
+          cache-dependency-glob: engine/uv.lock
+      # Throwaway local-infra values from .env.example's keys: masked, never echoed, gone with the runner.
+      - name: Generate throwaway .env
+        run: |
+          for key in TESSERACT_DB_PASSWORD VAULT_DEV_ROOT_TOKEN_ID; do
+            value=$(openssl rand -hex 16)
+            echo "::add-mask::$value"
+            echo "$key=$value" >> .env
+          done
+      - run: $COMPOSE up -d --build --wait --wait-timeout 180
+      - run: curl --fail --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8080/actuator/health
+      - run: curl --fail --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8000/health
+      # Free the ports: the e2e test runs its own compose project with dummy values.
+      - run: $COMPOSE down -v --remove-orphans
+      - run: uv run --project engine --locked pytest tests/e2e/test_local_stack.py
+      - name: Compose logs
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 200
+      - name: Teardown
+        if: always()
+        run: $COMPOSE down -v --remove-orphans
+
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
