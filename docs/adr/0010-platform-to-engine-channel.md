@@ -13,17 +13,18 @@ VS-A1 is the first call from the platform to the engine. [ADR-0008](0008-credent
 We will give the platform **one small internal channel to the engine, owned by a new Spring Modulith module `verification`, separate from `egress`**.
 
 1. **Port and adapter.** `verification` declares a port `EngineClient` (one method per engine operation; A1: send snapshot bytes, get echo) and one adapter `HttpEngineClient` built on Spring's `RestClient`. Tests replace the adapter with a stub bean (port seam) and test the adapter itself with Spring's `MockRestServiceServer` (spring-test, no new dependency).
-2. **One URL.** The adapter calls exactly one base URL from `tesseract.engine.url` (env `TESSERACT_ENGINE_URL`; compose `http://engine:8000`). No other module calls the engine; `verification` has `allowedDependencies = {"ir"}` and must not depend on `egress`, `credentials` or `wormhole` (ArchUnit).
+2. **One URL.** The adapter calls exactly one base URL from `tesseract.engine.url` (env `TESSERACT_ENGINE_URL`; compose `http://engine:8000`). No other class can call the engine, because no other class outside `egress` may hold an HTTP client (point 8); `verification` has `allowedDependencies = {"ir"}` and must not depend on `egress`, `credentials` or `wormhole` (ArchUnit).
 3. **Nothing secret crosses.** The adapter builds a fresh request: the IR bytes, `Content-Type: application/json`, `Accept: application/json`. No inbound header (cookie, authorization, forwarded headers) is copied; no credential, Vault address or token is ever added. A test asserts the outbound header set.
 4. **Bytes, unchanged.** The platform forwards the bytes it accepted (after its size cap and `IrJson` check), not a re-serialised document, so the engine reads what the caller sent (and A2's `contentHash` will cover it).
 5. **Bounded.** Connect and read timeouts and a response size cap (A1: 64 KiB). In A1 the echo bytes pass through after that cap and a `Content-Type` check; from A2 (TES-66) the response is read with `IrJson` into hand-written records ([ADR-0006](0006-contract-codegen.md)). Error mapping (engine down, timeout, bad response) is VS-A3.
 6. **The engine trusts nothing.** It re-reads every body with `strict_loads` and the generated model, whatever the platform checked.
 7. **No caller authentication in the local stack.** The engine is reachable only on the compose `engine` network and on host `127.0.0.1:8000`. Before any shared environment (C16 non-prod), this ADR is revisited (mTLS or a workload token that is not a vendor credential).
+8. **Amends ADR-0008** (its rule "HTTP and socket client types only in `egress`"; C2 plan module-boundary rule 3; ArchUnit `CLIENT_TYPES` in `ModuleRules`). PO, 2026-12-02: a carve-out for **one class only**, `com.tesseractid.platform.verification.HttpEngineClient`. It takes a `RestClient.Builder` by constructor (Boot's auto-configured builder in production) and adds only the base URL. Every other class outside `egress`, including any other class in `verification`, stays forbidden; bad fixtures prove both cases.
 
 ## Consequences
 - **Positive:** `egress` keeps its address and credential rules untouched; the engine call is one class behind one interface, easy to stub and to audit; the no-secret rule is a test, not a convention.
 - **Negative / costs:** a second outbound HTTP client in the platform to own; no authentication between planes until C16.
-- **Follow-ups:** VS-A2 adds the verdict to the same port; VS-A3 maps engine failures; an ArchUnit rule that only `verification` may reference `tesseract.engine.url`; revisit point 7 before C16.
+- **Follow-ups:** VS-A2 adds the verdict to the same port; VS-A3 maps engine failures; VS-A1 updates `CLIENT_TYPES` with the point 8 carve-out and its bad fixtures; revisit point 7 before C16.
 
 ## Alternatives considered
 | Option | Why not (or why later) |

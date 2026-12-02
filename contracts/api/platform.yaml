@@ -41,3 +41,5 @@ paths:
             text; its shape is defined by VS-A3.
         "413":
           description: Body larger than 4 MiB. The engine was not called.
+        "415":
+          description: Content-Type is not application/json. The engine was not called.
