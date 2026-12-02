@@ -1,0 +1,42 @@
+# ADR-0010: Platform-to-engine channel
+
+- **Status:** Proposed (VS-A1; the PO reads it with the plan)
+- **Date:** 2026-12-02
+- **Deciders:** Product Owner (approves), Architect (drafts)
+- **Story / component:** VS-A1 · [VS-A1 plan](../plans/VS-A1-echo-end-to-end.md)
+- **Lit:** yes (security boundary and module boundary)
+
+## Context
+VS-A1 is the first call from the platform to the engine. [ADR-0008](0008-credential-broker-and-egress.md) makes `egress` the only outbound HTTP path for **vendor** traffic: it carries a credential for one exchange, allow-lists vendor origins and refuses private addresses, so it cannot and must not reach `http://engine:8000`. Routing engine traffic through `egress` would either weaken its address rule or mix the credential path with a path that must never carry one. The engine must never receive a vendor credential, the Vault address or any token (`CLAUDE.md`, security boundary).
+
+## Decision
+We will give the platform **one small internal channel to the engine, owned by a new Spring Modulith module `verification`, separate from `egress`**.
+
+1. **Port and adapter.** `verification` declares a port `EngineClient` (one method per engine operation; A1: send snapshot bytes, get echo) and one adapter `HttpEngineClient` built on Spring's `RestClient`. Tests replace the adapter with a stub bean (port seam) and test the adapter itself with Spring's `MockRestServiceServer` (spring-test, no new dependency).
+2. **One URL.** The adapter calls exactly one base URL from `tesseract.engine.url` (env `TESSERACT_ENGINE_URL`; compose `http://engine:8000`). No other module calls the engine; `verification` has `allowedDependencies = {"ir"}` and must not depend on `egress`, `credentials` or `wormhole` (ArchUnit).
+3. **Nothing secret crosses.** The adapter builds a fresh request: the IR bytes, `Content-Type: application/json`, `Accept: application/json`. No inbound header (cookie, authorization, forwarded headers) is copied; no credential, Vault address or token is ever added. A test asserts the outbound header set.
+4. **Bytes, unchanged.** The platform forwards the bytes it accepted (after its size cap and `IrJson` check), not a re-serialised document, so the engine's `contentHash` covers what the caller sent.
+5. **Bounded.** Connect and read timeouts and a response size cap (A1: 64 KiB); the echo is read with `IrJson` into hand-written records ([ADR-0006](0006-contract-codegen.md)). Error mapping (engine down, timeout, bad response) is VS-A3.
+6. **The engine trusts nothing.** It re-reads every body with `strict_loads` and the generated model, whatever the platform checked.
+7. **No caller authentication in the local stack.** The engine is reachable only on the compose `engine` network and on host `127.0.0.1:8000`. Before any shared environment (C16 non-prod), this ADR is revisited (mTLS or a workload token that is not a vendor credential).
+
+## Consequences
+- **Positive:** `egress` keeps its address and credential rules untouched; the engine call is one class behind one interface, easy to stub and to audit; the no-secret rule is a test, not a convention.
+- **Negative / costs:** a second outbound HTTP client in the platform to own; no authentication between planes until C16.
+- **Follow-ups:** VS-A2 adds the verdict to the same port; VS-A3 maps engine failures; an ArchUnit rule that only `verification` may reference `tesseract.engine.url`; revisit point 7 before C16.
+
+## Alternatives considered
+| Option | Why not (or why later) |
+|---|---|
+| Call the engine through `egress` | `egress` refuses private addresses and exists to carry vendor credentials; mixing the two paths weakens both rules |
+| Generated Java client from `engine.yaml` | New dependency and generated code for one operation; ADR-0006 keeps Java hand-written |
+| Message queue between planes | Infrastructure we do not need for a synchronous echo |
+| Browser calls the engine directly | Breaks ADR-0005: the browser calls only the platform |
+
+## Verification
+- Platform tests: outbound request has only the allowed headers and the exact inbound bytes; ArchUnit/Modulith: `verification` depends only on `ir`; stub-port controller tests.
+- Stack e2e (CI `stack` job): browser -> platform -> engine returns the golden echo.
+- **UNVERIFIED:** `MockRestServiceServer.bindTo(RestClient.Builder)` on Spring Framework 7 / Boot 4.2 (recalled from Framework 6.1 docs, not rechecked here); `RestClient` timeout configuration on Boot 4.2 (`JdkClientHttpRequestFactory`).
+
+## Revisit when
+The engine is reachable from anything but the platform (C16 non-prod), a second platform module needs the engine, or traffic volume calls for async.
