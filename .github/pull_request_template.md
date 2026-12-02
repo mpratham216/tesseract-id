@@ -11,6 +11,7 @@ Closes TES-<!-- Linear issue number -->
 Per the lit/dark map in [CLAUDE.md](https://github.com/mpratham216/tesseract-id/blob/main/CLAUDE.md#lit--dark-map-single-source-other-docs-link-here) (the single source; do not restate it here).
 - [ ] **Lit**: Product Owner review required (step 7).
 - [ ] **Dark**: machine-verified only.
+- [ ] **AFK** slice (merges without the PO when CI is green and both reviews pass) / [ ] **HITL** slice, human step: <!-- decision, design review, PO read -->
 - [ ] **Same model** for dev and reviewer (e.g. issue labelled `model:opus`): Product Owner review required regardless of lit/dark.
 
 ## Test evidence

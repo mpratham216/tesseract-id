@@ -37,7 +37,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
    - **`code-reviewer`** (Opus, read-only) returns APPROVE / REQUEST_CHANGES and answers every Greptile (or backup) finding: agree (fix required) or dismiss with a reason. The dev replies on the PR thread for each finding it fixes.
    - The reviewer runs on a different model from the dev where possible; **when dev and code-reviewer share a model, PO review (step 7) is mandatory**, even for dark stories. Neither Greptile nor the backup replaces that rule.
 7. **Human review:** Product Owner reads the diff if the story is lit (or per step 6).
-8. **Merge:** story PR into `main` with a merge commit (never squash, so QA's commit stays visible); the branch is deleted automatically.
+8. **Merge:** story PR into `main` with a merge commit (never squash, so QA's commit stays visible); the branch is deleted automatically. **AFK slice:** the Orchestrator merges without asking the PO once CI is green on the latest commit, code-reviewer returns APPROVE with HUMAN REVIEW REQUIRED: no, and Greptile (or the backup) has reviewed the latest commit with no open finding (PO, 2026-12-02). **HITL slice:** merge only after step 7.
 9. **Regression:** QA runs the full suite and the local stack; exploratory testing.
 10. **Sprint review:** weekly demo every **Saturday 2:00 PM IST**, run by the Project Manager (scheduled task `weekly-sprint-demo`): a run-through of every agent's work that week, the report `docs/sprints/sprint-NN.md` (PR into `main`), and next week's goals.
 
@@ -49,9 +49,9 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 - The first slice is the thinnest path that works end to end; later slices widen it. A slice over the size limits is split into thinner vertical slices, never into layers.
 - Every slice is **AFK** or **HITL**:
   - **AFK:** implemented, reviewed and merged with no human input beyond the gates and the two reviewers.
-  - **HITL:** needs a human during the work, such as an architectural decision, a design review or a PO read. Anything lit is HITL.
+  - **HITL:** needs a human during the work, such as an architectural decision, a design review or a PO read. Anything lit, any `model:opus` or same-model story (step 6), and any PR the code-reviewer marks HUMAN REVIEW REQUIRED is HITL, whatever its label. PO approval of the plan (step 2) alone does not make a slice HITL.
   - **Prefer AFK.** Settle decisions once in the approved plan so the slices after it can run AFK.
-- Stories planned before this rule keep their slicing; new plans, `/triage` and `/wayfinder` follow it.
+- Stories planned before this rule keep their slicing; new plans and the Orchestrator's `/triage` and `/wayfinder` (user-level Pocock skills) follow it.
 
 ## Lit / dark map (single source; other docs link here)
 | Dark: machine-verified only | Lit: Product Owner reads it before it ships |
@@ -108,7 +108,7 @@ Per-story model override: label `model:opus` on the Linear issue; the Orchestrat
 ## Tracker
 - **Linear** is the only tracker: workspace `tesseract-id`, team **TES**, one Linear project per component (`C0 Foundations`, ...). GitHub Issues are not used (#1-#9 are historical and point to Linear).
 - Story title `[CN-SM] Short title`; body per `.github/ISSUE_TEMPLATE/story.md` (kept as the story format).
-- Labels: group **Lights** (`Lit` / `Dark`), group **Agent** (`<role>`), and `model:opus` (override).
+- Labels: group **Lights** (`Lit` / `Dark`), group **Slice** (`AFK` / `HITL`), group **Agent** (`<role>`), and `model:opus` (override).
 - Statuses: Backlog -> Todo (= Ready: plan approved) -> In Progress -> In Review -> Done (DoD met). PO reviews are Linear issues assigned to the PO.
 
 ## Diagrams
