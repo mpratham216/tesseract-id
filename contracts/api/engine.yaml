@@ -34,10 +34,8 @@ paths:
       summary: Echo what the engine read from one IR v0 snapshot (VS-A1, no verdict)
       description: >-
         The body is read as raw bytes, parsed with the strict reader (ADR-0006 rule 3) and
-        validated against the generated snapshot model. `snapshotRef.contentHash` is `sha256:`
-        plus the lower-case hex SHA-256 of exactly the received bytes;
-        `snapshotRef.snapshotId` is derived from that hash (VS-A1 plan, Q1). Counts are the
-        lengths of the snapshot entity arrays. VS-A2 adds the verdict.
+        validated against the generated snapshot model. Counts are the lengths of the snapshot
+        entity arrays. VS-A2 (TES-66) adds the verdict and `snapshotRef`.
       requestBody:
         required: true
         content:

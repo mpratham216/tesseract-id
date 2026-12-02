@@ -1,124 +1,126 @@
 # Plan: VS-A1 Echo end to end (console -> platform -> engine)
 
-**Status:** Proposed, awaiting PO approval. **HITL** (contracts and a new security-boundary path are lit).
-**Story:** Linear TES-? `[VS-A1] Echo end to end` · branch `tes-<N>-vs-a1-echo` · slice A = A1 (this), A2 (verdict PASS/RISK, lit), A3 (bad-input and engine-down errors).
-**Decisions already taken by the PO (2026-12-01), not reopened here:** echo only, no verdict; engine computes counts; new platform module `verification`; own HTTP adapter, not `egress`; two OpenAPI files; generated console client; e2e in the new CI `stack` job.
+**Status:** Proposed; PO answered Q1-Q5 on 2026-12-02 (thinner cut). **HITL** (contracts, a new security-boundary path and a dependency line are lit).
+**Story:** Linear TES-? `[VS-A1] Echo end to end` · branch `tes-<N>-vs-a1-echo` · slice A = A1 (this), A2 (TES-66: verdict PASS/RISK, `snapshotRef`, Java echo records; lit), A3 (bad-input and engine-down errors).
+**Decisions taken by the PO (2026-12-01/02), not reopened:** echo only, no verdict; engine computes counts; new platform module `verification`; own HTTP adapter, not `egress`; two OpenAPI files; generated console client; e2e in the CI `stack` job; thinner cut; 4 MiB constant; Hey API 0.99.0; `vite` proxy until UI-5; no platform-to-engine auth until C16.
 **ADR:** [ADR-0010 platform-to-engine channel](../adr/0010-platform-to-engine-channel.md) (new, lit). Respects [ADR-0005](../adr/0005-ui-stack.md), [ADR-0006](../adr/0006-contract-codegen.md), [ADR-0008](../adr/0008-credential-broker-and-egress.md).
 
 ## 1. Goal
-One thin tracer bullet through every layer: a person picks an IR v0 snapshot file in the console, the platform checks it and forwards it to the engine, the engine reads it and returns an **echo** (`irVersion`, `snapshotRef`, entity counts), and the console shows that echo unchanged. It proves the wiring, the contracts, the generated client and the stack e2e job before any verdict logic exists.
+One thin tracer bullet through every layer: a person picks an IR v0 snapshot file in the console, the platform checks it and forwards it to the engine, the engine reads it and returns an **echo** (`irVersion` and entity counts), and the console shows that echo unchanged. It proves the wiring, the contracts, the generated client and the stack e2e job before any verdict logic exists.
 
 ## 2. Scope
 **In:**
-- Engine: one deep module `verify` behind `POST /verify` (strict read, generated snapshot model, counts, content hash).
-- Platform: module `verification` with `POST /api/verifications` (4 MiB cap, strict `IrJson` check, forward bytes unchanged, return echo) and the `EngineClient` port + `HttpEngineClient` adapter (ADR-0010).
-- IR: `echo.json` schema (shared echo body) + two echo goldens; Java echo records in `ir`; regenerated Pydantic.
-- Console: client generated from `platform.yaml` with Hey API; one page: file picker, send, loading state, generic error state, echo shown verbatim.
-- Stack: compose sets `TESSERACT_ENGINE_URL`; one browser e2e test run by the CI `stack` job.
+- Engine: one deep module `verify` behind `POST /verify` (strict read, generated snapshot model, counts).
+- Platform: module `verification` with `POST /api/verifications` (4 MiB cap, strict `IrJson` check, forward bytes unchanged) and the `EngineClient` port + `HttpEngineClient` adapter (ADR-0010). The engine's echo bytes pass through after a 64 KiB cap and a `Content-Type: application/json` check; no Java echo records in A1.
+- IR: `echo.json` schema (shared echo body) + two echo goldens; regenerated Pydantic.
+- Console: client generated from `platform.yaml` with Hey API; one page: file picker, Send, loading state, generic error state, echo shown verbatim.
+- Stack: compose sets `TESSERACT_ENGINE_URL`; one browser e2e test; the CI `stack` job (PR 54) also runs `pnpm test:stack`.
 
-**Out (named so nobody adds them):** any verdict or PASS/RISK rule (A2); error bodies, error messages per status, engine-down/timeout mapping (A3); authentication, CSRF and login (UI-7); serving the console from the platform (UI-5; A1 uses the `vite preview` proxy); persistence of snapshots or echoes; TanStack Query, React Router, MSW; snapshotRef producer for real reads (C3); engine-side body cap (A3); platform-to-engine authentication (ADR-0010 point 7, before C16).
+**Out (named so nobody adds them):** any verdict or PASS/RISK rule, `snapshotRef`/`contentHash`, Java echo records (all A2, TES-66); error bodies, per-status messages, engine-down/timeout mapping (A3); authentication, CSRF and login (UI-7); serving the console from the platform (UI-5); persistence; TanStack Query, React Router, MSW; engine-side body cap (A3); platform-to-engine authentication (ADR-0010 point 7, C16).
 
-## 3. Contracts (lit, written with this plan)
+## 3. Contracts (lit)
 | File | What |
 |---|---|
-| `contracts/ir/v0/echo.json` | **New** IR schema: `{counts: EntityCounts, irVersion, snapshotRef: SnapshotRef}`; `EntityCounts` has one required non-negative integer per `EntityType` value. Defined once; both OpenAPI files `$ref` it |
+| `contracts/ir/v0/echo.json` | **New** IR schema: `{counts: EntityCounts, irVersion}`; `EntityCounts` has one required non-negative integer per `EntityType` value. Defined once; both OpenAPI files `$ref` it. **Lands in QA's red commit**, not on `main` alone (ADR-0006 rule 7: alone it turns the engine freshness and golden-coverage tests red) |
 | `contracts/api/engine.yaml` | **New**, internal: `GET /health`, `POST /verify` (snapshot -> echo, 400) |
 | `contracts/api/platform.yaml` | **New**, public: `POST /api/verifications` (operationId `verifySnapshot`; snapshot -> echo, 400, 413) |
 
-Rules: OpenAPI 3.1.1; IR by relative `$ref` (`../ir/v0/*.json`); `echo.json` uses only C1 section 7 keywords. **Lock-step (ADR-0006 rule 7):** `echo.json` lands in the **story's** first commit together with its goldens, not on `main` alone: on its own it turns the engine freshness and golden-coverage tests red.
-
-**snapshotRef in A1 (Q1, recommendation):** `contentHash` = `sha256:` + hex SHA-256 of the exact request bytes the engine received; `snapshotId` = `upload-` + the first 16 hex digits of that hash. Deterministic, so goldens can hold it; C3 still owns the producer for real reads (C1 plan section 3). The console sends the file bytes unchanged and the platform forwards them unchanged, so the hash is the hash of the file.
+Rules: OpenAPI 3.1.1; IR by relative `$ref` (`../ir/v0/*.json`); `echo.json` uses only C1 section 7 keywords.
 
 ## 4. Files and modules per layer
 | Layer | Path | Change | Owner | Lit/dark |
 |---|---|---|---|---|
-| Contracts | `contracts/ir/v0/echo.json`, `contracts/api/{engine,platform}.yaml` | new (this plan) | Architect | lit |
-| Contracts | `contracts/ir/v0/golden/echo-minimal.json`, `echo-full.json` | expected echo of `snapshot-minimal.json` and `snapshot-full.json` (counts by hand, hash by `sha256sum` of the LF file) | QA, red commit | lit (PO reads) |
+| Contracts | `contracts/ir/v0/echo.json` | from the Orchestrator's copy, in the red commit | QA | lit |
+| Contracts | `contracts/ir/v0/golden/echo-minimal.json`, `echo-full.json` | expected echo of `snapshot-minimal.json` (all counts 0) and `snapshot-full.json` (counted by hand) | QA, red commit | lit (PO reads) |
 | Engine | `engine/src/tesseract_engine/verify.py` | **new deep module**: `verify(body: bytes) -> <generated echo model>`; reuses `strict_loads` and `ARRAYS` from `ir/verdict.py` | Python dev | dark |
 | Engine | `engine/src/tesseract_engine/main.py` | `POST /verify`: raw body -> `verify`; `ParseRejection`/`ValidationError` -> 400 with a fixed body, no input text | Python dev | dark |
-| Engine | `engine/src/tesseract_engine/ir/generated/echo.py` | regenerated by `codegen` (never hand-edited) | Python dev | dark (generated) |
-| Platform | `platform/.../ir/SnapshotEcho.java`, `EntityCounts.java` | hand-written records (ADR-0006), counts `>= 0` in compact constructors | Java dev | dark (structural test) |
+| Engine | `engine/src/tesseract_engine/ir/generated/echo.py` | regenerated by `codegen`, never hand-edited | Python dev | dark (generated) |
 | Platform | `platform/.../verification/package-info.java` | `@ApplicationModule(allowedDependencies = "ir")` | Java dev | lit |
-| Platform | `platform/.../verification/VerificationController.java` | `POST /api/verifications`: read <= 4 MiB + 1 from the stream (413 if more), `IrJson.read(bytes, Snapshot.class)` (400), `EngineClient.verify(bytes)`, return echo | Java dev | lit |
-| Platform | `platform/.../verification/EngineClient.java`, `HttpEngineClient.java` | port + `RestClient` adapter: one URL `tesseract.engine.url`, fresh request (body + `Content-Type`/`Accept` only), timeouts, 64 KiB response cap, `IrJson.read(.., SnapshotEcho.class)` | Java dev | lit (ADR-0010) |
+| Platform | `platform/.../verification/VerificationController.java` | read <= 4 MiB + 1 from the stream (413 if more), `IrJson.read(bytes, Snapshot.class)` (400), `EngineClient.verify(bytes)`, return its bytes as `application/json` | Java dev | lit |
+| Platform | `platform/.../verification/EngineClient.java`, `HttpEngineClient.java` | port + `RestClient` adapter: one URL `tesseract.engine.url`, fresh request (body + `Content-Type`/`Accept` only), connect/read timeouts, 64 KiB response cap, 200 + `application/json` required | Java dev | lit (ADR-0010) |
 | Platform | `platform/src/main/resources/application.*` | `tesseract.engine.url: ${TESSERACT_ENGINE_URL:http://localhost:8000}` | Java dev | dark |
 | Deploy | `deploy/local/docker-compose.yml` | platform env `TESSERACT_ENGINE_URL: http://engine:8000`; `depends_on: engine: service_healthy` | Platform | dark |
-| Web | `web/openapi-ts.config.ts`, `package.json` (`generate:api`, exact pin), `.prettierignore`/ESLint ignore for `src/api/generated/` | Hey API config | UI dev | **lit** (new dependency line, Q3) |
+| CI | `.github/workflows/` `stack` job (PR 54, `chore/ci-stack-job`) | after `compose up` and `tests/e2e/test_local_stack.py`: Node setup, `pnpm install --frozen-lockfile`, Playwright Chromium, `pnpm build`, `pnpm preview`, `pnpm test:stack` from `web/` | **Platform, in A1** | lit (CI) |
+| Web | `web/openapi-ts.config.ts`; `package.json`: `@hey-api/openapi-ts` **0.99.0** exact, dev only; scripts `generate:api`, `test:stack`; prettier/ESLint ignore `src/api/generated/` | Hey API config | UI dev | lit (dependency line) |
 | Web | `web/src/api/generated/` | generated from `contracts/api/platform.yaml`, committed | UI dev | dark (generated) |
-| Web | `web/vite.config.ts` | `preview.proxy['/api']` -> `process.env.TESSERACT_PLATFORM_URL ?? 'http://127.0.0.1:8080'` (not `VITE_`, so never inlined) | UI dev | dark |
-| Web | `web/src/features/verify-echo/EchoPage.tsx` (+ `App.tsx` renders it) | file input, Send (PR 52 `Button`), `Panel` with irVersion, snapshotId, contentHash and a counts table in response order; `aria-live` status | UI dev | dark (no verdict) |
-| Docs | `docs/adr/0004-baseline-versions.md` | Hey API line after the Orchestrator's `npm view` (Q3) | Architect | lit |
+| Web | `web/vite.config.ts` | `server.proxy` and `preview.proxy` `'/api'` -> `process.env.TESSERACT_PLATFORM_URL ?? 'http://localhost:8080'` (not `VITE_`, so never inlined) | UI dev | dark |
+| Web | `web/src/features/verify-echo/EchoPage.tsx` (+ `App.tsx` renders it) | file input, Send (PR 52 `Button`), `Panel` with `irVersion` and a counts table in response order; `aria-live` status | UI dev | dark (no verdict) |
+| Docs | `docs/adr/0004-baseline-versions.md` | Hey API line: 0.99.0, MIT, published 2026-09-30, dev only, peer `typescript` (npm facts from the Orchestrator, 2026-12-02) | Architect | lit |
 
-**Console rule:** the page sends the file's **bytes** (`Blob`/`ArrayBuffer`), never `JSON.parse` then `stringify`: that round trip would merge duplicate keys and round integers above 2^53 before the platform's strict check sees them. It displays values exactly as returned and sums nothing.
+**Hey API runtime check:** before installing, ui-dev checks whether the generated client imports a runtime package. If it does, ui-dev **stops**; the Orchestrator asks the PO (prod budget baseline 16). **UNVERIFIED** until then.
+
+**Console rule:** the page sends the file's **bytes** (`Blob`/`ArrayBuffer`), never `JSON.parse` then `stringify`: that round trip would merge duplicate keys and round integers above 2^53 before the platform's strict check sees them. It shows values exactly as returned and sums nothing.
 
 ## 5. Seams (public; QA tests only through these)
 | # | Seam | Used by |
 |---|---|---|
 | S1 | Browser on `vite preview` (proxy) -> real platform -> real engine (compose) | stack e2e (tracer) |
 | S2 | Engine HTTP `POST /verify` via FastAPI `TestClient` | engine tests |
-| S3 | Platform HTTP `POST /api/verifications` via MockMvc, with a stub `EngineClient` bean (`@TestConfiguration` or `@MockitoBean`, spring-test, no new dependency) | platform tests |
+| S3 | Platform HTTP `POST /api/verifications` via MockMvc, with a stub `EngineClient` bean (`@TestConfiguration` or `@MockitoBean`; spring-test, no new dependency) | platform tests |
 | S4 | `HttpEngineClient` against `MockRestServiceServer` (spring-test) | adapter tests |
 | S5 | Browser on `vite preview` with Playwright `page.route('/api/verifications')` (no stack) | console tests |
 | S6 | Structural, module and generator checks (existing harnesses) | contract tests |
 
 ## 6. QA test list, TDD order (red before green; only this slice)
-1. **Tracer (S1), `web/tests/stack/echo.spec.ts`:** pick `contracts/ir/v0/golden/snapshot-full.json`, Send; the page shows `irVersion` 0.1, every count from `golden/echo-full.json`, and `contentHash` = `sha256:` + SHA-256 of the file bytes (computed in the test with `node:crypto`). Runs only in the `stack` job (`tests/playwright.stack.config.ts`, `TESSERACT_WEB_BASE_URL`); the default `test:e2e` ignores `stack/**`.
+1. **Tracer (S1), `web/tests/stack/echo.spec.ts`:** pick `contracts/ir/v0/golden/snapshot-full.json`, Send; the page shows `irVersion` 0.1 and every count from `golden/echo-full.json`. Runs only via `pnpm test:stack` (`tests/playwright.stack.config.ts`, `TESSERACT_WEB_BASE_URL`); the default `test:e2e` ignores `stack/**`.
 2. (S2) `snapshot-minimal.json` bytes -> 200, body equals `golden/echo-minimal.json` (all eleven counts 0).
 3. (S2) `snapshot-full.json` bytes -> 200, body equals `golden/echo-full.json`.
-4. (S2) the same document with different whitespace -> same counts, different `contentHash` (hash covers bytes, not the tree).
-5. (S2) one parser negative (`invalid/duplicate-key.json`) and one schema negative (`invalid/extra-property.json`) -> 400; the body contains no input text.
-6. (S6) engine: echo goldens validate against `echo.json`; generated `echo.py` is fresh; `echo.json` uses only section 7 keywords (existing tests pick up the new file and goldens).
-7. (S3) golden bytes + stub returning the `echo-full` golden -> 200, body equals the golden; the stub received **exactly** the request bytes.
-8. (S3) body of 4 MiB + 1 byte, with and without `Content-Length` (chunked) -> 413; stub not called.
-9. (S3) `invalid/duplicate-key.json` and `invalid/extra-property.json` -> 400; stub not called; body contains no input text.
-10. (S4) adapter POSTs to `<url>/verify`; body bytes unchanged; headers limited to `Content-Type`, `Accept` (+ transport headers such as `Content-Length`); no `Authorization`, `Cookie`, `X-Vault-Token` even when the inbound request had them; echo parsed into `SnapshotEcho`.
-11. (S4) engine response over 64 KiB, non-200, or not a valid echo -> the adapter throws its own exception without body text (mapping to HTTP statuses is A3).
-12. (S6) `IrStructuralTest`: add `echo.json` to the area list and a root row `echo.json, SnapshotEcho` (extend `SchemaConformance` for `integer` if it lacks it: no IR schema used `integer` before).
-13. (S6) Modulith/ArchUnit: `verification` declares `allowedDependencies = {"ir"}`; no class in `verification` depends on `egress`, `credentials` or `wormhole`; only `verification` reads `tesseract.engine.url`.
-14. (S5) choosing a file and pressing Send posts the file's bytes unchanged (`request.postDataBuffer()` equals the file).
-15. (S5) while the response is pending the page shows a loading status and Send is disabled; the routed echo is shown verbatim.
-16. (S5) a routed 500 and a routed 413 show the error state (generic text; A3 refines it); no echo shown.
-17. (S6) regenerating the client into a temp directory gives no diff with `web/src/api/generated/` (UI-6 AC1, pulled forward).
-18. Existing `csp`, `offline`, config and budget tests stay green (QA updates the dependency allow-list test for the Hey API pin only).
+4. (S2) one parser negative (`invalid/duplicate-key.json`) and one schema negative (`invalid/extra-property.json`) -> 400; the body contains no input text.
+5. (S6) engine: echo goldens validate against `echo.json`; generated `echo.py` is fresh; `echo.json` uses only section 7 keywords (existing tests pick up the new file and goldens).
+6. (S3) golden bytes + stub returning the `echo-full` golden bytes -> 200, `application/json`, body **byte-equal** to the stub's bytes; the stub received **exactly** the request bytes.
+7. (S3) body of 4 MiB + 1 byte, with and without `Content-Length` (chunked) -> 413; stub not called.
+8. (S3) `invalid/duplicate-key.json` and `invalid/extra-property.json` -> 400; stub not called; body contains no input text.
+9. (S4) adapter POSTs to `<url>/verify`; body bytes unchanged; headers limited to `Content-Type`, `Accept` (+ transport headers such as `Content-Length`); no `Authorization`, `Cookie`, `X-Vault-Token` even when the inbound request had them; returns the response bytes unchanged.
+10. (S4) engine response over 64 KiB, non-200, or `Content-Type` not `application/json` -> the adapter throws its own exception without body text (mapping to HTTP statuses is A3).
+11. (S6) Modulith/ArchUnit: `verification` declares `allowedDependencies = {"ir"}`; no class in `verification` depends on `egress`, `credentials` or `wormhole`; only `verification` reads `tesseract.engine.url`.
+12. (S5) choosing a file and pressing Send posts the file's bytes unchanged (`request.postDataBuffer()` equals the file).
+13. (S5) while the response is pending the page shows a loading status and Send is disabled; the routed echo is shown verbatim.
+14. (S5) a routed 500 and a routed 413 show the error state (generic text; A3 refines it); no echo shown.
+15. (S6) regenerating the client into a temp directory gives no diff with `web/src/api/generated/` (UI-6 AC1, pulled forward).
+16. Existing `csp`, `offline`, config and budget tests stay green (QA updates the dependency allow-list test for the Hey API pin only).
 
 ## 7. Tasks (about 10 agent steps)
 | # | Task | Agent | Lit/dark |
 |---|---|---|---|
-| T0 | This plan, ADR-0010, `echo.json`, `engine.yaml`, `platform.yaml` | Architect | lit |
-| T1 | Orchestrator `npm view` for `@hey-api/openapi-ts` (newest stable <= today - 7 days, licence, deps, runtime package needed or not); Architect adds the ADR-0004 line | Orchestrator, Architect | lit |
-| T2 | Red commit: tests 1-18 + echo goldens + `echo.json` (lock-step) | QA | lit (goldens), tests dark |
+| T0 | This plan, ADR-0010, `engine.yaml`, `platform.yaml`, `echo.json` (held for T2) | Architect | lit |
+| T1 | ADR-0004 Hey API line (0.99.0) | Architect | lit |
+| T2 | Red commit: tests 1-16 + `echo.json` + echo goldens (lock-step) | QA | lit (contract + goldens), tests dark |
 | T3 | Engine `verify` module, endpoint, regenerated models | Python dev | dark |
-| T4 | Java echo records | Java dev | dark |
-| T5 | `verification` module, controller, port, adapter, config | Java dev | **lit** |
-| T6 | Compose env + `depends_on` | Platform | dark |
-| T7 | Hey API config, generated client, proxy, EchoPage | UI dev | lit (dependency) / dark (page) |
-| T8 | `stack` job runs `pnpm test:stack` from `web/` after `compose up` and `pnpm preview` (part of the Platform chore, coordinated) | Platform | lit (CI) |
-| T9 | Reviews (Greptile + code-reviewer), PO reads the lit diff, merge | Orchestrator, PO | HITL |
+| T4 | `verification` module, controller, port, adapter, config | Java dev | **lit** |
+| T5 | Compose env + `depends_on`; extend the `stack` job with `pnpm test:stack` | Platform | dark (compose) / **lit** (CI) |
+| T6 | Runtime-package check, then Hey API install, generated client, proxy, EchoPage | UI dev | lit (dependency) / dark (page) |
+| T7 | Reviews (Greptile + code-reviewer), PO reads the lit diff, merge | Orchestrator, PO | HITL |
 
-## 8. Size estimate
-Excluding generated code (`echo.py`, `web/src/api/generated/`), lockfiles and the T0 docs/contracts: engine ~45 + tests ~60; platform ~150 + tests ~170; web ~90 + tests ~80; goldens ~40; compose 3. **Total ~640, over the 400 guideline.** Tests are about half.
+Order: PR 52 and PR 54 merge first; T2 before T3-T6; T3-T6 in parallel worktrees on the story branch (at most 2 dev stories in flight still holds: this is one story).
 
-**Thinner vertical cut (Q4, recommended), still every layer:** A1 echoes **`irVersion` + counts only**; `snapshotRef` moves to A2, which needs it for the verdict anyway. Drops the hash logic, test 4, Q1 and the hash assertions (~50 lines). The platform returns the engine's bytes after the size cap and a `Content-Type` check instead of reading them into Java records, which move to A2 with the verdict (~60 lines, tests 11-12 shrink). The page shows counts only. Estimate **~470**: still over 400, so either way the Linear story must state a size exception (CLAUDE.md "Size limits"). A layer split (engine first, platform later) is **not** proposed.
+## 8. Size estimate and exception
+Excluding generated code (`echo.py`, `web/src/api/generated/`), lockfiles and the T0/T1 docs and contracts: engine ~40 + tests ~45; platform ~100 + tests ~140; web ~80 + tests ~95; goldens ~30; compose + CI ~15. **Total ~500 (range 450-550).**
+
+**Size exception (PO, 2026-12-02):** A1 exceeds the 400-line guideline because a tracer bullet must touch every layer and about half the lines are tests. The Linear story states this exception. If the diff passes ~550, the dev stops and reports; the proposed fallback (PO decides then) is to move tests 13-14 (loading/error states) to A3, never a layer split.
 
 ## 9. Risks
 | Risk | Mitigation |
 |---|---|
-| Hey API needs a runtime package, raising the prod budget (baseline 16) | T1 checks before T2; if yes, Q3 decides (budget +1 or fallback openapi-typescript per ADR-0005 D4) |
+| Generated client needs a runtime package (prod budget 16) | T6 checks first and stops; PO decides. **UNVERIFIED** |
 | Hey API cannot send a raw `Blob` body through the typed SDK | Use its lower-level generated client call with the raw body; still generated, no hand-written fetch. **UNVERIFIED** |
-| Hey API bundling of cross-file `$ref` (`../ir/v0/*.json`) | T1/T7 try it first; fallback: the generator gets a bundled copy produced by its own ref parser, never a hand-edited one. **UNVERIFIED** |
-| `SchemaConformance` has no `integer` mapping (no IR schema used it) | Test 12 extends it; QA change, small |
-| `echo.json` merged to `main` without the story turns engine tests red | Section 3 lock-step: Orchestrator commits it in the story branch, not in the plan PR |
+| Hey API handling of cross-file `$ref` (`../ir/v0/*.json`) | T6 tries it first; fallback: a bundled copy produced by its own ref parser, never hand-edited. **UNVERIFIED** |
+| Platform passes engine bytes through without typed parsing | Engine is our code and is tested against the golden; 64 KiB cap + `Content-Type` check; typed records arrive in A2 |
+| `echo.json` merged to `main` without the story turns engine tests red | Section 3: only in QA's red commit |
 | Unauthenticated `POST /api/verifications` | Local stack binds 127.0.0.1; nothing stored, no vendor call; UI-7 adds login before any shared deployment |
-| `stack` job not ready when A1 is | A1's DoD needs test 1 green in CI; A1 waits for the Platform chore rather than skipping it |
+| PR 54 (`stack` job) not merged when A1 is ready | A1's DoD needs test 1 green in CI; A1 waits rather than skipping it |
 | Engine has no body cap | Only the platform reaches it (ADR-0010); A3 adds the cap |
-| ADR number 0010 collides with PR 53 | Orchestrator renumbers on merge if needed |
+| `MockRestServiceServer.bindTo(RestClient.Builder)` and `RestClient` timeouts on Boot 4.2 | Recalled from Spring Framework 6.1 docs. **UNVERIFIED**; T4 confirms on the real classpath |
+| Generated Pydantic class name for `echo.json` | Whatever `codegen` emits; tests use the HTTP seam, not the class. **UNVERIFIED** |
 
-## 10. Open questions for the PO
-- **Q1 snapshotRef in A1:** accept `contentHash` over the exact received bytes and `snapshotId = upload-<first 16 hex>`? (Moot if Q4 is taken.)
-- **Q2 size cap:** 4 MiB for `POST /api/verifications` (golden-sized documents; real tenant snapshots come from C3, not uploads)? Constant, not configurable.
-- **Q3 client generator:** ADR-0005 D4 already chose **Hey API** (`@hey-api/openapi-ts`, exact pin, fallback openapi-typescript). It is a 0.x package, so every minor is a lit line under ADR-0004, and it must be at least 7 days old (D12). Approve adding it now (pulling UI-6 AC1/AC2 forward)? Version, licence and runtime-package need are **UNVERIFIED** until T1.
-- **Q4 size:** take the thinner cut (section 8), or keep the full echo with a stated size exception (~640 lines)?
-- **Q5 e2e serving:** A1 uses the `vite preview` proxy for same-origin `/api` until UI-5 serves the console from the platform. Acceptable?
+## 10. Answered (PO, 2026-12-02)
+- Q1 `snapshotRef`/`contentHash`: moved to A2 (TES-66).
+- Q2 size cap: 4 MiB constant, not configurable.
+- Q3 generator: `@hey-api/openapi-ts` 0.99.0, exact pin, dev only; ADR-0004 line goes with A1; runtime-package check as in section 4.
+- Q4 size: thinner cut, with the exception in section 8.
+- Q5 same origin: `vite` dev and preview proxy `/api` -> `localhost:8080` until UI-5.
+- Platform-to-engine auth: none until C16 (ADR-0010 point 7).
+
+No open questions remain for the PO; open items are the UNVERIFIED rows in section 9.
 
 ## 11. Definition of Done (A1 specifics)
-Tests 1-18 green locally and in CI (including the `stack` job); gates green; ADR-0010 accepted; ADR-0004 Hey API line approved; the container diagram in `diagrams/` shows the platform -> engine call outside `egress` (Architect updates it in draw.io if it does not).
+Tests 1-16 green locally and in CI, including the `stack` job; gates green; ADR-0010 accepted; ADR-0004 Hey API line approved; the container diagram in `diagrams/` shows the platform -> engine call outside `egress` (Architect updates it in draw.io if it does not).

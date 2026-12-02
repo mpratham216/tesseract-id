@@ -16,10 +16,11 @@ paths:
       operationId: verifySnapshot
       summary: Send one IR v0 snapshot through the engine and return its echo (VS-A1, no verdict)
       description: >-
-        The platform reads at most 4 MiB (4194304 bytes, VS-A1 plan Q2) of the body; it does not
+        The platform reads at most 4 MiB (4194304 bytes, a constant) of the body; it does not
         trust Content-Length alone. It checks the bytes strictly with `IrJson` as a `Snapshot`,
         then forwards the same bytes, unchanged, to the engine's `POST /verify` (ADR-0010) and
-        returns the engine's echo unchanged. Nothing is stored. No authentication in VS-A1 (local
+        passes the engine's echo bytes through unchanged after a response size cap and a
+        `Content-Type: application/json` check (VS-A2 adds Java records). Nothing is stored. No authentication in VS-A1 (local
         stack on 127.0.0.1 only; login is UI-7). Engine failures are mapped by VS-A3.
       requestBody:
         required: true
