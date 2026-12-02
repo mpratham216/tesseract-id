@@ -17,7 +17,7 @@ Third-party guidance, copied in at fixed commits. Agents **read these files by p
 
 ## Limits
 - `diagnosing-bugs`: local stack and synthetic data only: no vendor credentials in env vars, no captured tenant traffic or logs (even redacted), no live tenant. Tests belong to QA: a dev reports a missing regression test to QA and never edits QA's.
-- `tdd`: QA only. Its "horizontal slicing" warning is met by thin vertical slices; QA still commits all of a slice's failing tests first and never writes implementation. Its "confirm seams with the user" means the seams in the PO-approved plan.
+- `tdd`: QA only. Its "horizontal slicing" warning is met by thin vertical slices; QA still commits all of a slice's failing tests first and never writes implementation. Its "confirm seams with the user" means the seams in the PO-approved plan. Its Skill-tool references (`codebase-design`, `code-review`) do not apply to QA; seam-shape questions go to the Architect.
 - `codebase-design`: `DEEPENING.md` says to delete old tests; here nobody but QA deletes or changes a test.
 - `security-audit`: the two `.cjs` checkers refuse to run on Windows (no no-follow file open); running them on Linux is UNVERIFIED, so a full audit needs Node in WSL first. Source review only. Its rules allow running target code only in an OS sandbox with no network; we have not built one, so unproven items stay `needs_validation`. Reports go outside the repo. Never against a live tenant.
 
