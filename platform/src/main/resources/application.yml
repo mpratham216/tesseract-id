@@ -6,12 +6,23 @@ spring:
     url: ${TESSERACT_DB_URL:jdbc:postgresql://localhost:5432/tesseract}
     username: ${TESSERACT_DB_USER:tesseract}
     password: ${TESSERACT_DB_PASSWORD}
+  http:
+    # Boot's auto-configured builder only, i.e. the engine channel; egress builds its own
+    clients:
+      connect-timeout: 5s
+      read-timeout: 30s
+      redirects: dont-follow
+      imperative:
+        # HTTP/1.1 only: the JDK client default offers an h2c upgrade and adds headers
+        factory: simple
 management:
   endpoints:
     web:
       exposure:
         include: health
 tesseract:
+  engine:
+    url: ${TESSERACT_ENGINE_URL:http://localhost:8000}
   # egress.allowed-hosts is unset on purpose: empty allows no vendor or token host.
   vault:
     address: ${VAULT_ADDR:http://localhost:8200}

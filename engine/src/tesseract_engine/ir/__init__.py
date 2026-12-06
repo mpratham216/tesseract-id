@@ -2,13 +2,14 @@
 
 from pydantic import BaseModel
 
-from .generated import common, signin, snapshot, verdict
+from .generated import common, echo, signin, snapshot, verdict
 
 # Root document, as named in `contracts/ir/v0/invalid/index.json`.
 ROOTS: dict[str, type[BaseModel]] = {
     "snapshot.json": snapshot.IdentityIrV0Snapshot,
     "signin.json": signin.IdentityIrV0Signinbatch,
     "verdict.json": verdict.IdentityIrV0Verdict,
+    "echo.json": echo.IdentityIrV0SnapshotEcho,
     "common.json#/$defs/SnapshotRef": common.SnapshotRef,
 }
 
