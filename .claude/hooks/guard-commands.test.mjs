@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,11 +43,16 @@ test('blocks', () => {
     'git push --all origin',
     '& git push origin main',
     'git -C . push origin main',
+    'git push origin "main"',
+    "git push origin 'HEAD:main'",
   ]) {
     assert.ok(check(cmd, onStory), `should block: ${cmd}`);
   }
   assert.ok(check('git push', onMain), 'plain push on main');
   assert.ok(check('git push origin HEAD', onMain), 'HEAD push on main');
+  for (const cmd of ['git push origin 2>&1', 'git push > out.txt', 'git push -q >/dev/null 2>&1']) {
+    assert.ok(check(cmd, onMain), `should block on main: ${cmd}`);
+  }
 });
 
 test('allows', () => {
@@ -71,6 +76,7 @@ test('allows', () => {
     'uv run --locked pytest \\\n  -q',
     'git push -u origin tes-1-story 2>&1',
     'git commit --amend --no-edit',
+    'git push origin "tes-1-story" > out.txt',
   ]) {
     assert.equal(check(cmd, onStory), null, `should allow: ${cmd}`);
   }
@@ -85,4 +91,14 @@ test('hook protocol: exit 2 with reason, exit 0 otherwise', () => {
   assert.match(blocked.stderr, /Nobody pushes to main/);
   assert.equal(run('git status').status, 0);
   assert.equal(spawnSync('node', [script], { input: 'not json' }).status, 0);
+});
+
+test('hook still runs when started through a linked folder', () => {
+  const link = join(mkdtempSync(join(tmpdir(), 'guard-link-')), 'hooks');
+  symlinkSync(fileURLToPath(new URL('.', import.meta.url)), link, 'junction');
+  const res = spawnSync('node', [join(link, 'guard-commands.mjs')], {
+    input: JSON.stringify({ tool_input: { command: 'git push origin main' }, cwd: onStory }),
+    encoding: 'utf8',
+  });
+  assert.equal(res.status, 2);
 });

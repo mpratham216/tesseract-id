@@ -3,6 +3,7 @@
 // Exit 2 blocks the tool call and shows stderr to the agent. Anything unexpected exits 0
 // (fail open): CI and code review remain the real gates.
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,12 +11,14 @@ import { fileURLToPath } from 'node:url';
 const GATE = /^((\.[\\/])?gradlew(\.bat)?\b|uv\s+(lock|run)\b|pnpm\s+(install|format:check|lint|typecheck|build|test(:\w+)?)\b)/;
 const startsWithGate = (piece) => piece.split(/&&|\|\|/).some((s) => GATE.test(s.trim()));
 
-// Drops heredoc bodies, PowerShell here-strings, quoted strings and line continuations,
-// so commit messages and PR bodies never count as commands.
+// Drops heredoc bodies, PowerShell here-strings, quoted text with spaces and line continuations,
+// so commit messages and PR bodies never count as commands. A quoted single word ("main") keeps
+// its value, so quoting a refspec or path does not hide it.
 const unquote = (cmd) =>
   cmd
     .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\s|$)/g, '')
     .replace(/@'[\s\S]*?'@|@"[\s\S]*?"@/g, '""')
+    .replace(/"([^"\s\\]*)"|'([^'\s]*)'/g, '$1$2')
     .replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""')
     .replace(/[\\`]\r?\n/g, ' ');
 
@@ -48,7 +51,15 @@ export function check(command, cwd) {
       i++;
     }
     const verb = words[i];
-    const args = words.slice(i + 1);
+    // Redirections (`2>&1` splits at `&` into `2>`; `> out.txt`) are not git arguments.
+    const args = [];
+    for (let j = i + 1; j < words.length; j++) {
+      if (/^\d*[<>]/.test(words[j])) {
+        if (/^\d*[<>]+$/.test(words[j])) j++;
+        continue;
+      }
+      args.push(words[j]);
+    }
     const shortFlag = (letter) => args.some((w) => /^-[a-zA-Z]+$/.test(w) && w.includes(letter));
     if (verb === 'commit' && (args.includes('--no-verify') || shortFlag('n'))) return NO_VERIFY;
     if (verb !== 'push') continue;
@@ -71,7 +82,16 @@ export function check(command, cwd) {
   return null;
 }
 
-if (process.argv[1] && resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()) {
+// Node loads the main module by its real path, so compare real paths: a linked folder must still run the hook.
+const isMain = () => {
+  try {
+    return realpathSync(process.argv[1]).toLowerCase() === realpathSync(fileURLToPath(import.meta.url)).toLowerCase();
+  } catch {
+    return false;
+  }
+};
+
+if (process.argv[1] && isMain()) {
   let raw = '';
   process.stdin.on('data', (chunk) => (raw += chunk));
   process.stdin.on('end', () => {
