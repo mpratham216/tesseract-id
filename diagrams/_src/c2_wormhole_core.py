@@ -37,7 +37,7 @@ d.node("vault", 1130, 90, 240, 60, ["Vault KV v2", "read-only scoped token (S10)
 d.node("tok", 1130, 190, 240, 60, ["Vendor token endpoint", "the only POST, one exact URI"], "blue")
 d.node("api", 1130, 300, 240, 60, ["Vendor API", "untrusted input · mock in C2"], "blue")
 d.node("eng", 1130, 420, 240, 80,
-       ["tesseract-engine", "no API to the platform in C2", "no Vault address, token or route"], "grey", dashed=True)
+       ["tesseract-engine", "called by verification, not egress", "no Vault address, token or route"], "grey", dashed=True)
 d.edge("e10", "egr", "vault", [(1010, 190), (1070, 190), (1070, 120), (1130, 120)])
 d.edge("e11", "egr", "tok", [(1010, 220), (1130, 220)])
 d.edge("e12", "egr", "api", [(1010, 250), (1070, 250), (1070, 330), (1130, 330)])
