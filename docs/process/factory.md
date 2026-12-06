@@ -14,7 +14,7 @@ How every story moves from issue to `main`. [CLAUDE.md](../../CLAUDE.md) keeps t
    - **`code-reviewer`** (Opus, read-only) returns APPROVE / REQUEST_CHANGES and answers every Greptile (or backup) finding: agree (fix required) or dismiss with a reason. The dev replies on the PR thread for each finding it fixes.
    - The reviewer runs on a different model from the dev where possible; **when dev and code-reviewer share a model, PO review (step 7) is mandatory**, even for dark stories. Neither Greptile nor the backup replaces that rule.
 7. **Human review:** Product Owner reads the diff if the story is lit (or per step 6).
-8. **Merge:** story PR into `main` with a merge commit (never squash, so QA's commit stays visible); the branch is deleted automatically.
+8. **Merge:** story PR into `main` with a merge commit (never squash, so QA's commit stays visible); the branch is deleted automatically. **AFK slice:** the Orchestrator merges without asking the PO once CI is green on the latest commit, code-reviewer returns APPROVE with HUMAN REVIEW REQUIRED: no, and Greptile (or the backup) has reviewed the latest commit with no open finding (PO, 2026-12-02). **HITL slice:** merge only after its named human step (and step 7 when it applies).
 9. **Regression:** QA runs the full suite and the local stack; exploratory testing.
 10. **Sprint review:** weekly demo every **Saturday 2:00 PM IST**, run by the Project Manager (scheduled task `weekly-sprint-demo`): a run-through of every agent's work that week, the report `docs/sprints/sprint-NN.md` (PR into `main`), and next week's goals.
 
@@ -51,5 +51,5 @@ Per-story model override: label `model:opus` on the Linear issue; the Orchestrat
 ## Tracker
 - **Linear** is the only tracker: workspace `tesseract-id`, team **TES**, one Linear project per component (`C0 Foundations`, ...). GitHub Issues are not used (#1-#9 are historical and point to Linear).
 - Story title `[CN-SM] Short title`; body per `.github/ISSUE_TEMPLATE/story.md` (kept as the story format).
-- Labels: group **Lights** (`Lit` / `Dark`), group **Agent** (`<role>`), and `model:opus` (override).
+- Labels: group **Lights** (`Lit` / `Dark`), group **Slice** (`AFK` / `HITL`), group **Agent** (`<role>`), and `model:opus` (override).
 - Statuses: Backlog -> Todo (= Ready: plan approved) -> In Progress -> In Review -> Done (DoD met). PO reviews are Linear issues assigned to the PO.
