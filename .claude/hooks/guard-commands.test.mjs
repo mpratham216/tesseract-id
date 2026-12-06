@@ -32,6 +32,17 @@ test('blocks', () => {
     'uv run --locked ruff check . ; uv run --locked pytest',
     '.\\gradlew.bat spotlessCheck; .\\gradlew.bat build',
     'pnpm lint; pnpm typecheck',
+    'pnpm lint; echo done',
+    'uv run --locked ruff check .\nuv run --locked pytest',
+    'git commit -m "x" --no-verify',
+    'git commit -nm x',
+    'git commit -anm x',
+    'git -c core.hooksPath=/dev/null commit -m x',
+    'git push -uf origin tes-1-story',
+    'git push --mirror origin',
+    'git push --all origin',
+    '& git push origin main',
+    'git -C . push origin main',
   ]) {
     assert.ok(check(cmd, onStory), `should block: ${cmd}`);
   }
@@ -51,6 +62,15 @@ test('allows', () => {
     'cd engine && uv run --locked pytest',
     'echo a; echo b',
     "gh pr create --body-file - <<'EOF'\nIt blocks `;`-chained `uv run`; and git push origin main in prose.\nEOF",
+    "cat > f <<'EOF'\nuv run a; uv run b\ngit push origin main\nEOF",
+    "$env:JAVA_HOME='C:\\jdk-25'; .\\gradlew.bat spotlessCheck build",
+    'cd engine; uv run --locked pytest',
+    'git commit -m "fix; uv run now locked"',
+    "git commit -m 'Gates green; pnpm lint clean'",
+    "git commit -m @'\nuv run x; uv run y --no-verify\n'@",
+    'uv run --locked pytest \\\n  -q',
+    'git push -u origin tes-1-story 2>&1',
+    'git commit --amend --no-edit',
   ]) {
     assert.equal(check(cmd, onStory), null, `should allow: ${cmd}`);
   }

@@ -6,10 +6,18 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Matched only at the start of a command, so text in PR bodies or commit messages does not trip it.
+// Matched only at the start of a command, after quoted text is removed.
 const GATE = /^((\.[\\/])?gradlew(\.bat)?\b|uv\s+(lock|run)\b|pnpm\s+(install|format:check|lint|typecheck|build|test(:\w+)?)\b)/;
 const startsWithGate = (piece) => piece.split(/&&|\|\|/).some((s) => GATE.test(s.trim()));
-const COMMIT_MESSAGE_FLAG = /^(-m|-F|-am|--message(=.*)?|--file(=.*)?)$/;
+
+// Drops heredoc bodies, PowerShell here-strings, quoted strings and line continuations,
+// so commit messages and PR bodies never count as commands.
+const unquote = (cmd) =>
+  cmd
+    .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\s|$)/g, '')
+    .replace(/@'[\s\S]*?'@|@"[\s\S]*?"@/g, '""')
+    .replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""')
+    .replace(/[\\`]\r?\n/g, ' ');
 
 function currentBranch(cwd) {
   try {
@@ -19,33 +27,44 @@ function currentBranch(cwd) {
   }
 }
 
+const NO_VERIFY = 'Never skip the git hooks (--no-verify, core.hooksPath).';
+
 export function check(command, cwd) {
-  const pieces = command.split(';').filter((p) => p.trim());
-  if (pieces.length > 1 && pieces.some(startsWithGate)) {
-    return 'Gate commands must run one per call, never chained with ";" (it hides failures). See CLAUDE.md, Gates.';
+  const text = unquote(command);
+  // A gate is fine as the last piece (setup such as `$env:JAVA_HOME=...; .\gradlew.bat build`);
+  // a gate followed by anything else hides its exit code.
+  const pieces = text.split(/;|\r?\n/).filter((p) => p.trim());
+  if (pieces.slice(0, -1).some(startsWithGate)) {
+    return 'A gate command followed by ";" or a new line hides its failure: run each gate in its own call. Setup before a gate is fine. See CLAUDE.md, Gates.';
   }
-  for (const segment of command.split(/&&|\|\||;|\||\r?\n/)) {
+  for (const segment of text.split(/&&|\|\||;|\||&|\r?\n/)) {
     const words = segment.trim().split(/\s+/);
-    // shortcut: only a segment that starts with `git` counts, so `git -C dir push` is not checked.
     if (words[0] !== 'git') continue;
-    const verb = words[1];
-    const args = words.slice(2);
-    if (verb === 'commit') {
-      const message = args.findIndex((w) => COMMIT_MESSAGE_FLAG.test(w));
-      const flags = message < 0 ? args : args.slice(0, message);
-      if (flags.includes('--no-verify') || flags.includes('-n')) return 'Never skip the git hooks (--no-verify).';
+    let i = 1;
+    let dir = cwd;
+    while (words[i]?.startsWith('-')) {
+      if (words[i] === '-C') dir = resolve(cwd, words[++i] ?? '.');
+      else if (words[i] === '-c' && /^core\.hookspath=/i.test(words[++i] ?? '')) return NO_VERIFY;
+      i++;
     }
+    const verb = words[i];
+    const args = words.slice(i + 1);
+    const shortFlag = (letter) => args.some((w) => /^-[a-zA-Z]+$/.test(w) && w.includes(letter));
+    if (verb === 'commit' && (args.includes('--no-verify') || shortFlag('n'))) return NO_VERIFY;
     if (verb !== 'push') continue;
-    if (args.includes('--no-verify')) return 'Never skip the git hooks (--no-verify).';
-    if (args.some((w) => /^(-f|--force(-with-lease|-if-includes)?(=.*)?|\+.*)$/.test(w))) {
+    if (args.includes('--no-verify')) return NO_VERIFY;
+    if (shortFlag('f') || args.some((w) => /^(--force(-with-lease|-if-includes)?(=.*)?|\+.*)$/.test(w))) {
       return 'Force-push is not allowed: never rewrite pushed history (QA\'s commit stays). Add a new commit instead.';
+    }
+    if (args.includes('--mirror') || args.includes('--all')) {
+      return '--mirror and --all push main too: push only the story branch.';
     }
     const refspecs = args.filter((w) => !w.startsWith('-')).slice(1);
     if (refspecs.some((r) => /(^|:)(refs\/heads\/)?main$/.test(r))) {
       return 'Nobody pushes to main: push the story branch and open a PR. See docs/process/factory.md.';
     }
-    // shortcut: uses the hook's cwd, so `cd other && git push` checks the wrong repo; CI and review still catch it.
-    if ((refspecs.length === 0 || refspecs.includes('HEAD')) && currentBranch(cwd) === 'main') {
+    // shortcut: a plain push is checked against the hook's cwd (or -C), so `cd other && git push` checks the wrong repo; CI and review still catch it.
+    if ((refspecs.length === 0 || refspecs.includes('HEAD')) && currentBranch(dir) === 'main') {
       return 'You are on main: nobody pushes to main. Create a story branch and open a PR.';
     }
   }

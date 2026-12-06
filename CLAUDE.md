@@ -29,7 +29,7 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 Every story runs the 10-step factory in [docs/process/factory.md](docs/process/factory.md): story, approved plan, QA's failing tests first, dev in its own worktree, gates, two code reviews, PO review if lit or same-model, merge commit, regression, sprint review. The branching rules, the agent roster (who may edit what) and the Linear tracker rules are there too: read it before you plan, branch, commit, review or hand back.
 - Branch `tes-<N>-<slug>` from `main` (chores: `chore/<slug>`). `main` changes only by a PR with a merge commit. QA's commit is first and is never rewritten.
 - Conventional Commits with the story id as scope (`feat(c0-s3): ...`). The `Co-Authored-By` trailer names the model you actually ran on.
-- `.claude/hooks/guard-commands.mjs` blocks pushes to `main`, force-pushes, `--no-verify` and `;`-chained gate commands. If it blocks you, change the command; never work around the hook.
+- `.claude/hooks/guard-commands.mjs` blocks pushes to `main`, force-pushes, `--no-verify` and gate commands followed by `;` or a new line (setup before a gate is fine). If it blocks you, change the command; never work around the hook.
 
 **Definition of Ready:** acceptance criteria, an approved plan, named contracts.
 **Definition of Done:** QA's tests pass · gates and CI green · code review passed (code-reviewer APPROVE, no open Greptile or backup finding, plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
