@@ -50,6 +50,7 @@ test('allows', () => {
     'uv run --locked pytest',
     'cd engine && uv run --locked pytest',
     'echo a; echo b',
+    "gh pr create --body-file - <<'EOF'\nIt blocks `;`-chained `uv run`; and git push origin main in prose.\nEOF",
   ]) {
     assert.equal(check(cmd, onStory), null, `should allow: ${cmd}`);
   }
