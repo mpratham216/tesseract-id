@@ -1,0 +1,67 @@
+// Run: node --test .claude/hooks/guard-commands.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { check } from './guard-commands.mjs';
+
+const repoOn = (branch) => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'));
+  execFileSync('git', ['init', '-q', '-b', branch], { cwd: dir });
+  return dir;
+};
+const onMain = repoOn('main');
+const onStory = repoOn('tes-1-story');
+
+test('blocks', () => {
+  for (const cmd of [
+    'git push origin main',
+    'git push origin HEAD:main',
+    'git push origin tes-1:refs/heads/main',
+    'cd x && git push -u origin main',
+    'git push --force origin tes-1-story',
+    'git push -f',
+    'git push --force-with-lease origin tes-1-story',
+    'git push origin +tes-1-story',
+    'git push --no-verify origin tes-1-story',
+    'git commit --no-verify -m "x"',
+    'git commit -n -m "x"',
+    'uv run --locked ruff check . ; uv run --locked pytest',
+    '.\\gradlew.bat spotlessCheck; .\\gradlew.bat build',
+    'pnpm lint; pnpm typecheck',
+  ]) {
+    assert.ok(check(cmd, onStory), `should block: ${cmd}`);
+  }
+  assert.ok(check('git push', onMain), 'plain push on main');
+  assert.ok(check('git push origin HEAD', onMain), 'HEAD push on main');
+});
+
+test('allows', () => {
+  for (const cmd of [
+    'git push -u origin tes-1-main-thing',
+    'git push origin chore/agent-guardrails',
+    'git push',
+    'git commit -m "fix -n flag; and --no-verify text"',
+    'git fetch origin main',
+    'git switch main',
+    'uv run --locked pytest',
+    'cd engine && uv run --locked pytest',
+    'echo a; echo b',
+  ]) {
+    assert.equal(check(cmd, onStory), null, `should allow: ${cmd}`);
+  }
+});
+
+test('hook protocol: exit 2 with reason, exit 0 otherwise', () => {
+  const script = fileURLToPath(new URL('./guard-commands.mjs', import.meta.url));
+  const run = (command) =>
+    spawnSync('node', [script], { input: JSON.stringify({ tool_input: { command }, cwd: onStory }), encoding: 'utf8' });
+  const blocked = run('git push origin main');
+  assert.equal(blocked.status, 2);
+  assert.match(blocked.stderr, /Nobody pushes to main/);
+  assert.equal(run('git status').status, 0);
+  assert.equal(spawnSync('node', [script], { input: 'not json' }).status, 0);
+});
