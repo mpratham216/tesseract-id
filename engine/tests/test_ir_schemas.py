@@ -32,6 +32,7 @@ SCHEMAS = [
     "snapshot.json",
     "signin.json",
     "verdict.json",
+    "echo.json",
 ]
 SNAPSHOTS = [
     "snapshot-minimal.json",
@@ -47,6 +48,8 @@ GOLDENS = {
     "verdict-pass.json": "verdict.json",
     "verdict-fail.json": "verdict.json",
     "verdict-risk.json": "verdict.json",
+    "echo-minimal.json": "echo.json",
+    "echo-full.json": "echo.json",
 }
 OPTIONAL = {"memberKinds", "federation"}  # the only optional properties these goldens use
 STATE_ARRAYS = {
@@ -697,3 +700,11 @@ def test_timestamp_pattern_rejects(bad: str) -> None:
     assert is_valid(document, "snapshot.json")
     document["startedAt"] = bad
     assert not is_valid(document, "snapshot.json")
+
+
+def test_echo_counts_has_exactly_one_property_per_entity_type() -> None:
+    """VS-A1 test 5: EntityCounts and the EntityType enum cannot drift apart."""
+    counts = schema("echo.json")["$defs"]["EntityCounts"]
+    entity_types = schema("common.json")["$defs"]["EntityType"]["enum"]
+    assert sorted(counts["properties"]) == sorted(entity_types)
+    assert sorted(counts["required"]) == sorted(entity_types)

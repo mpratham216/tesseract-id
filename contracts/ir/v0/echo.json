@@ -1,0 +1,36 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Identity IR v0: Snapshot echo",
+ "description": "VS-A1: what the engine read from one snapshot. No verdict and no snapshotRef (both arrive in VS-A2, TES-66). The engine computes every count; the platform passes the bytes through and the console shows them unchanged. Shared by contracts/api/engine.yaml and contracts/api/platform.yaml.",
+ "type": "object",
+ "properties": {
+  "counts": {"$ref": "#/$defs/EntityCounts"},
+  "irVersion": {"$ref": "common.json#/$defs/IrVersion"}
+ },
+ "required": ["counts", "irVersion"],
+ "additionalProperties": false,
+ "$defs": {
+  "EntityCounts": {
+   "description": "Number of items in each snapshot entity array, one property per EntityType value (common.json), all required.",
+   "type": "object",
+   "properties": {
+    "authMethodPolicy": {"type": "integer", "minimum": 0},
+    "authStrength": {"type": "integer", "minimum": 0},
+    "caPolicy": {"type": "integer", "minimum": 0},
+    "device": {"type": "integer", "minimum": 0},
+    "domain": {"type": "integer", "minimum": 0},
+    "group": {"type": "integer", "minimum": 0},
+    "groupMembership": {"type": "integer", "minimum": 0},
+    "namedLocation": {"type": "integer", "minimum": 0},
+    "roleAssignment": {"type": "integer", "minimum": 0},
+    "user": {"type": "integer", "minimum": 0},
+    "userAuthMethods": {"type": "integer", "minimum": 0}
+   },
+   "required": [
+    "authMethodPolicy", "authStrength", "caPolicy", "device", "domain", "group",
+    "groupMembership", "namedLocation", "roleAssignment", "user", "userAuthMethods"
+   ],
+   "additionalProperties": false
+  }
+ }
+}
