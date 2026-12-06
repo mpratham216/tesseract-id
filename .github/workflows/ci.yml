@@ -129,9 +129,6 @@ jobs:
           cache-dependency-glob: engine/uv.lock
       # The test builds, starts, health-checks and tears down the stack itself.
       - run: uv run --project engine --locked pytest tests/e2e/test_local_stack.py
-      - name: Compose logs
-        if: failure()
-        run: $COMPOSE logs --no-color --tail 200
       - name: Teardown
         if: always()
         run: $COMPOSE down -v --remove-orphans
