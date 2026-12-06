@@ -50,7 +50,7 @@ Adopting any of these later is a lit change, recorded here.
 | Spring Data JDBC | `JdbcClient` (`spring-boot-starter-jdbc`, already declared) | Revisit on a measured need |
 | jqwik | Seeded generators in JUnit | Only once JUnit 6 support is verified |
 
-C2 expects no new runtime dependency. Whether Jackson 3 is already on the platform classpath is UNVERIFIED until S2/S7 record it.
+C2 expects no new runtime dependency. **VS-A1 (TES-65, PO 2026-12-06):** `spring-boot-starter-restclient`, Boot-managed (no version of its own, so no new line and no D12 age question), for the auto-configured `RestClient.Builder` used by `verification.HttpEngineClient` ([ADR-0010](0010-platform-to-engine-channel.md) point 3). Whether Jackson 3 is already on the platform classpath is UNVERIFIED until S2/S7 record it.
 
 ## Python plane (resolved in C0-S4, story #4, approved by review)
 Versions: `engine/uv.lock` and `engine/pyproject.toml` on the C0-S4 branch (**VERIFIED**, own lockfile). Behaviour and provenance claims cite the installed package files, checked by the Orchestrator and the Code Reviewer on 2026-11-22: Starlette 1.10.0 `starlette/testclient.py` (imports `httpx2` first, warns on `httpx`) and `httpx2-2.16.2.dist-info/METADATA` (github.com/pydantic/httpx2, author Tom Christie). `pyproject.toml` uses `~=` floors at these lines.
