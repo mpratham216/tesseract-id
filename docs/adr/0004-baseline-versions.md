@@ -1,6 +1,6 @@
 # ADR-0004: Baseline versions for C0 and Spring Boot 4 test APIs
 
-- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn. **2026-11-23 (C0-S6, TES-10):** CI actions and rule 8. **2026-11-24 (TES-20):** web plane (lit: the PO reads it with the UI plan). **2026-11-25 (TES-23, PR #24 review):** web lint, format and type lines, Proposed until the PO reads them.
+- **Status:** Decisions D2 (Spring Boot 4.2.x, Spring Modulith 2.2.x) and D3 (ruff 0.17.x) taken by the Product Owner on 2026-11-22; the ADR as a whole becomes Accepted when the PO approves C0-S1. Versions resolved in C0-S3/C0-S4 are recorded below. **2026-11-23 (C0-S5, TES-9):** added container images, the image upgrade rule (decision 7) and uvicorn. **2026-11-23 (C0-S6, TES-10):** CI actions and rule 8. **2026-11-24 (TES-20):** web plane (lit: the PO reads it with the UI plan). **2026-11-25 (TES-23, PR #24 review):** web lint, format and type lines, Proposed until the PO reads them. **2026-12-01 (UI-3a, TES-27):** UI-3a web lines, approved by the PO 2026-12-01 (font option B); versions, licences and peers VERIFIED with `npm view` on 2026-12-01.
 - **Date:** 2026-11-22
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C0-S1] https://github.com/mpratham216/tesseract-id/issues/1 · [C0 plan](../plans/C0-foundations.md)
@@ -50,7 +50,7 @@ Adopting any of these later is a lit change, recorded here.
 | Spring Data JDBC | `JdbcClient` (`spring-boot-starter-jdbc`, already declared) | Revisit on a measured need |
 | jqwik | Seeded generators in JUnit | Only once JUnit 6 support is verified |
 
-C2 expects no new runtime dependency. Whether Jackson 3 is already on the platform classpath is UNVERIFIED until S2/S7 record it.
+C2 expects no new runtime dependency. **VS-A1 (TES-65, PO 2026-12-06):** `spring-boot-starter-restclient`, Boot-managed (no version of its own, so no new line and no D12 age question), for the auto-configured `RestClient.Builder` used by `verification.HttpEngineClient` ([ADR-0010](0010-platform-to-engine-channel.md) point 3). Whether Jackson 3 is already on the platform classpath is UNVERIFIED until S2/S7 record it.
 
 ## Python plane (resolved in C0-S4, story #4, approved by review)
 Versions: `engine/uv.lock` and `engine/pyproject.toml` on the C0-S4 branch (**VERIFIED**, own lockfile). Behaviour and provenance claims cite the installed package files, checked by the Orchestrator and the Code Reviewer on 2026-11-22: Starlette 1.10.0 `starlette/testclient.py` (imports `httpx2` first, warns on `httpx`) and `httpx2-2.16.2.dist-info/METADATA` (github.com/pydantic/httpx2, author Tom Christie). `pyproject.toml` uses `~=` floors at these lines.
@@ -107,6 +107,25 @@ Checked by web search on 2026-11-24 (official pages read through search summarie
 - **UI-2b:** Playwright 1.65 Docker images ship Node 26, so that image must be given Node 24.22.3, or the difference recorded here.
 - Playwright asks for the latest 24.x, so Node security patches should be taken promptly (patch = dark, minor = lit, decision 4).
 
+### UI-3a additions (TES-27, approved by the PO 2026-12-01 with font option B; lit, the PO reads the PR)
+The smallest set for tokens, four components, stories in Vitest with axe, one font and one icon set. Drafted by the Architect; versions, licences, dependencies and peer ranges **VERIFIED** with `npm view` by the Orchestrator on 2026-12-01. **Version rule:** newest stable version published **on or before 2026-11-24** (7 days, D12), except Storybook addons, which match `storybook` 10.6.7. Exact pins in `package.json`; later bumps follow decision 4.
+
+| Package | Dev / prod | Pin | Published | Licence | Why |
+|---|---|---|---|---|---|
+| `tailwindcss` | dev (compiled to static CSS at build) | 4.3.5 (line 4.3, framework) | 2026-11-06 | MIT | D2 |
+| `@tailwindcss/vite` | dev | 4.3.5 | 2026-11-06 | MIT | Vite plugin; peer `vite ^5.2.0 \|\| ^6 \|\| ^7 \|\| ^8` (Vite 8 OK) |
+| `@base-ui/react` | **prod** | 1.9.0 (line 1.x) | 2026-10-09 | MIT | D2 primitives (Button, `useRender`). Optional peers `date-fns`, `@date-fns/tz` not installed |
+| `lucide-react` | **prod** | 1.79.0 (line 1.x) | 2026-11-24 | ISC | The one icon set; no dependencies; tree-shaken per icon |
+| `vitest` | dev | 5.1.1 (line 5.1, toolchain; **not 4.1** as first drafted) | 2026-11-18 | MIT | `test:stories` runner; peer `vite ^6.4 \|\| ^7 \|\| ^8` |
+| `@vitest/browser-playwright` | dev | 5.1.1 | 2026-11-18 | MIT | Browser provider (real Chromium); brings `@vitest/browser` 5.1.1 |
+| `@storybook/addon-vitest` | dev | 10.6.7 (= `storybook`) | — | MIT | Stories as Vitest tests; peer `vitest ^4 \|\| ^5` |
+| `@storybook/addon-a11y` | dev | 10.6.7 (= `storybook`) | — | MIT | axe per story; brings `axe-core` (MPL-2.0, already in the lockfile, dev only) |
+| `playwright` | dev | 1.65.1 (= `@playwright/test` and the CI image) | 2026-11-13 | Apache-2.0 | Peer of the browser provider |
+
+- **Font (P11, PO decides).** Option A **Selawik** (Microsoft's metric-compatible Segoe UI replacement, SIL OFL 1.1). VERIFIED 2026-12-01 via the GitHub API: the repo has no font files, only `Selawik_Release.zip` as a release asset; the licence **reserves the font name "Selawik"**, so a converted (e.g. woff2) file may not keep the name. We would commit the unmodified TTFs from the zip plus `LICENSE.txt` under `web/src/assets/fonts/` and record their SHA-256 here. Option B **`@fontsource-variable/open-sans` 5.3.0** (OFL-1.1, no dependencies, published 2026-07-19): woff2 via npm with a lockfile integrity hash, prod, +1 package. **PO chose B (2026-12-01).**
+- **Skipped (each is a later line here if a story needs it):** `class-variance-authority`, `clsx`, `tailwind-merge` (copied shadcn code is adapted: variants as a plain object, classes joined by hand), `tw-animate-css` and any animation library, `@storybook/addon-docs`, `@vitest/coverage-v8`, `jsdom`/`happy-dom` (browser mode instead), `@testing-library/*`, a second icon set.
+- **Install scripts:** `@tailwindcss/oxide` 4.3.5 has no install or postinstall script (native binaries come as optional platform packages), so `allowBuilds` needs no new entry. If pnpm asks for one, stop: that is a lit line.
+
 ## Container images (local stack, C0-S5)
 Pinned in `deploy/local/`. Digests **VERIFIED**: read from `docker pull` by the Platform engineer on 2026-11-23. Upgrade rule: decision 7.
 
@@ -143,7 +162,10 @@ Pinned in `.github/workflows/ci.yml`. SHAs **VERIFIED**: read with `git ls-remot
 - OSV-Scanner covers `engine/uv.lock` and, from UI-2b, `web/pnpm-lock.yaml`; the platform is not scanned until Gradle gets a lockfile (follow-up).
 - **Accepted risk:** OSV ignores **GHSA-g3hv-75wg-m249** (medium; `minimatch` 10.2.6 via `glob@13.0.7` via Storybook's docgen plugin `@joshwooding/vite-plugin-react-docgen-typescript` 0.7.0; dev-only, never shipped) until **2027-01-31**, via `scripts/osv-scanner.toml` passed with `--config=`. No fix: minimatch 11 makes glob 13 silently match nothing, there is no patched 10.x, Storybook 10.6.x requires the plugin at `^0.7.0`, and plugin 0.9.1 drops glob but is outside that range. Revisit when Storybook allows plugin `>=0.9` or on expiry. `ignoreUntil` is deprecated in osv-scanner v2.7.1 (new name `effectiveUntil`), and the ignore ends at the start of that date. PO accepted 2026-11-30 (PR 48).
 - **Accepted risk:** OSV ignores **GHSA-qxr8-q827-836c** (medium; `glob` 13.0.7 `ignore` patterns lack the brace-expansion limit; same dev-only Storybook docgen path as above) until **2027-01-31**, via `scripts/osv-scanner.toml`. No fix in range: the fix is glob 14.0.6 and the plugin needs `^13`; we pass no `ignore` patterns from input. PO accepted 2026-12-01.
-- **D12 exception (ADR-0005 rule 10):** `cross-spawn` **7.1.0** (published 2026-11-28) for **GHSA-ghv9-86vm-4v8m** (critical: command injection on Windows when spawning batch files; dev only, via `eslint`), PO approved 2026-12-01. Set by `overrides` + `minimumReleaseAgeExclude` in `web/pnpm-workspace.yaml`; remove both once 7.1.0 is 7 days old (2026-12-05).
+- **D12 exception (ADR-0005 rule 10):** `cross-spawn` **7.1.0** (published 2026-11-28) for **GHSA-ghv9-86vm-4v8m** (critical: command injection on Windows when spawning batch files; dev only, via `eslint`), PO approved 2026-12-01. Set by `overrides` + `minimumReleaseAgeExclude` in `web/pnpm-workspace.yaml`; remove both once 7.1.0 is 7 days old (2026-12-05). **Ended 2026-12-06:** exclude removed and override moved to 7.1.1 (next line).
+- **Accepted risk:** OSV ignores **GHSA-c6wh-w8c3-cv3g** (medium; `glob` 13.0.7; same dev-only Storybook docgen path as GHSA-qxr8-q827-836c) until **2027-01-05**, via `scripts/osv-scanner.toml`. No fix in range: the fix is glob 14.0.6 and the plugin needs `^13`; we pass only our own fixed glob patterns. PO accepted 2026-12-06.
+- **Accepted risk:** OSV ignores **GHSA-c859-jr93-m5j4** (medium; `minimatch` 10.2.6 `escape()` output can match more or less than the literal input; same dev-only Storybook docgen path as GHSA-g3hv-75wg-m249) until **2027-01-05**, via `scripts/osv-scanner.toml`. No fix in range: the fix is minimatch 11.0.8 and glob 13 breaks on minimatch 11; we never call `minimatch.escape()`. PO accepted 2026-12-06.
+- **D12 exception (ADR-0005 rule 10):** `minimatch` **11.0.10** (published 2026-11-30) for **GHSA-3924-r96c-gp9w** (low; dev only, via `eslint` and `typescript-eslint`), PO approved 2026-12-06. Set by `overrides` (`minimatch@^11`) + `minimumReleaseAgeExclude` in `web/pnpm-workspace.yaml`; remove the exclude once 11.0.10 is 7 days old (2026-12-07). The same file moves the `cross-spawn` override to **7.1.1** (GHSA-w3gc-668g-rf8f, high; 8 days old, so no exception) and drops the expired 7.1.0 exclude; minimatch 10.2.6 stays for glob 13.
 
 ## Spring Boot 4 test APIs (for QA and devs)
 Boot 4 split test support into per-technology modules with matching `-test` starters (e.g. `spring-boot-starter-webmvc` + `spring-boot-starter-webmvc-test`); several Boot 3 test imports no longer compile. Rows were checked against 4.0/4.1 docs; C0-S3 (Boot 4.2.0) confirmed `@ServiceConnection` and the `local.server.port` property.

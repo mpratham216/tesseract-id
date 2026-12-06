@@ -21,7 +21,8 @@ Move human judgment **upstream**. For each story, produce what the Product Owner
   - Only the Java `platform` holds vendor credentials.
   - Python `engine` code and code-mode scripts reach vendors only through bindings.
   - Connectors are read-only unless a write is approved by the Product Owner in the story's plan (lit).
-- Keep stories small: about ≤ 400 changed lines and ≤ 10 agent steps. If a story is bigger, split it.
+- Keep stories small: about ≤ 400 changed lines and ≤ 10 agent steps. If a story is bigger, split it into thinner vertical slices, never into layers.
+- Plan work as vertical tracer-bullet slices, each marked AFK or HITL (prefer AFK), per "Slicing" in `CLAUDE.md`. Name the human step of every HITL slice.
 - Record versions you verified (e.g. Spring Boot, Spring Modulith, Testcontainers). Never guess compatibility; check it.
 - All diagrams are **draw.io**, generated through `diagrams/_src/` (see `drawio_lib.py`). No ASCII or Mermaid diagrams in docs.
 - You write **docs, contracts, `CLAUDE.md`, diagrams and the PR/issue templates in `.github/`** (not workflows). Never production code or tests.

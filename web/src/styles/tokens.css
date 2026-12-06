@@ -1,0 +1,48 @@
+/* Semantic tokens: v3 values; the pass pair and --verdict-risk-bg are direction B's (plan UI-3a).
+   Themes use a media query so the build's CSS minifier has no light-dark() to rewrite. */
+:root {
+  color-scheme: light dark;
+  --surface: #ffffff;
+  --surface-sunken: color-mix(in srgb, var(--text) 4%, var(--surface));
+  --text: #14202a;
+  --text-muted: #4c5b66;
+  --line: #b9c4ca;
+  --control: #6d7c86;
+  --accent: #14202a;
+  --focus: var(--accent);
+  --verdict-pass: #0b6b3a;
+  --verdict-pass-bg: #e0f4e8;
+  --verdict-fail: #b00020;
+  --verdict-fail-bg: #fde8ea;
+  --verdict-risk: #854800;
+  --verdict-risk-bg: #fff1d6;
+
+  --radius: 0;
+  --u: 4px;
+  --t0: 12.5px;
+  --t1: 14px;
+  --t2: 17.5px;
+  --t3: 27.34px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #141b21;
+    --text: #e6edf1;
+    --text-muted: #a5b4be;
+    --line: #3d4d58;
+    --control: #7d8f9b;
+    --accent: #e6edf1;
+    --verdict-pass: #6bd699;
+    --verdict-pass-bg: #12301f;
+    --verdict-fail: #ff8f98;
+    --verdict-fail-bg: #3a1a20;
+    --verdict-risk: #f5b94d;
+    --verdict-risk-bg: #35280f;
+  }
+}
+
+/* Compact density: a 3px unit, so a control of 8 units is 24px, the smallest allowed target. */
+[data-density="compact"] {
+  --u: 3px;
+}
