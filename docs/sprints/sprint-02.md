@@ -2,7 +2,9 @@
 
 *Week 29 Nov to 6 Dec 2026 · demo Saturday 6 Dec, 2:00 PM IST · written by the Project Manager (scheduled run, Claude Opus 5.5)*
 
-**Headline:** 6 PRs merged into `main`. **C1 Identity IR is closed** (TES-53), the web console has its skeleton and its own CI job, and the M1 research (TES-70..72) is done. All work stopped on **2 Dec**: nothing was committed from 3 to 6 Dec. **9 open PRs, and all of them wait on the Product Owner.** Greptile is still out of credits, so every PR used the backup reviewer.
+**Headline:** 7 PRs merged into `main`. **C1 Identity IR is closed** (TES-53), the web console has its skeleton and its own CI job, and the M1 route moved to **PingOne**. Work restarted on **6 Dec** after a pause from 3 Dec: the PO approved the VS-A1 plan and the CI stack job, QA wrote the VS-A1 failing tests, and the PingOne research (TES-79..81) is done. **10 open PRs wait on the Product Owner.** Greptile is still out of credits, so every PR used the backup reviewer.
+
+> **Update, 6 Dec 7:30 PM IST.** The first version of this report was written at 6:18 PM. The work done after it is in "Update: 6 Dec evening" below, and section 7 is rewritten. The usage window was above 60% for this run; the PO said to go ahead.
 
 **Sources and limits of this report**
 - Git history (all branches, last 7 days), GitHub PRs, PR comments and CI checks, Linear team TES (issues updated in the last 7 days).
@@ -64,6 +66,7 @@
 | TES-26 UI-2b web CI job | [#48](https://github.com/mpratham216/tesseract-id/pull/48) | Lit |
 | TES-53 C1-S7 CI proof, docs, close C1 | [#51](https://github.com/mpratham216/tesseract-id/pull/51) | Lit |
 | chore: OSV cross-spawn / glob | [#50](https://github.com/mpratham216/tesseract-id/pull/50) | Lit (D12) |
+| chore: OSV cross-spawn 7.1.1, minimatch, GHSA ignores | [#57](https://github.com/mpratham216/tesseract-id/pull/57) | Lit (D12) |
 
 Also Done in Linear without a merged PR: TES-70, TES-71, TES-72 (research).
 
@@ -115,12 +118,24 @@ Also Done in Linear without a merged PR: TES-70, TES-71, TES-72 (research).
 - **Research not on `main`:** TES-70..72 are Done in Linear but live only on branches.
 - **Old plan PRs** (#38, #44) drift further from `main` each week.
 
-## 7. Next week's goals (max 2 dev stories in flight)
-1. **Clear the PO queue:** merge #54 first (fixes osv-scan), then #52, #53, #55, and decide #38, #44, #43.
-2. **VS-A1 echo end to end** (TES-65): QA writes failing tests, then dev (one story in flight). Lit, PO read.
-3. **UI-3b data components** (TES-28, start approved 25 Nov, dark) as the second dev story, once #52 merges.
-4. **Wayfinder grilling** with the PO: TES-73 (Graph app identity), TES-76 (CA evaluator scope), TES-77 (accuracy X%), then TES-78 (cut M1 slices).
-5. **Land the research docs** TES-70..72 on `main` via PRs.
-6. **Start TES-69:** the PO gets an Entra dev tenant with CA and sign-in logs.
+## Update: 6 Dec evening (after the first version)
+- **PO approved the VS-A1 plan** (TES-65) on [PR #55](https://github.com/mpratham216/tesseract-id/pull/55) (`119e0dd`). The code-reviewer (Opus) then asked for changes; the Architect fixed them in `dcdbe45` (ADR-0010 accepted). Re-verdict on `dcdbe45`: **UNVERIFIED**.
+- **QA (Sonnet)** wrote the VS-A1 failing tests (`83ddbf2`) on branch `tes-65-vs-a1-echo`. No PR yet. The Java, Python and UI devs can start once PR #55 merges.
+- **Orchestrator (Opus)**: OSV chore [PR #57](https://github.com/mpratham216/tesseract-id/pull/57) **merged**: cross-spawn 7.1.1 and minimatch 11.0.10 (D12 exception), GHSA-c859 accepted for 30 days, glob GHSA-c6wh accepted until 5 Jan. Backup review high, code-reviewer APPROVE, CI all green, PO approved in chat (same model).
+- **Platform (Sonnet)**: CI stack job [PR #54](https://github.com/mpratham216/tesseract-id/pull/54) **approved by the PO**. The dead "Compose logs" step is dropped (`dcf91a6`). The backup review on `dcf91a6` found no blocker. `main` was merged in (`6835ce7`); `engine` check still running at the time of writing.
+- **Architect (Opus)**: M1-S1 plan, ADR-0011 and staging contract for connecting a PingOne tenant (TES-83), [PR #58](https://github.com/mpratham216/tesseract-id/pull/58) (`d4161d1`). Lit; no review on it yet.
+- **Researcher (Sonnet, Wayfinder)**: TES-79 PingOne read surface, TES-80 sign-on policy semantics, TES-81 audit activities vs evaluation inputs. Done in Linear; on `research/*` branches, **no PR**.
+- **Wayfinder**: the M1 map (TES-68) now targets PingOne. **TES-73** (PingOne worker app and credential) is decided and Done. **TES-69** (PingOne dev tenant) is In Progress with the PO.
+- **CI**: `osv-scan` is still red on PRs #52, #53, #55, #56 and #58. The fix (#57) is now on `main`, so each branch needs `main` merged in. Cause on #58 **UNVERIFIED**.
 
-Lit gates for the PO next week: every PR above, the VS-A1 code (lit), and the M1 decisions.
+## 7. Next week's goals (max 2 dev stories in flight)
+1. **Clear the PO queue:** merge `main` into the red PRs to turn `osv-scan` green, then merge #54 and #55 (both PO-approved), then #52 and #53; decide the stale #38, #44 and #43.
+2. **VS-A1 echo end to end** (TES-65), dev story 1: devs make QA's tests in `tes-65-vs-a1-echo` pass. Lit: the PO reads the code.
+3. **M1-S1 connect a PingOne tenant** (TES-83): PO reads the plan and ADR-0011 ([PR #58](https://github.com/mpratham216/tesseract-id/pull/58)), then QA writes failing tests. It becomes dev story 2 only when a dev slot is free.
+4. **Wayfinder grilling** with the PO, one question at a time: TES-76 (evaluator scope), TES-77 (accuracy X%), TES-74 (sign-in data, PII), TES-82 (IR additions for PingOne), then TES-78 (cut M1 slices).
+5. **PingOne dev tenant** (TES-69, PO) with sign-on policies and sign-in activity.
+6. **Land the research docs** TES-70..72 and TES-79..81 on `main` via PRs.
+
+UI-3b (TES-28) waits: VS-A1 and M1-S1 take both dev slots.
+
+**Lit gates for the PO next week:** PR #58 plan and ADR-0011, VS-A1 code review, PR #52 (VerdictBadge), PR #53 (`CLAUDE.md`), the M1 decisions TES-74/76/77/82, and these sprint reports.
