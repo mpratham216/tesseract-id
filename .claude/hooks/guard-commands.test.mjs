@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,9 +95,12 @@ test('hook protocol: exit 2 with reason, exit 0 otherwise', () => {
   assert.equal(spawnSync('node', [script], { input: 'not json' }).status, 0);
 });
 
-test('hook still runs when started through a linked folder', () => {
-  const link = join(mkdtempSync(join(tmpdir(), 'guard-link-')), 'hooks');
+test('hook still runs when started through a linked folder', (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'guard-link-'));
+  const link = join(tmp, 'hooks');
   symlinkSync(fileURLToPath(new URL('.', import.meta.url)), link, 'junction');
+  // Remove the link so no junction into the repo is left behind; rmSync does not follow links.
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
   const res = spawnSync('node', [join(link, 'guard-commands.mjs')], {
     input: JSON.stringify({ tool_input: { command: 'git push origin main' }, cwd: onStory }),
     encoding: 'utf8',
