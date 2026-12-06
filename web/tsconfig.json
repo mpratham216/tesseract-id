@@ -11,6 +11,6 @@
     "isolatedModules": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "vite.config.ts", "eslint.config.js", ".storybook", "tests"],
+  "include": ["src", "vite.config.ts", "vitest.config.ts", "eslint.config.js", ".storybook", "tests"],
   "exclude": ["tests/config/controls"]
 }

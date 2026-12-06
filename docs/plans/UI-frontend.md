@@ -195,5 +195,5 @@ Weeks start Monday. Dates assume every section 4 item is done by Sat 28 Nov 2026
 | P6 | Start UI before C15, and is UI-4 on provisional data acceptable | **Decided: yes** (PO, 2026-11-24); PO may stop after UI-4 | Done |
 | P8 | Verdict evidence shows user names (PII): who may see them, and retention | PO decision; no recommendation yet | UI-8a |
 | P10 | New: is UI-3f's keyframe size exception accepted? (Its start is already covered by UI-3c's approval) | Yes | UI-3f, so also UI-4c to UI-4e (Pause) |
-| P11 | New: v3 uses Windows' Segoe UI, absent on the Linux CI image: which self-hosted font? | An open-licence sans close to it; proposed in UI-3a's PR | UI-3a |
+| P11 | New: v3 uses Windows' Segoe UI, absent on the Linux CI image: which self-hosted font? | **Decided (PO, 2026-12-01): `@fontsource-variable/open-sans` 5.3.0** (OFL 1.1, woff2, lockfile-hashed; ADR-0004). Details: [ADR-0004](../adr/0004-baseline-versions.md#ui-3a-additions-tes-27-approved-by-the-po-2026-12-01-with-font-option-b-lit-the-po-reads-the-pr) | UI-3a |
 | P12 | v3's bars, lanes, state element and "Copy for the ticket" on the first FAIL screen | **Decided: include them** (PO, 2026-11-25: "Yes, include them"), UI-4c to UI-4e. **Still open:** the bottom evidence dock (recommended: yes) | Dock: UI-3c |

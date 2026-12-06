@@ -84,6 +84,8 @@ jobs:
         working-directory: web
       - run: pnpm build
         working-directory: web
+      - run: pnpm test:stories
+        working-directory: web
       - run: pnpm test:e2e
         working-directory: web
       - id: visual
