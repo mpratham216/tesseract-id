@@ -29,7 +29,7 @@ a{color:var(--text)}:focus-visible{outline:3px solid var(--focus);outline-offset
 .demo label{display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;border-left:var(--rule)}
 .demo select{font:inherit;min-height:32px;padding:2px 6px;background:var(--surface);color:var(--text);border:1px solid var(--control)}
 .demo button{font:inherit;min-height:40px;padding:0 14px;background:none;color:var(--text);border:0;border-left:var(--rule);cursor:pointer}.demo button:hover{text-decoration:underline}.demo :focus-visible{outline-offset:-3px}
-#motion svg{display:block;fill:currentColor}#motion .play,[data-still] #motion .pause{display:none}[data-still] #motion .play{display:block}
+#motion svg{display:block;fill:currentColor}#theme{min-width:44px;display:grid;place-items:center}#theme svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#theme .moon path{fill:currentColor;stroke:none}#theme .sun,[data-theme=dark] #theme .moon{display:none}[data-theme=dark] #theme .sun{display:inline}#motion .play,[data-still] #motion .pause{display:none}[data-still] #motion .play{display:block}
 .top{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 24px;background:var(--surface);border-bottom:var(--rule)}
 .top .r14{width:32px;height:32px;border-radius:50%}.top .nm{width:150px;height:25px;display:block}.top .here{padding-left:12px;border-left:var(--rule);font-weight:600}
 main{max-width:1180px;margin:0 auto;padding:28px 24px 56px;display:grid;gap:20px}
@@ -129,7 +129,7 @@ $('#another').onclick=function(){file=null;show('idle',false);inp.focus()};
 var pick=$('#pick');$('#show').onclick=function(){show(pick.value,true)};
 $('#theme').onclick=function(){var t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}lab()};
 $('#motion').onclick=function(){r.toggleAttribute('data-still');try{localStorage.setItem('motion',r.hasAttribute('data-still')?'off':'on')}catch(e){}lab()};
-function lab(){$('#theme').textContent=r.dataset.theme==='dark'?'Light theme':'Dark theme';$('#motion').setAttribute('aria-label',r.hasAttribute('data-still')?'Play motion':'Stop motion')}
+function lab(){var tl=r.dataset.theme==='dark'?'Switch to light theme':'Switch to dark theme';$('#theme').setAttribute('aria-label',tl);$('#theme').title=tl;var ml=r.hasAttribute('data-still')?'Play motion':'Stop motion';$('#motion').setAttribute('aria-label',ml);$('#motion').title=ml}
 var q=new URLSearchParams(location.search).get('state'),ok=[].map.call(pick.options,function(o){return o.value});
 if(ok.indexOf(q)<0)q='idle';pick.value=q;lab();show(q,false);})();
 """
@@ -162,7 +162,7 @@ def page():
 <div class="demo"><span class="dn">Design only, round 15. Synthetic data</span><span class="sp"></span>
 <label>Show state (demo)<select id="pick">{sel}</select></label><button id="show" type="button">Show</button>
 <button id="motion" type="button"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="pause" d="M3 2H6.5V14H3ZM9.5 2H13V14H9.5Z"/><path class="play" d="M3 1.5L14 8L3 14.5Z"/></svg></button>
-<button id="theme" type="button">Theme</button></div>
+<button id="theme" type="button"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><g class="moon"><path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5 6.5 6.5 0 1 0 15.5 12.6Z"/></g><g class="sun"><circle cx="10" cy="10" r="3.6"/><path d="M10 1.5V4M10 16V18.5M1.5 10H4M16 10H18.5M4 4L5.8 5.8M14.2 14.2L16 16M4 16L5.8 14.2M14.2 5.8L16 4"/></g></svg></button></div>
 <header class="top">{top_mark}{WORD_H}<span class="vh">Tesseract ID</span><span class="here">Verify</span></header>
 <main id="main" tabindex="-1">
 <ol class="steps" aria-label="Verification steps">
