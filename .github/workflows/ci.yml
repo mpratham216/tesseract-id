@@ -110,6 +110,29 @@ jobs:
       - run: docker build -f deploy/local/engine.Dockerfile engine
       - run: docker build -f deploy/local/platform.Dockerfile platform
 
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Same dummy values and project name as tests/e2e/test_local_stack.py; compose needs them to parse the file.
+      TESSERACT_DB_PASSWORD: dummy-test-password
+      VAULT_DEV_ROOT_TOKEN_ID: dummy-test-token
+      COMPOSE: docker compose -p tesseract-e2e -f deploy/local/docker-compose.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9" # must match deploy/local/engine.Dockerfile
+          enable-cache: true
+          cache-dependency-glob: engine/uv.lock
+      # The test builds, starts, health-checks and tears down the stack itself.
+      - run: uv run --project engine --locked pytest tests/e2e/test_local_stack.py
+      - name: Teardown
+        if: always()
+        run: $COMPOSE down -v --remove-orphans
+
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
