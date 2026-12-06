@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "generate:api": "openapi-ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -17,6 +18,7 @@
     "storybook:build": "storybook build --disable-telemetry",
     "test:stories": "vitest run",
     "test:e2e": "playwright test -c tests/playwright.config.ts",
+    "test:stack": "playwright test -c tests/playwright.stack.config.ts",
     "test:visual": "playwright test -c tests/playwright.visual.config.ts"
   },
   "dependencies": {
@@ -29,6 +31,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@eslint/js": "10.0.1",
+    "@hey-api/openapi-ts": "0.99.0",
     "@playwright/test": "1.65.1",
     "@storybook/addon-a11y": "10.6.7",
     "@storybook/addon-vitest": "10.6.7",
