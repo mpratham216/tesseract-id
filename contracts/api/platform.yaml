@@ -20,8 +20,9 @@ paths:
         trust Content-Length alone. It checks the bytes strictly with `IrJson` as a `Snapshot`,
         then forwards the same bytes, unchanged, to the engine's `POST /verify` (ADR-0010) and
         passes the engine's echo bytes through unchanged after a response size cap and a
-        `Content-Type: application/json` check (VS-A2 adds Java records). Nothing is stored. No authentication in VS-A1 (local
-        stack on 127.0.0.1 only; login is UI-7). Engine failures are mapped by VS-A3.
+        `Content-Type: application/json` check (VS-A2 adds Java records). Nothing is stored.
+        No authentication in VS-A1 (local stack on 127.0.0.1 only; login is UI-7). Engine
+        failures are mapped by VS-A3.
       requestBody:
         required: true
         content:

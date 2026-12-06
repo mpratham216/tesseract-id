@@ -1,6 +1,6 @@
 # ADR-0010: Platform-to-engine channel
 
-- **Status:** Proposed (VS-A1; the PO reads it with the plan)
+- **Status:** Accepted (PO, 2026-12-06)
 - **Date:** 2026-12-02
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** VS-A1 · [VS-A1 plan](../plans/VS-A1-echo-end-to-end.md)
