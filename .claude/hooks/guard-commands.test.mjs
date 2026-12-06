@@ -77,6 +77,8 @@ test('allows', () => {
     'git push -u origin tes-1-story 2>&1',
     'git commit --amend --no-edit',
     'git push origin "tes-1-story" > out.txt',
+    'uv run python -c "print(1);print(2)"',
+    'uv run --locked pytest -k "a;b"',
   ]) {
     assert.equal(check(cmd, onStory), null, `should allow: ${cmd}`);
   }
