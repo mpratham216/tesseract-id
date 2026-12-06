@@ -131,6 +131,28 @@ jobs:
           cache-dependency-glob: engine/uv.lock
       # The test builds, starts, health-checks and tears down the stack itself.
       - run: uv run --project engine --locked pytest tests/e2e/test_local_stack.py
+      # Console e2e (VS-A1): the test above removed its stack, so start it again (images are already built).
+      - run: $COMPOSE up -d --wait --wait-timeout 90
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.3" # ADR-0004; must match web/package.json `engines`
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+        working-directory: web
+      # This job runs on the host, not in the web job's Playwright image, so it downloads the browser.
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: web
+      - run: pnpm build
+        working-directory: web
+      - name: Start preview
+        run: |
+          pnpm preview > "$RUNNER_TEMP/preview.log" 2>&1 &
+          curl -sSf -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:4173
+        working-directory: web
+      - run: pnpm test:stack
+        working-directory: web
+        env:
+          TESSERACT_WEB_BASE_URL: http://127.0.0.1:4173
       - name: Teardown
         if: always()
         run: $COMPOSE down -v --remove-orphans
