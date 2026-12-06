@@ -1,6 +1,6 @@
 # Plan: VS-A1 Echo end to end (console -> platform -> engine)
 
-**Status:** Proposed; PO answered Q1-Q5 on 2026-12-02 (thinner cut). **HITL** (contracts, a new security-boundary path and a dependency line are lit).
+**Status:** Approved by the PO on 2026-12-06 (scope, ADR-0010, contracts, Hey API line, CI change, size exception and order); Q1-Q5 answered 2026-12-02 (thinner cut). **HITL** (contracts, a new security-boundary path and a dependency line are lit).
 **Story:** Linear TES-65 `[VS-A1] Echo end to end` · branch `tes-65-vs-a1-echo` · slice A = A1 (this), A2 (TES-66: verdict PASS/RISK, `snapshotRef`, Java echo records; lit), A3 (bad-input and engine-down errors).
 **Decisions taken by the PO (2026-12-01/02), not reopened:** echo only, no verdict; engine computes counts; new platform module `verification`; own HTTP adapter, not `egress`; two OpenAPI files; generated console client; e2e in the CI `stack` job; thinner cut; 4 MiB constant; Hey API 0.99.0; `vite` proxy until UI-5; no platform-to-engine auth until C16.
 **ADR:** [ADR-0010 platform-to-engine channel](../adr/0010-platform-to-engine-channel.md) (new, lit). Respects [ADR-0005](../adr/0005-ui-stack.md), [ADR-0006](../adr/0006-contract-codegen.md), [ADR-0008](../adr/0008-credential-broker-and-egress.md).
