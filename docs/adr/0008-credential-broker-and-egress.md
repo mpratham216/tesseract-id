@@ -1,6 +1,6 @@
 # ADR-0008: Credential broker and guarded egress
 
-- **Status:** Accepted (PO, 2026-11-26)
+- **Status:** Accepted (PO, 2026-11-26). Amended by [ADR-0010](0010-platform-to-engine-channel.md) point 8 (one-class HTTP carve-out for `verification.HttpEngineClient`)
 - **Date:** 2026-11-25
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [C2-S1] TES-36 · [C2 plan](../plans/C2-wormhole-core.md) (approved 2026-11-25; decisions D1, D2, D4, D5)
