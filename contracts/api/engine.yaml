@@ -1,0 +1,56 @@
+openapi: 3.1.1
+info:
+  title: Tesseract engine (internal)
+  version: 0.1.0
+  description: >-
+    Internal API of the reasoning plane. Only the platform's `verification` module calls it
+    (ADR-0010); the browser never does. No request carries a vendor credential, the Vault
+    address or any token. IR schemas come from contracts/ir/v0 by $ref (ADR-0006: Pydantic
+    models are generated from them, Java records are hand-written and structurally tested).
+servers:
+  - url: http://engine:8000
+    description: Local compose network only (platform setting tesseract.engine.url)
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Liveness probe
+      responses:
+        "200":
+          description: The engine is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    const: ok
+                required: [status]
+                additionalProperties: false
+  /verify:
+    post:
+      operationId: verify
+      summary: Echo what the engine read from one IR v0 snapshot (VS-A1, no verdict)
+      description: >-
+        The body is read as raw bytes, parsed with the strict reader (ADR-0006 rule 3) and
+        validated against the generated snapshot model. Counts are the lengths of the snapshot
+        entity arrays. Content-Type is not enforced (only the platform calls this; it always
+        sends application/json). VS-A2 (TES-66) adds the verdict and `snapshotRef`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../ir/v0/snapshot.json"
+      responses:
+        "200":
+          description: The echo.
+          content:
+            application/json:
+              schema:
+                $ref: "../ir/v0/echo.json"
+        "400":
+          description: >-
+            Not a valid IR v0 snapshot (strict parse or model validation failed). The body never
+            contains input text; its shape is defined by VS-A3.
