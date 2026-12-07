@@ -45,6 +45,19 @@ test('blocks', () => {
     'git -C . push origin main',
     'git push origin "main"',
     "git push origin 'HEAD:main'",
+    'git push origin main>out.txt',
+    'git push origin main>>out.txt',
+    'git push origin main2>out.txt HEAD:main',
+    'git push origin main&>out.txt',
+    'git push origin main<in.txt',
+    'git push origin main > out.txt',
+    'git push origin main >> out.txt',
+    'git push origin main 2> out.txt',
+    'git push origin main &> out.txt',
+    'git push origin main < in.txt',
+    'git push 2>&1 origin main',
+    'git push &>out.txt origin main',
+    'git push origin "main">out.txt',
   ]) {
     assert.ok(check(cmd, onStory), `should block: ${cmd}`);
   }
@@ -77,6 +90,10 @@ test('allows', () => {
     'git push -u origin tes-1-story 2>&1',
     'git commit --amend --no-edit',
     'git push origin "tes-1-story" > out.txt',
+    'git push origin tes-1-x>out.txt',
+    'git push origin tes-1-x>main',
+    'git push origin tes-1-x 2> main',
+    'git push origin main2>out.txt',
     'uv run python -c "print(1);print(2)"',
     'uv run --locked pytest -k "a;b"',
   ]) {
