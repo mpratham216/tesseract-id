@@ -149,7 +149,7 @@ def page():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Read a snapshot - Tesseract ID</title>
-<link rel="icon" href="logo/r14-favicon.svg">
+<link rel="icon" href="logo/tesseract-favicon.svg">
 <script>{HEAD_JS}}})();</script>
 <style>
 {ROOT}

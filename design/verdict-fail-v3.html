@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FAIL: Skip PingID on the corporate network - Tesseract ID</title>
-<link rel="icon" href="logo/moved-cell-favicon.svg">
+<link rel="icon" href="logo/tesseract-favicon.svg">
 <link rel="stylesheet" href="v3.css">
 <style>
-:root[data-accent=blue]{--accent:light-dark(#1d4f8f,#8cbcff)}:root[data-accent=petrol]{--accent:light-dark(#0a5a6e,#6fcbe0)}
+
 /* tuning panel: a design tool, not part of the product; its own fixed sizes so the dials never move it */
 .tune{background:var(--surface);border:2px dashed var(--control);padding:12px 16px;font-size:13px}
 .tune h2{font-size:14px;font-weight:700}.tune p{margin:4px 0 8px;font-size:12.5px;color:var(--text-muted)}.tune label.sl{display:grid;grid-template-columns:1fr auto;margin-top:6px}.tune input[type=range]{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--accent)}
@@ -28,7 +28,7 @@
 <label class="sl"><span>Line weight</span><output></output><input type="range" data-n="line weight" data-v="--lw" data-x="px" min="1" max="3" step="0.5" value="1"></label>
 <label class="sl"><span>Contrast of surfaces</span><output></output><input type="range" data-n="contrast of surfaces" data-v="--sc" data-x="" min="0" max="24" step="1" value="4"></label>
 
-<fieldset><legend>Accent</legend><label><input type="radio" name="ac" value="ink" checked>Ink</label><label><input type="radio" name="ac" value="blue">Blue</label><label><input type="radio" name="ac" value="petrol">Petrol</label></fieldset>
+
 <fieldset><legend>Theme</legend><label><input type="radio" name="th" value="light">Light</label><label><input type="radio" name="th" value="dark">Dark</label></fieldset>
 <p id="con" role="status"></p><div class="row"><button class="btn" id="copy" type="button">Copy settings</button><button class="btn" id="reset" type="button">Reset</button><button class="btn" id="close" type="button">Close</button><span id="said2" role="status"></span></div><textarea id="set" readonly aria-label="Settings as text"></textarea>
 <h2 style="margin-top:14px">State element</h2><p>Today is the upper line, the change is the lower line. Reading and Simulating move; each also works as a still. The pause button in the header stops them.</p><dl><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path class="gh" d="M4 10H102"/><path class="run" pathLength="100" style="--o:74.3" d="M4 10H78"/><path class="k head" style="--x:-55px" d="M74 6H82V14H74Z"/><path class="gh" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Reading</b><span>Today is being read, step by step. No comparison yet.</span></dd><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H102"/><path class="r" d="M8 10V22M31 10V22M54 10V22"/><path class="gh" d="M4 22H102"/><path class="run" pathLength="100" style="--o:70.6" d="M4 22H55"/><path class="k head" style="--x:-36px" d="M51 18H59V26H51Z"/><path class="gh" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Simulating</b><span>The change runs on a second line. A rung means both agree at that step.</span></dd><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H104M4 22H104"/><path class="r" d="M8 10V22M31 10V22M54 10V22M77 10V22M100 10V22"/><path class="k" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Proven</b><span>Every step agrees, and both lines end in one solid block.</span></dd><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H102"/><path class="r" d="M8 10V22"/><path d="M4 22H25"/><path class="bad" d="M28 18L36 26M36 18L28 26M44 34H120"/><path class="r" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Broken at a step</b><span>No rung, a cross, and the second line falls away.</span></dd><dt><svg class="se" viewBox="0 0 124 40" aria-hidden="true"><path d="M4 10H102"/><path class="r" d="M8 10V22M31 10V22M54 10V22"/><path d="M4 22H54"/><path class="unk" d="M54 22L64 18H102M54 22L64 34H120"/><path class="r" stroke-dasharray="3 2.5" d="M104 8H120V24H104Z"/></svg></dt><dd><b>Cannot say</b><span>From this step the second line splits: both outcomes are possible.</span></dd></dl></form>
@@ -110,10 +110,10 @@ function worst(){var keep=r.dataset.theme,out=[];['light','dark'].forEach(functi
 [['--text','--text-muted','--accent','--verdict-fail','--surface'],['--text','--text-muted','--accent','--surface-sunken'],['--text','--accent','--verdict-fail','--verdict-fail-bg'],['--surface','--verdict-fail'],['--surface','--accent']].forEach(function(p){var bg=p.pop(),B=lum(bg);
 p.forEach(function(x){var A=lum(x),q=(Math.max(A,B)+.05)/(Math.min(A,B)+.05);if(q<low[0])low=[q,x,bg]})});out.push({t:t,q:low[0],p:low[1].slice(2)+' on '+low[2].slice(2)})});r.dataset.theme=keep;return out}
 function show(){sl.forEach(function(i){r.style.setProperty(i.dataset.v,i.value+(i.dataset.x||''));i.parentNode.querySelector('output').textContent=i.value+(i.dataset.x||'')});
-r.dataset.accent=f.querySelector('[name=ac]:checked').value;
+
 var w=worst(),bad=w.some(function(x){return x.q<4.5}),e=$('con');e.toggleAttribute('data-low',bad);
 e.textContent=(bad?'Text contrast is BELOW 4.5:1. ':'All text is at least 4.5:1. ')+w.map(function(x){return 'Lowest in '+x.t+': '+(Math.floor(x.q*100)/100).toFixed(2)+' ('+x.p+')'}).join('. ')+'.';
-$('set').value=sl.map(function(i){return i.dataset.n+': '+i.value+(i.dataset.x||'')}).concat('accent: '+r.dataset.accent,'theme: '+r.dataset.theme,e.textContent).join('\n')}
+$('set').value=sl.map(function(i){return i.dataset.n+': '+i.value+(i.dataset.x||'')}).concat('theme: '+r.dataset.theme,e.textContent).join('\n')}
 f.addEventListener('input',function(e){if(e.target.name==='th')T.setTheme(e.target.value);else show()});
 $('reset').onclick=function(){HTMLFormElement.prototype.reset.call(f);synced()};f.onsubmit=function(e){e.preventDefault()};
 $('copy').onclick=function(){T.copy($('set'),$('said2'))};

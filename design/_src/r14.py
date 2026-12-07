@@ -1,25 +1,67 @@
 # Round 14 (TES-19): Storeys in time, animated; and the sign-in intro that rises through the tower into the left pane.
-# Run: python design/_src/r14.py -> writes logo-r14.html, sign-in-r14.html, logo/r14-favicon.svg.
+# Run: python design/_src/r14.py -> writes logo-r14.html, sign-in-r14.html and logo/tesseract-{favicon,mark-light,mark-dark,mark-mono}.svg.
 # Geometry: every storey is the one inside it scaled by 1/Q (a geometric, Droste-like stack). Moving up by one storey therefore
-# lands on the same picture, so every motion here ends exactly on the still. Monument geometry and rhythm only; nothing from the film.
+# lands on the same picture, so Inside out ends exactly on the still. Monument geometry and rhythm only; nothing from the film.
 import math
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from r10 import ratio  # noqa: E402
-import r13  # noqa: E402
-from r13 import SKY, defs, f, fluted_ring, glow, mix  # noqa: E402
 
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Round 14b: quiet neutrals with one warm accent (the sky cell and its light). The stone is a hint, not the palette.
-EDGE, SHADE, DUSK = "#1d1d1f", "#1a1a1c", "#0e0e10"
+EDGE, SHADE = "#1d1d1f", "#1a1a1c"
 EDGE_DARK = "#d6d4d0"  # the mark's edge on dark grounds
 RIM = "#f5f4f1"  # pale stone; the depth colour is multiplied over it
 WALL = "#e7e4df"
-r13.EDGE, r13.GOLD, r13.LAMP = EDGE, "#f2d29c", "#d99a4e"  # the accent, softened; r13's defs() and glow() read these
-LAMP = r13.LAMP
+SKY, GOLD, LAMP = "#fff6e4", "#f2d29c", "#d99a4e"  # the one warm accent: the sky cell and its light
+
+
+def f(x):
+    return f"{x:.2f}".rstrip("0").rstrip(".")
+
+
+def mix(a, b, t):
+    pa, pb = [int(a[i:i + 2], 16) for i in (1, 3, 5)], [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(pa, pb))
+
+
+def lum(h):
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def ratio(a, b):
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def defs(uid):
+    """The sky's light, and the glow that falls down the shaft from it."""
+    return (f'<defs><radialGradient id="{uid}sky"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="{SKY}"/><stop offset="1" stop-color="{GOLD}"/></radialGradient>'
+            f'<radialGradient id="{uid}glow"><stop offset="0" stop-color="{GOLD}" stop-opacity=".75"/><stop offset=".45" stop-color="{LAMP}" stop-opacity=".22"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient></defs>')
+
+
+def glow(uid, r):
+    return f'<circle r="{f(r)}" fill="url(#{uid}glow)" style="mix-blend-mode:screen"/>'
+
+
+def fluted_ring(r, n, depth, twist):
+    """n flutes round the circle, round and angular taking turns, bulging out from radius r by about depth."""
+    step = 2 * math.pi / n
+    c = r * math.sin(step / 2)
+    rr = (c * c + depth * depth) / (2 * depth)
+    d = [f"M{pt(r, twist)}"]
+    for i in range(n):
+        a0 = twist + i * step
+        a1 = a0 + step
+        if i % 2:
+            d.append(f"L{pt(r + depth * 1.7, (a0 + a1) / 2)}L{pt(r, a1)}")
+        else:
+            d.append(f"A{f(rr)} {f(rr)} 0 0 1 {pt(r, a1)}")
+    return "".join(d) + "Z"
 
 # big: 64 px and up, fluted rims; small: 32 px and down, plain storeys, fewer of them, a bigger sky (the flutes turned to mud)
 BIG = dict(name="b", q=.7, s0=112, k=24, lo=-2, hi=7, A=16, fine=True, vig=.78, edge=1.6)
@@ -94,29 +136,35 @@ def sky_cell(uid, d):
 TINT = [(0, "#ffffff"), (.1, "#fff8ec"), (.26, "#e8e5e0"), (.46, "#b8b5b0"), (.7, "#767470"), (1, "#3c3b39")]  # sky -> warm white -> stone greys
 
 
+def flat(c):
+    """Multiplying by a grey g is the same as laying black at opacity 1 - g; the intro uses this (no blend mode to repaint per frame)."""
+    return "#000", f(1 - sum(int(c[i:i + 2], 16) for i in (1, 3, 5)) / 765)
+
+
 def vignette(uid, g, cls=""):
     """Depth shade fixed to the frame, not the storeys (multiplied over pale stone): as a storey moves out it darkens,
     so the loop seam holds. Neutral now; only the sky keeps a little warmth."""
-    st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in TINT)
+    if cls == "vu":
+        st = "".join('<stop offset="{}" stop-color="{}" stop-opacity="{}"/>'.format(o, *flat(c)) for o, c in TINT)
+    else:
+        st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in TINT)
+    blend = "" if cls == "vu" else ' style="mix-blend-mode:multiply"'
     return (f'<radialGradient id="{uid}v{cls}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="92">{st}</radialGradient>',
-            f'<rect class="{cls}" x="-200" y="-200" width="400" height="400" fill="url(#{uid}v{cls})" style="mix-blend-mode:multiply"/>')
+            f'<rect class="{cls}" x="-200" y="-200" width="400" height="400" fill="url(#{uid}v{cls})"{blend}/>')
 
 
 def mark(uid, g, size, opt="", still=False):
     """The mark: frame, the storeys (each in its own group so motions can move them), depth shading, the sky, the frame edge."""
     vd, vr = vignette(uid, g)
-    dusk_d = (f'<radialGradient id="{uid}d" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="200"><stop offset="0" stop-color="{DUSK}" stop-opacity="0"/>'
-              f'<stop offset=".47" stop-color="{DUSK}" stop-opacity="0"/><stop offset=".6" stop-color="{DUSK}" stop-opacity=".85"/></radialGradient>')
     st = "".join(f'<g class="st d{j}">{storey(uid, s, g)}</g>' for j, s in drawn(g))
     e = g["edge"]
     cls = "r14 still" if still else f"r14 anim {opt} {g['name']}"
     return (f'<svg class="{cls}" viewBox="-64 -64 128 128" width="{size}" height="{size}" aria-hidden="true">'
-            f'<defs>{defs(uid)[6:-7]}{wall_defs(uid, g)}{vd}{dusk_d if opt == "B" else ""}'
+            f'<defs>{defs(uid)[6:-7]}{wall_defs(uid, g)}{vd}'
             f'<clipPath id="{uid}c"><circle r="64"/></clipPath></defs>'
             f'<g clip-path="url(#{uid}c)"><circle r="64" fill="{SHADE}"/>'
             f'<g class="zoom">{st}</g>{vr}'
-            + (f'<rect class="dusk" x="-200" y="-200" width="400" height="400" fill="url(#{uid}d)"/>' if opt == "B" else "")
-            + f'{sky_cell(uid, g["A"])}<g class="glow">{glow(uid, g["A"] * 1.9)}</g></g>'
+            f'{sky_cell(uid, g["A"])}<g class="glow">{glow(uid, g["A"] * 1.9)}</g></g>'
             f'<circle class="edge" r="{f(64 - e / 2)}" fill="none" stroke="var(--mk-edge,{EDGE})" stroke-width="{f(e)}"/></svg>')
 
 
@@ -129,10 +177,10 @@ def tower():
     h, c, e = A / 2, A / 5, A / 2 * math.sqrt(.5)
     fut = (f'<g class="fut"><rect x="{f(-c)}" y="{f(-c)}" width="{f(2 * c)}" height="{f(2 * c)}" fill="{LAMP}" opacity=".8"/>'
            f'<path d="M{f(-e)} {f(-e)}L{f(-c)} {f(-c)}M{f(e)} {f(-e)}L{f(c)} {f(-c)}M{f(e)} {f(e)}L{f(c)} {f(c)}M{f(-e)} {f(e)}L{f(-c)} {f(c)}" stroke="{LAMP}" stroke-width=".3" opacity=".7"/></g>')
-    sky = f'<circle r="{f(h)}" fill="url(#{uid}sky)" stroke="{EDGE}" stroke-width=".25"/>'
+    sky = f'<circle r="{f(h)}" fill="url(#{uid}sky)"/><circle class="rim" r="{f(h)}" fill="none" stroke="{EDGE}" stroke-width=".25"/>'
     return (f'<svg class="tower" viewBox="-64 -64 128 128" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
             f'<defs>{defs(uid)[6:-7]}{wall_defs(uid, g)}{vu}</defs><rect x="-200" y="-200" width="400" height="400" fill="{SHADE}"/>'
-            f'<g class="zoom" transform="scale({Z0})">{st}</g>{ru}<g class="zoom2" transform="scale({Z0})">{sky}{fut}{glow(uid, A * 2.2)}</g></svg>')
+            f'<g class="zoom" transform="scale({Z0})">{st}</g>{ru}<g class="zoom2" transform="scale({Z0})"><circle r="{f(A * 2.2)}" fill="url(#{uid}glow)" opacity=".55"/>{sky}{fut}</g></svg>')
 
 
 # ---------------------------------------------------------------- motion (CSS, once, then rest on the still)
@@ -140,55 +188,23 @@ IO_EASE = (.45, 0, .55, 1)  # round 5's Calm easing, unchanged
 
 
 def motion_css():
-    css = [".r14 .zoom,.r14 .st,.r14 .dusk,.r14 .glow{transform-origin:0 0}.r14 .dusk{opacity:0}"]
+    css = [".r14 .zoom{transform-origin:0 0}"]
     # A. Inside out: the whole stack moves out one storey; sampled so the zoom is geometric (even in depth) on round 5's clock
     n = 24
     fr = "".join(f"{f(100 * i / n)}%{{transform:scale({1 / BIG['q'] ** bez(IO_EASE, i / n):.4f})}}" for i in range(n + 1))
     css.append(f"@keyframes A-b{{{fr}}}")
     fr = "".join(f"{f(100 * i / n)}%{{transform:scale({1 / SMALL['q'] ** bez(IO_EASE, i / n):.4f})}}" for i in range(n + 1))
     css.append(f"@keyframes A-s{{{fr}}}.A.b.play .zoom{{animation:A-b 1.5s linear}}.A.s.play .zoom{{animation:A-s 1.5s linear}}")
-    # B. Light from the top: dusk first, light enters at the sky and falls down the shaft to you
-    css.append("@keyframes B-dusk{0%{transform:scale(.06);opacity:1}86%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}"
-               "@keyframes B-glow{0%{opacity:0;transform:scale(.4)}}"
-               ".B.play .dusk{animation:B-dusk 1.4s cubic-bezier(.35,.4,.45,1)}.B.play .glow{animation:B-glow .5s ease-out both}")
-    for g in (BIG, SMALL):
-        ss = drawn(g)
-        m = len(ss)
-        for j, s in ss:
-            inner = [jj for jj, _ in ss][::-1].index(j)
-            # C. Future first: storeys come back from the sky towards you, nearest last
-            d = .1 + .8 * inner / max(1, m - 1)
-            css.append(f"@keyframes C-{g['name']}{j}{{0%{{transform:scale({f(g['A'] * .9 / s)});opacity:0}}30%{{opacity:1}}}}"
-                       f".C.{g['name']}.play .d{j}{{animation:C-{g['name']}{j} .55s cubic-bezier(.2,.7,.3,1) {f(d)}s both}}")
-            # D. Edges settle: the centre is steady; the outer storeys start turned and come into line last
-            ang = 2.6 * inner * (8 / max(1, m - 1))
-            css.append(f"@keyframes D-{g['name']}{j}{{0%{{transform:rotate({f(ang)}deg)}}}}"
-                       f".D.{g['name']}.play .d{j}{{animation:D-{g['name']}{j} {f(.6 + .9 * inner / max(1, m - 1))}s cubic-bezier(.3,.6,.2,1) both}}")
-    css.append(".C.play .sky,.C.play .glow{animation:B-glow .35s ease-out both}")
     css.append("html[data-still] .r14 *{animation:none!important}@media(prefers-reduced-motion:reduce){.r14 *{animation:none!important}}"
                "@media print{.r14 *{animation:none!important}}")
     return "".join(css)
 
 
-OPTS = [
-    ("A", "Inside out", True, "1.5 s",
-     "Round 5's Inside out, applied to the tower. The frame stays, every storey grows into the one outside it, the outermost one becomes the frame, and a new storey opens under the sky. The last frame is the first.",
-     "Same movement and Calm easing as round 5. Only the clock changes: 1.5 s once instead of a 6 s loop, because this brief asks for one short play."),
-    ("B", "Light from the top", False, "1.4 s",
-     "The tower starts at dusk. Light enters at the sky and falls down the shaft, storey by storey, until it reaches you.",
-     "No storey moves; only the shade lifts. The sky is lit from the first frame."),
-    ("C", "The future first", False, "1.45 s",
-     "At first there is only the bright cell. The storeys come back out of it towards you, the nearest one last: a future that has already happened, reaching today.",
-     "Each storey opens from the sky's size to its own, 0.1 s apart."),
-    ("D", "Edges settle", False, "1.5 s",
-     "The centre holds still. The outer storeys start turned, as if shaken, and come into line, the edges last: confidence that reaches the edges.",
-     "Turns of up to 21 degrees at the edge, none at the centre. No overshoot. On a round plan only the flutes show the turn, so at 32 px and below (plain rings) D is nearly still."),
-]
 
 
 # ---------------------------------------------------------------- shared page pieces
-V3 = open(os.path.join(OUT, "sign-in-v3.html"), encoding="utf-8").read()
-WORD = re.search(r'<svg class="nm".*?</svg>', V3, re.S).group(0)
+PARTS = open(os.path.join(OUT, "_src", "sign-in-parts.html"), encoding="utf-8").read()
+WORD = re.search(r'<!--word-->\n(.*?)\n<!--panel-->', PARTS, re.S).group(1)
 WORD_H = WORD.replace(' role="img" aria-label="Tesseract ID"', ' aria-hidden="true"')
 TOK = {  # (light, dark): plain neutral surfaces; only the left pane (hero) keeps a soft warm tint
     "bg": ("#f6f6f5", "#121213"), "surface": ("#ffffff", "#1a1a1b"), "sunken": ("#efefee", "#0d0d0e"),
@@ -244,13 +260,10 @@ def panel(opt, theme, n):
 
 
 def logo_page():
-    secs = ""
-    for n, (key, name, pick, dur, story, how) in enumerate(OPTS):
-        badge = ' <span class="pick">My pick</span>' if pick else ""
-        secs += (f'<section class="sec opt{" picked" if pick else ""}" aria-labelledby="h-{key}"><div class="p"><h2 id="h-{key}">{key}. {name}{badge}</h2>'
-                 f'<p>{story}</p><p class="meta">{dur}, once, then rests on the still. {how}</p>'
-                 f'<button class="btn rp" type="button" aria-describedby="h-{key}">Replay</button></div>'
-                 f'<div class="two">{panel(key, 0, n * 2)}{panel(key, 1, n * 2 + 1)}</div></section>')
+    secs = (f'<section class="sec" aria-labelledby="h-A"><div class="p"><h2 id="h-A">Inside out</h2>'
+            '<p>The frame stays, every storey grows into the one outside it, the outermost one becomes the frame, and a new storey opens under the sky. The last frame is the first.</p>'
+            '<p class="meta">1.5 s, once, then rests on the still. Round 5&#39;s movement and Calm easing.</p>'
+            f'<button class="btn rp" type="button" aria-describedby="h-A">Replay</button></div><div class="two">{panel("A", 0, 0)}{panel("A", 1, 1)}</div></section>')
     big = "".join(f'<div class="{c} p"><h3>{c.title()}</h3><div class="row">{mark("hero" + c, BIG, 256, still=True)}'
                   f'<div>{mark("hb" + c, BIG, 128, still=True)}<div class="cap">128</div></div>'
                   f'<div>{mark("hs" + c, SMALL, 32, still=True)}<div class="cap">32, plain storeys</div></div>'
@@ -260,8 +273,8 @@ def logo_page():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Logo, round 14b - Tesseract ID</title>
-<link rel="icon" href="logo/r14-favicon.svg">
+<title>Logo - Tesseract ID</title>
+<link rel="icon" href="logo/tesseract-favicon.svg">
 <script>{HEAD_JS}}})()</script>
 <style>
 {ROOT}
@@ -281,18 +294,14 @@ a{{color:var(--text)}}:focus-visible{{outline:3px solid var(--focus);outline-off
 </style>
 </head>
 <body><main>
-<header class="p"><h1>Logo, round 14b: Storeys in time, round</h1>
-<p>Round 14's tower, now on a round plan: the storeys are concentric rings narrowing to the bright cell, the way the tower looks from inside looking up. Balconies take turns of round and angular flutes; at 32 px and below they are plain rings. The colour is quiet neutral stone with one warm accent, the sky and its small tesseract. As before: every storey is the one inside it, 1/0.7 times larger, as in a real shaft seen from below. Rising by one storey gives the same picture again, so every motion here ends exactly on the still. Light comes from the sky, and the depth shading is fixed to the frame, so a storey darkens as it comes towards you.</p>
-<p>Each option plays once on load, in 1.5 s or less, then rests. Point at a mark or press Replay to play it again. Pause stops everything and is remembered. Under reduced motion, in print and without script you see the still. At 32 px and below a plain version runs: fewer rings, no flutes, a larger sky.</p>
-<p><a href="index.html">Back to index</a> · <a href="sign-in-r14.html?intro=1">The sign-in intro</a> · <a href="logo-r13.html">Round 13</a></p>
+<header class="p"><h1>Logo: the round tower, Inside out</h1>
+<p>Round 14's tower, now on a round plan: the storeys are concentric rings narrowing to the bright cell, the way the tower looks from inside looking up. Balconies take turns of round and angular flutes; at 32 px and below they are plain rings. The colour is quiet neutral stone with one warm accent, the sky and its small tesseract. As before: every storey is the one inside it, 1/0.7 times larger, as in a real shaft seen from below. Rising by one storey gives the same picture again, so Inside out ends exactly on the still. Light comes from the sky, and the depth shading is fixed to the frame, so a storey darkens as it comes towards you.</p>
+<p>It plays once on load, in 1.5 s, then rests. Point at a mark or press Replay to play it again. Pause stops everything and is remembered. Under reduced motion, in print and without script you see the still. At 32 px and below a plain version runs: fewer rings, no flutes, a larger sky.</p>
+<p><a href="index.html">Back to index</a> · <a href="sign-in-r14.html?intro=1">The sign-in intro</a></p>
 <p><button class="btn" id="pz" type="button" aria-pressed="false">Pause motion</button> <button class="btn" id="all" type="button">Replay all</button></p></header>
-<section class="sec" aria-labelledby="h-still"><div class="p"><h2 id="h-still">The still</h2><p>The rest frame of all four options. The edge is near-black on light pages and pale grey on dark ones, so the mark stays 3:1 or more from either ground.</p></div><div class="two">{big}</div></section>
+<section class="sec" aria-labelledby="h-still"><div class="p"><h2 id="h-still">The still</h2><p>The rest frame. The edge is near-black on light pages and pale grey on dark ones, so the mark stays 3:1 or more from either ground.</p></div><div class="two">{big}</div></section>
 {secs}
-<section class="sec p" aria-labelledby="h-pick"><h2 id="h-pick">My pick: A. Inside out</h2><ul>
-<li>It's the motion the PO already loves, and it is the same move as the sign-in intro: one storey up in the header, five storeys up on the way in. The brand has one gesture.</li>
-<li>It ends exactly on the still, with no snap, because the stack is geometric. The other three end on the still too, but by stopping a change; this one ends by arriving.</li>
-<li>Runner-up D, Edges settle: it tells the story best (certainty reaching the edges), but turning storeys at 24 px reads more as a wobble than as settling.</li>
-<li>Unsure: whether 1.5 s is long enough for Inside out to feel calm in a header. Round 5 took 5 s to move.</li></ul></section>
+<section class="sec p" aria-labelledby="h-files"><h2 id="h-files">Files for the console</h2><p><a href="logo/tesseract-mark-light.svg">Mark, light</a> · <a href="logo/tesseract-mark-dark.svg">Mark, dark</a> · <a href="logo/tesseract-mark-mono.svg">Mark, one colour</a> · <a href="logo/tesseract-favicon.svg">Favicon</a> · <a href="TOKENS-r16.md">Tokens</a></p></section>
 </main>
 <script>
 (function(){{var r=document.documentElement,pz=document.getElementById('pz'),calm=matchMedia('(prefers-reduced-motion: reduce)'),all=[].slice.call(document.querySelectorAll('.anim'));
@@ -309,6 +318,23 @@ all.forEach(play);
 var at=new URLSearchParams(location.search).get('at');if(at!==null)document.getAnimations().forEach(function(a){{a.pause();a.currentTime=+at}})}})();
 </script></body></html>
 """
+
+
+def export(theme):
+    """A standalone still mark: light (near-black edge), dark (pale edge)."""
+    s = mark("x", BIG, 0, still=True).replace(' class="r14 still"', ' xmlns="http://www.w3.org/2000/svg"').replace(' width="0" height="0" aria-hidden="true"', ' width="128" height="128"')
+    return s.replace(f"var(--mk-edge,{EDGE})", EDGE if theme == "light" else EDGE_DARK) + "\n"
+
+
+def mono():
+    """One colour (currentColor): the frame, plain storeys as rings, the sky and its small tesseract. For print and one-ink use."""
+    rings = "".join(f'<circle r="{f(s / 2)}" stroke-width="{f(max(1.2, s * .012))}"/>' for _, s in drawn(SMALL) if SMALL["A"] / 2 + 2 < s / 2 < 62)
+    h = SMALL["A"] / 2
+    c, e = SMALL["A"] / 5, h * math.sqrt(.5)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -64 128 128" width="128" height="128" fill="none" stroke="currentColor">'
+            f'<circle r="62" stroke-width="4"/>{rings}<circle r="{f(h)}" stroke-width="2"/>'
+            f'<rect x="{f(-c)}" y="{f(-c)}" width="{f(2 * c)}" height="{f(2 * c)}" fill="currentColor" stroke="none"/>'
+            f'<path d="M{f(-e)} {f(-e)}L{f(-c)} {f(-c)}M{f(e)} {f(-e)}L{f(c)} {f(-c)}M{f(e)} {f(e)}L{f(c)} {f(c)}M{f(-e)} {f(e)}L{f(-c)} {f(c)}" stroke-width="1.5"/></svg>\n')
 
 
 def favicon():
@@ -366,7 +392,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:v
 [data-intro] .si{opacity:0;animation:failsafe 0s 3s forwards}@keyframes failsafe{to{opacity:1}}
 #intro{position:fixed;inset:0;z-index:50;overflow:hidden;cursor:pointer}
 #intro .tower{position:absolute;inset:0;width:100%;height:100%;display:block}#intro .zoom,#intro .zoom2{transform-origin:0 0}
-#intro .cell{position:fixed;left:0;top:0;width:0;height:0;opacity:0;background:var(--hero);pointer-events:none}#intro .cell .lit{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(closest-side,#ffffff,#fff6e4 60%,#f6d08a);box-shadow:0 0 90px 30px rgba(246,208,138,.55)}
+#intro .cell{position:fixed;left:0;top:0;width:0;height:0;opacity:0;background:var(--hero);pointer-events:none;transform-origin:0 0;will-change:transform}#intro .cell .lit{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(closest-side,#ffffff,#fff6e4 55%,#f2d29c)}
 #intro .skipi{position:absolute;right:16px;bottom:16px;min-height:44px;min-width:44px;padding:0 18px;font:inherit;font-weight:600;color:#ffffff;background:rgba(20,20,22,.8);border:1px solid #d6d4d0;cursor:pointer}
 #intro .skipi:focus-visible{outline:3px solid #ffffff}
 @media(prefers-reduced-motion:reduce){#intro{display:none}}@media print{#intro{display:none}}
@@ -374,53 +400,66 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:v
 
 INTRO_JS = """
 (function(){var r=document.documentElement,q=new URLSearchParams(location.search),calm=matchMedia('(prefers-reduced-motion: reduce)'),Q=%(q)s,K=%(k)s,A=%(a)s,Z=%(z)s,cur=null;
-function seen(){try{return sessionStorage.getItem('tid-intro')}catch(e){return '1'}}
 function bez(c,x){var lo=0,hi=1,t,i;for(i=0;i<40;i++){t=(lo+hi)/2;if(3*(1-t)*(1-t)*t*c[0]+3*(1-t)*t*t*c[2]+t*t*t<x)lo=t;else hi=t}return 3*(1-t)*(1-t)*t*c[1]+3*(1-t)*t*t*c[3]+t*t*t}
 function play(){
- if(cur)cur();r.removeAttribute('data-intro');
- if(calm.matches||r.hasAttribute('data-still')||document.hidden)return;
+ if(cur)cur();
+ if(calm.matches||r.hasAttribute('data-still')||document.hidden){r.removeAttribute('data-intro');return}
  try{sessionStorage.setItem('tid-intro','1')}catch(e){}
- var o=document.getElementById('intro-t').content.firstElementChild.cloneNode(true),anims=[],ev=['pointerdown','keydown','wheel','touchstart'];
- document.body.appendChild(o);
+ var o=document.getElementById('intro-t').content.firstElementChild.cloneNode(true),anims=[],ev=['pointerdown','keydown','wheel','touchstart'],tm=0,
+  hero=document.querySelector('.hero'),panel=document.querySelector('.panel'),cell=o.querySelector('.cell'),px=function(v){return v.toFixed(1)+'px'};
+ document.body.appendChild(o);r.removeAttribute('data-intro');
+ /* the hero's contents and the form wait under the tower, at their first frame, until the intro starts */
+ var wait=[hero.querySelector('.big'),hero.querySelector('.nm'),panel].concat([].slice.call(hero.querySelectorAll('p')));
+ wait.forEach(function(e){e.style.opacity=0});
  function add(el,kf,opt){var a=el.animate(kf,Object.assign({fill:'backwards',easing:'linear'},opt));anims.push(a);return a}
+ function stop(){clearTimeout(tm);anims.forEach(function(a){a.cancel()});anims=[];wait.forEach(function(e){e.style.opacity=''});o.remove();ev.forEach(function(e){removeEventListener(e,stop,true)});cur=null}
+ cur=stop;ev.forEach(function(e){addEventListener(e,stop,true)});
+ /* start only once the tower has been painted, so the first frame shown is frame 0 (no jump while a big SVG rasterises) */
+ requestAnimationFrame(function(){requestAnimationFrame(function(){if(cur!==stop)return;start()})});
+ function start(){
  /* 1. rise four storeys: a geometric zoom, so each storey takes the same time to pass */
  var ez=[.5,0,.18,1],fr=[],i;
  for(i=0;i<=30;i++)fr.push({transform:'scale('+(Z*Math.pow(1/Q,K*bez(ez,i/30))).toFixed(4)+')'});
  [].forEach.call(o.querySelectorAll('.zoom,.zoom2'),function(g){add(g,fr,{duration:1500,fill:'forwards'})});
- /* light floods in as you arrive: the depth colour lifts and the small tesseract in the sky fades, so the cell is pure light */
- [].forEach.call(o.querySelectorAll('.vu,.fut'),function(g){add(g,[{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:1500,fill:'forwards',easing:'ease-in'})});
- /* 2. the bright cell opens into the left pane; the tower dissolves and the page is behind it */
- var h=document.querySelector('.hero').getBoundingClientRect(),u=Math.max(innerWidth,innerHeight)/128,w=A*Z*Math.pow(1/Q,K)*u,
-  x=(innerWidth-w)/2,y=(innerHeight-w)/2,cell=o.querySelector('.cell'),px=function(v){return v.toFixed(1)+'px'};
- var open=add(cell,[{left:px(x),top:px(y),width:px(w),height:px(w),borderRadius:'50%%',opacity:1},{left:px(h.left),top:px(h.top),width:px(h.width),height:px(h.height),borderRadius:'0',opacity:1}],
+ /* light floods in as you arrive: the depth colour lifts and the small tesseract in the sky is gone before the cell covers it */
+ [].forEach.call(o.querySelectorAll('.vu'),function(g){add(g,[{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:1500,fill:'forwards',easing:'ease-in'})});
+ /* the sky's rim grows thick as you near it: it fades out before the cell covers it, so nothing is cut */
+ add(o.querySelector('.rim'),[{opacity:1},{opacity:1,offset:.55},{opacity:0,offset:.9},{opacity:0}],{duration:1500,fill:'forwards'});
+ add(o.querySelector('.fut'),[{opacity:1},{opacity:1,offset:.4},{opacity:0}],{duration:1350,fill:'forwards'});
+ /* 2. the bright cell opens into the left pane: one element at the pane's size, moved and scaled by transform only (no layout per frame).
+    border-radius 50%% on the pane's box, squeezed to a square, is the sky's circle */
+ var h=hero.getBoundingClientRect(),cw=hero.clientWidth,ch=hero.clientHeight,u=Math.max(innerWidth,innerHeight)/128,w=A*Z*Math.pow(1/Q,K)*u,
+  x=(innerWidth-w)/2-h.left,y=(innerHeight-w)/2-h.top;
+ cell.style.cssText='left:'+px(h.left+hero.clientLeft)+';top:'+px(h.top+hero.clientTop)+';width:'+px(cw)+';height:'+px(ch);
+ var open=add(cell,[{transform:'translate('+px(x)+','+px(y)+') scale('+(w/cw).toFixed(5)+','+(w/ch).toFixed(5)+')',borderRadius:'50%%',opacity:1},{transform:'none',borderRadius:'0',opacity:1}],
   {delay:1450,duration:500,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});
  add(cell.firstChild,[{opacity:1},{opacity:1,offset:.3},{opacity:0}],{delay:1450,duration:500,fill:'forwards'});
  add(o.querySelector('.tower'),[{opacity:1},{opacity:0}],{delay:1450,duration:300,fill:'forwards',easing:'ease-out'});
- add(document.querySelector('.panel'),[{opacity:0},{opacity:1}],{delay:1500,duration:450});
+ add(panel,[{opacity:0},{opacity:1}],{delay:1500,duration:450});
  /* 3. out of the cell: the tower you came through becomes the mark, and the name settles beside it */
- var E='cubic-bezier(.2,.7,.2,1)',hero=document.querySelector('.hero');
+ var E='cubic-bezier(.2,.7,.2,1)';
  add(hero.querySelector('.big'),[{opacity:0,transform:'scale(1.6)'},{opacity:1,transform:'none'}],{delay:1950,duration:450,easing:E});
  add(hero.querySelector('.nm'),[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{delay:2000,duration:400,easing:E});
  [].forEach.call(hero.querySelectorAll('p'),function(p){add(p,[{opacity:0},{opacity:1}],{delay:2150,duration:300})});
- function stop(){anims.forEach(function(a){a.cancel()});o.remove();ev.forEach(function(e){removeEventListener(e,stop,true)});cur=null}
- cur=stop;ev.forEach(function(e){addEventListener(e,stop,true)});
+ wait.forEach(function(e){e.style.opacity=''});
  open.finished.then(function(){o.remove()},function(){});
- Promise.all(anims.map(function(a){return a.finished})).then(stop,function(){});
- /* belt and braces: whatever the animation clock does (a throttled tab, a stalled frame), the page is never covered after 2.5 s */
- var at=q.get('at');if(at!==null)anims.forEach(function(a){a.pause();a.currentTime=+at});else{var tm=setTimeout(stop,2500);anims.push({cancel:function(){clearTimeout(tm)},finished:Promise.resolve()})}
+ Promise.all(anims.map(function(a){return a.finished})).then(function(){if(cur===stop)stop()},function(){});
+ var at=q.get('at');if(at!==null){anims.forEach(function(a){a.pause();a.currentTime=+at});if(+at>=1950)o.remove()}
+ /* belt and braces, timed from the same start as the animations: a stalled clock never leaves the tower over the page */
+ else tm=setTimeout(function(){o.remove()},2500);
+ }
 }
 document.getElementById('replay').onclick=function(e){e.stopPropagation();play()};
-if(r.hasAttribute('data-intro')||q.get('intro')==='1'||q.has('at'))play();})();
+if(r.hasAttribute('data-intro'))play();})();
 """
 
 
 def sign_in():
-    panel_html = re.search(r'(<p class="vh" id="say".*?)</div>\n</main>', V3, re.S).group(1)
+    panel_html = re.search(r'<!--panel-->\n(.*?)<!--logic-->', PARTS, re.S).group(1)
     panel_html = re.sub(r'<div class="us"><svg class="mk".*?</svg>', lambda _: f'<div class="us">{mark("us", SMALL, 40, still=True)}', panel_html, flags=re.S)
-    panel_html = panel_html.replace('href="sign-in-v3.html"', 'href="sign-in-r14.html"')
-    logic = re.findall(r"<script>(.*?)</script>", V3, re.S)[1]
+    logic = re.search(r"<!--logic-->\n<script>(.*?)</script>", PARTS, re.S).group(1)
     head_js = HEAD_JS + (";var q2=new URLSearchParams(location.search),s=null;try{s=sessionStorage.getItem('tid-intro')}catch(e){s='1'}"
-                         "if(!s&&!r.hasAttribute('data-still')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden&&!q2.has('state'))r.setAttribute('data-intro','')})();")
+                         "if((!s&&!q2.has('state')||q2.get('intro')==='1'||q2.has('at'))&&!r.hasAttribute('data-still')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden)r.setAttribute('data-intro','')})();")
     js = INTRO_JS % {"q": TOWER["q"], "k": K_RISE, "a": TOWER["A"], "z": Z0}
     return f"""<!doctype html>
 <html lang="en">
@@ -428,7 +467,7 @@ def sign_in():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign in - Tesseract ID</title>
-<link rel="icon" href="logo/r14-favicon.svg">
+<link rel="icon" href="logo/tesseract-favicon.svg">
 <script>
 /* before the first paint: theme and motion as in the console; and whether the intro plays (once per browser session) */
 {head_js}
@@ -441,7 +480,7 @@ def sign_in():
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<span class="dn">Design only, round 14b</span><span class="sp"></span>
+<span class="dn">Design only</span><span class="sp"></span>
 <button id="replay" type="button">Replay intro</button>
 <label>Show state (demo)<select id="pick">
 <option value="email">Email</option><option value="look">Looking up and hand-off</option><option value="key">Passkey (idea)</option>
@@ -470,7 +509,8 @@ def sign_in():
 
 
 if __name__ == "__main__":
-    files = {"logo-r14.html": logo_page(), "sign-in-r14.html": sign_in(), "logo/r14-favicon.svg": favicon()}
+    files = {"logo-r14.html": logo_page(), "sign-in-r14.html": sign_in(), "logo/tesseract-favicon.svg": favicon(),
+             "logo/tesseract-mark-light.svg": export("light"), "logo/tesseract-mark-dark.svg": export("dark"), "logo/tesseract-mark-mono.svg": mono()}
     for name, text in files.items():
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
