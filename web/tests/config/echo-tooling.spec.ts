@@ -33,8 +33,9 @@ test("regenerating the client gives exactly the committed web/src/api/generated"
   test.setTimeout(180_000);
   const out = mkdtempSync(join(tmpdir(), "tesseract-api-"));
   try {
-    const r = spawnSync("pnpm", ["exec", "openapi-ts", "-o", out], {
-      shell: true,
+    // No shell, so a space in the temp path survives; the bin runs under node (Windows has only .cmd shims).
+    const bin = "node_modules/@hey-api/openapi-ts/bin/run.js";
+    const r = spawnSync(process.execPath, [bin, "-o", out], {
       encoding: "utf8",
       timeout: 150_000,
     });
