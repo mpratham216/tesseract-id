@@ -433,8 +433,8 @@ function play(){
  cell.style.cssText='left:'+px(h.left+hero.clientLeft)+';top:'+px(h.top+hero.clientTop)+';width:'+px(cw)+';height:'+px(ch);
  var open=add(cell,[{transform:'translate('+px(x)+','+px(y)+') scale('+(w/cw).toFixed(5)+','+(w/ch).toFixed(5)+')',borderRadius:'50%%',opacity:1},{transform:'none',borderRadius:'0',opacity:1}],
   {delay:1450,duration:500,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});
- /* on a dark pane, gold fading slowly reads as mud: in dark the light is gone by 1.68 s, before the pane shows through */
- add(cell.firstChild,r.dataset.theme==='dark'?[{opacity:1},{opacity:1,offset:.15},{opacity:0,offset:.45},{opacity:0}]:[{opacity:1},{opacity:1,offset:.3},{opacity:0}],{delay:1450,duration:500,fill:'forwards'});
+ /* the light is gone by 1.68 s in both themes, before the pane shows through (a slow gold fade over a dark pane reads as mud) */
+ add(cell.firstChild,[{opacity:1},{opacity:1,offset:.15},{opacity:0,offset:.45},{opacity:0}],{delay:1450,duration:500,fill:'forwards'});
  add(o.querySelector('.tower'),[{opacity:1},{opacity:0}],{delay:1450,duration:300,fill:'forwards',easing:'ease-out'});
  add(panel,[{opacity:0},{opacity:1}],{delay:1500,duration:450});
  /* 3. out of the cell: the tower you came through becomes the mark, and the name settles beside it */
