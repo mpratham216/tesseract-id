@@ -5,12 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 
-// Plan section 6 "Required Storybook stories" (UI-3a rows). Meta title "UI/<Component>".
+// Plan section 6 "Required Storybook stories" (UI-3a and UI-3f rows). Meta title "UI/<Component>".
 export const REQUIRED: Record<string, string[]> = {
   button: ["default", "disabled", "focus", "compact", "long-text"],
   badge: ["default", "empty", "long-text"],
   panel: ["default", "empty", "long-text"],
   verdictbadge: ["pass", "fail", "risk", "unknown"],
+  logo: ["mark-and-name", "mark-only", "still"],
 };
 export const STORY_IDS = Object.entries(REQUIRED).flatMap(([c, names]) => names.map((n) => `ui-${c}--${n}`));
 export const SCHEMES = ["light", "dark"] as const;

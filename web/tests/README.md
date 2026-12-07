@@ -20,10 +20,20 @@ Run from `web/`. Do not edit this folder (only an `import` line may move).
 
 ## UI-3a (tokens, status components, stories)
 
-- `src/styles/tokens.css`, loaded by the app and by `.storybook/preview.ts`; `body` background is `var(--surface)` in both. Themes follow `prefers-color-scheme`.
-- Tokens: `--surface --surface-sunken --text --text-muted --line --control --accent --focus`, `--verdict-{pass,fail,risk}`, `--verdict-{pass,fail,risk}-bg`; `--radius` (0); type sizes `--t0` to `--t3`; unit `--u` (4px). Every colour token declared in that file differs between light and dark.
+- `src/styles/tokens.css`, loaded by the app and by `.storybook/preview.ts`; `body` background is `var(--bg)` in both (UI-3f). Themes follow `prefers-color-scheme`.
+- Tokens: `--surface --surface-sunken --text --text-muted --line --control --focus` (UI-3f removed `--accent`), `--verdict-{pass,fail,risk}`, `--verdict-{pass,fail,risk}-bg`; `--radius` (0); type sizes `--t0` to `--t3`; unit `--u` (4px). Every colour token declared in that file differs between light and dark, except the three `--accent-*` (UI-3f).
 - Files `src/components/ui/{button,badge,verdict-badge,panel}.tsx`, `.stories.tsx` beside each. Meta titles `UI/Button`, `UI/Badge`, `UI/VerdictBadge`, `UI/Panel`; required story ids are in `tests/support/ui.ts` (export `LongText` gives `long-text`). Each Button story renders exactly one button.
 - `verdict-badge.tsx` exports `VerdictBadge` with prop `verdict`. Only the exact strings PASS, FAIL, RISK are recognised; anything else renders UNKNOWN. Root element: `data-verdict` (the shown word), text is only that word, one `svg aria-hidden="true"` (a different shape per verdict), `color` and `background-color` are the verdict tokens.
 - Button renders one native `button`; keyboard focus is an `outline` of at least 2px in `--focus`. The Compact story wraps it in `data-density="compact"` and is shorter than Default. LongText stories have at least 60 characters. Panel renders a `section`. No radius and no box-shadow.
 - ESLint errors, with "colour" or "color" in the message, on raw colours in `src/components/**` (controls: `tests/config/controls/raw-colour/`). The HTML-sink and remote-import bans must still apply there.
 - Script `test:stories` (ui-dev's). Visual baselines `tests/visual/__screenshots__/components.spec.ts/<story-id>-<scheme>.png`: committed, taken from the CI image's artifact (run 46613847620). The shell baselines were retaken with them.
+
+## UI-3f (brand in the console)
+
+- Header: one `<header>` (banner) outside `main`, holding the logo and a `button` named exactly "Pause motion" or "Play motion". It stays when the page content throws (error boundary).
+- Logo: one element with role `img`, name "Tesseract ID"; inside it the r16 mark (`svg viewBox="-64 -64 128 128"`, 24x24) and name (`svg viewBox="0 0 121.4 20"`), both `aria-hidden="true"`. Name hidden below 380px. No `style` attribute.
+- Stories: meta title `UI/Logo`, exports `MarkAndName`, `MarkOnly` (no name SVG at all), `Still` (nothing animates).
+- Colours: no raw colour in `logo.tsx` (existing lint and scan); they live in `src/styles/logo.css` or tokens. Only `tokens.css`, `logo.css` and `logo.tsx` mention `--accent-*`. No `border-radius` (the mark's clip path makes it round).
+- Motion: keyframes `A-b` and `A-s` keep those names, r16's 25 stops, `transform` only, 1.5s, once. At rest every element of the mark has no transform or `scale(1.6667)`. Pause removes the animation (it must not hold it). Pause then Play does not replay. Saved as `localStorage` `motion` = `off` / `on`.
+- `public/motion-pref.js` is a classic script in `<head>` (no `type`, `async`, `defer`). `public/favicon.svg` is linked with `rel="icon"` and `href="/favicon.svg"`.
+- Visual baselines `tests/visual/__screenshots__/brand.spec.ts/`; the shell and component PNGs are retaken for the r16 tokens (all from the CI artifact).

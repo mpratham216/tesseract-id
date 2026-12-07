@@ -53,7 +53,7 @@ for (const scheme of SCHEMES) {
       await openStory(page, sb, id);
       expect
         .soft(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), `${id} background`)
-        .toBe(await resolved(page, "background-color", "--surface"));
+        .toBe(await resolved(page, "background-color", "--bg"));
       const axe = await new AxeBuilder({ page })
         .include("#storybook-root")
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -183,6 +183,24 @@ test("VerdictBadge property: any other value shows UNKNOWN, never PASS", async (
     await page.setContent(render({})); // prop missing altogether
     expect(await shown(page)).toMatchObject({ text: "UNKNOWN", verdict: "UNKNOWN" });
   });
+});
+
+// --- Logo (UI-3f, TES-32) ---
+
+test("Logo stories: one image named Tesseract ID; mark only has no name; Still does not move", async ({
+  page,
+}) => {
+  const logo = page.locator("#storybook-root").getByRole("img", { name: "Tesseract ID", exact: true });
+  for (const story of ["mark-and-name", "mark-only", "still"]) {
+    await openStory(page, sb, `ui-logo--${story}`);
+    await expect(logo, story).toHaveCount(1);
+    await expect(logo.locator('svg[viewBox="-64 -64 128 128"]'), story).toBeVisible();
+    const name = logo.locator('svg[viewBox="0 0 121.4 20"]');
+    if (story !== "still") await expect(name, story).toHaveCount(story === "mark-only" ? 0 : 1);
+    await expect(page.locator("#storybook-root [style]"), `${story}: style attribute`).toHaveCount(0);
+  }
+  await page.waitForTimeout(300); // the last story opened is Still; a play class would have started by now
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
 // --- Button (AC4) ---
