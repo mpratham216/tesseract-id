@@ -1,6 +1,6 @@
 # ADR-0011: Connector credential write path (console to Vault)
 
-- **Status:** Proposed
+- **Status:** Accepted (PO, 2026-12-07, PR 58)
 - **Date:** 2026-12-06
 - **Deciders:** Product Owner (approves), Architect (drafts)
 - **Story / component:** [M1-S1] TES-83 · [M1-S1 plan](../plans/M1-S1-connect-pingone.md) · PO decisions TES-73 (2026-12-06) and plan section 10 (2026-12-07)
