@@ -40,7 +40,7 @@ const colourRules = [
 ].map((selector) => ({ selector, message: "Raw colour: components use the colour tokens only." }));
 
 const config = tseslint.config(
-  { ignores: ["dist", "storybook-static", "tests/config/controls"] },
+  { ignores: ["dist", "storybook-static", "tests/config/controls", "src/api/generated"] },
   // Inline eslint-disable comments must not be able to switch the security rules below off.
   { linterOptions: { noInlineConfig: true } },
   js.configs.recommended,

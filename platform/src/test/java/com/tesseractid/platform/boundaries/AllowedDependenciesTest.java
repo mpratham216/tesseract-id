@@ -54,6 +54,11 @@ class AllowedDependenciesTest {
   }
 
   @Test
+  void verificationMayDependOnIrOnly() { // VS-A1 test 11, ADR-0010 point 2
+    assertThat(declared("com.tesseractid.platform.verification")).containsExactly("ir");
+  }
+
+  @Test
   void aModuleWithoutAnExplicitListIsDetected() {
     assertThat(declared("com.tesseractid.modulefixtures.beta")).isNull();
     assertThat(declared("com.tesseractid.modulefixtures.alpha")).isNotNull().isEmpty();

@@ -11,3 +11,5 @@ minimumReleaseAgeExclude:
 overrides:
   cross-spawn: 7.1.1
   minimatch@^11: 11.0.10
+  # json-schema-ref-parser 1.4.4 pins 4.2.0 (GHSA-2883-xcg3-v3hh, -52cp-r559-cp3m, -5p4m-2wfm-xmqj).
+  js-yaml: ^4.3.2

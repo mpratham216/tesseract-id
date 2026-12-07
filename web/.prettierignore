@@ -1,5 +1,6 @@
 dist
 storybook-static
 pnpm-lock.yaml
+src/api/generated
 test-results
 tests/config/controls

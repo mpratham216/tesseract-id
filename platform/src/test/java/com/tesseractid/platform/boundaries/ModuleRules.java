@@ -104,9 +104,12 @@ final class ModuleRules {
                 || type.isAssignableTo("org.springframework.http.client.ClientHttpRequestFactory");
           }
         };
+    // ADR-0010 point 8: one class outside egress, and only that class, may hold a client type
     return noClasses()
         .that()
         .resideOutsideOfPackage(root + ".egress..")
+        .and()
+        .doNotHaveFullyQualifiedName(root + ".verification.HttpEngineClient")
         .should()
         .dependOnClassesThat(clientType)
         .orShould(
