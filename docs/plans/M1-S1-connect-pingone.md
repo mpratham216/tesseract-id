@@ -121,7 +121,7 @@ Order: S1-0 and S1-h start now, in parallel (S1-0 needs only `egress`, S1-h only
 
 ## 8. Size estimate and exception
 Excluding generated code, lockfiles and T0/T1 docs and contracts: **S1-0** ~25 + tests ~70 = **~95**. **S1-h** filter + config ~45, `application.yml` 1, compose 1, tests ~75 = **~125** (range 110-150). **S1a** platform ~175 + tests ~235 (test 15 ~5), web ~70 + tests ~80, compose ~2, `application.yml` 1 = **~560 (range 510-620)**. **S1b** platform ~70 + tests ~90, web ~40 + tests ~60, stack test ~25 = **~285**.
-**Exception (PO decision 1, granted at ~555; decision 6 moved the Host filter out):** if the S1a diff passes ~620 the dev stops and reports; fallback: move T10 and tests 11-13 into S1b (S1a becomes the platform write path, tested at S1; S1b becomes "console Connect + status").
+**Exception (PO decision 1, granted at ~555; decision 6 moved the Host filter out):** if the S1a diff passes 620 lines (PO confirmed 2026-12-07) the dev stops and reports; fallback: move T10 and tests 11-13 into S1b (S1a becomes the platform write path, tested at S1; S1b becomes "console Connect + status").
 
 ## 9. Risks
 | Risk | Mitigation |
