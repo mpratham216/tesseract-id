@@ -3,9 +3,13 @@ trustPolicy: no-downgrade
 # Build scripts stay blocked; esbuild is only a Storybook fallback and needs none.
 allowBuilds:
   esbuild: false
-# D12 exception (PO 2026-12-01, GHSA-ghv9-86vm-4v8m, critical, via eslint): remove both entries
-# once cross-spawn 7.1.0 is 7 days old (2026-12-05) and the lockfile keeps >= 7.1.0 without them.
+# D12 exception (PO 2026-12-06, GHSA-3924-r96c-gp9w, low, via eslint): remove the exclude once
+# minimatch 11.0.10 is 7 days old (2026-12-07), and both overrides once the lockfile keeps
+# cross-spawn >= 7.1.1 and minimatch 11 >= 11.0.10 without them.
 minimumReleaseAgeExclude:
-  - cross-spawn@7.1.0
+  - minimatch@11.0.10
 overrides:
-  cross-spawn: 7.1.0
+  cross-spawn: 7.1.1
+  minimatch@^11: 11.0.10
+  # json-schema-ref-parser 1.4.4 pins 4.2.0 (GHSA-2883-xcg3-v3hh, -52cp-r559-cp3m, -5p4m-2wfm-xmqj).
+  js-yaml: ^4.3.2

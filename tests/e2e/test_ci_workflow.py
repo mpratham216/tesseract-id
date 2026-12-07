@@ -183,19 +183,20 @@ def test_build_context_excludes_secrets_vcs_agent_files_and_outputs(image, outpu
 
 # --- UI-2b (TES-26): web job, OSV lockfile, visual image, production dependency budget ---
 
-WEB_GATES = [  # plan UI-frontend section 5; `pnpm test:stories` joins in UI-3a
+WEB_GATES = [  # plan UI-frontend section 5
     "pnpm install --frozen-lockfile",
     "pnpm format:check",
     "pnpm lint",
     "pnpm typecheck",
     "pnpm build",
+    "pnpm test:stories",
     "pnpm test:e2e",
 ]
 LOCKFILE = ROOT / "web" / "pnpm-lock.yaml"
 BUDGET = ROOT / "scripts" / "web_dep_budget.py"
 BUDGET_RUN = "python3 scripts/web_dep_budget.py web/pnpm-lock.yaml"  # from the repo root
-# react, react-dom, scheduler: the production closure of UI-2a's merged lockfile
-BASELINE = 3
+# ADR-0005 rule 9: UI-2a's 3, grown in UI-3a to 16 (includes type-only @types/react and csstype)
+BASELINE = 16
 PINNED_IMAGE = r"mcr\.microsoft\.com/playwright:v1\.65\.1(?:-[a-z0-9]+)?@sha256:[0-9a-f]{64}"
 
 

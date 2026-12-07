@@ -84,6 +84,8 @@ jobs:
         working-directory: web
       - run: pnpm build
         working-directory: web
+      - run: pnpm test:stories
+        working-directory: web
       - run: pnpm test:e2e
         working-directory: web
       - id: visual
@@ -109,6 +111,51 @@ jobs:
       # shortcut: no layer cache (~1.5 min, parallel); add a BuildKit gha cache if runner minutes matter.
       - run: docker build -f deploy/local/engine.Dockerfile engine
       - run: docker build -f deploy/local/platform.Dockerfile platform
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Same dummy values and project name as tests/e2e/test_local_stack.py; compose needs them to parse the file.
+      TESSERACT_DB_PASSWORD: dummy-test-password
+      VAULT_DEV_ROOT_TOKEN_ID: dummy-test-token
+      COMPOSE: docker compose -p tesseract-e2e -f deploy/local/docker-compose.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9" # must match deploy/local/engine.Dockerfile
+          enable-cache: true
+          cache-dependency-glob: engine/uv.lock
+      # The test builds, starts, health-checks and tears down the stack itself.
+      - run: uv run --project engine --locked pytest tests/e2e/test_local_stack.py
+      # Console e2e (VS-A1): the test above removed its stack, so start it again (images are already built).
+      - run: $COMPOSE up -d --wait --wait-timeout 90
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.3" # ADR-0004; must match web/package.json `engines`
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+        working-directory: web
+      # This job runs on the host, not in the web job's Playwright image, so it downloads the browser.
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: web
+      - run: pnpm build
+        working-directory: web
+      - name: Start preview
+        run: |
+          pnpm preview > "$RUNNER_TEMP/preview.log" 2>&1 &
+          curl -sSf -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:4173
+        working-directory: web
+      - run: pnpm test:stack
+        working-directory: web
+        env:
+          TESSERACT_WEB_BASE_URL: http://127.0.0.1:4173
+      - name: Teardown
+        if: always()
+        run: $COMPOSE down -v --remove-orphans
 
   gitleaks:
     runs-on: ubuntu-latest

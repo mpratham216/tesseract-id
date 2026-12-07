@@ -1,0 +1,48 @@
+openapi: 3.1.1
+info:
+  title: Tesseract platform API
+  version: 0.1.0
+  description: >-
+    Public API of the control plane. The console's client is generated from this file into
+    web/src/api/generated/ and never hand-edited (ADR-0005 D4). The browser calls only this
+    API, same origin, and computes no verdict, diff or count. IR schemas come from
+    contracts/ir/v0 by $ref; the echo body is the same schema the engine returns.
+servers:
+  - url: /
+    description: Same origin as the console
+paths:
+  /api/verifications:
+    post:
+      operationId: verifySnapshot
+      summary: Send one IR v0 snapshot through the engine and return its echo (VS-A1, no verdict)
+      description: >-
+        The platform reads at most 4 MiB (4194304 bytes, a constant) of the body; it does not
+        trust Content-Length alone. It checks the bytes strictly with `IrJson` as a `Snapshot`,
+        then forwards the same bytes, unchanged, to the engine's `POST /verify` (ADR-0010) and
+        passes the engine's echo bytes through unchanged after a response size cap and a
+        `Content-Type: application/json` check (VS-A2 adds Java records). Nothing is stored.
+        No authentication in VS-A1 (local stack on 127.0.0.1 only; login is UI-7). Engine
+        failures are mapped by VS-A3.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../ir/v0/snapshot.json"
+      responses:
+        "200":
+          description: >-
+            The engine's echo, unchanged. In VS-A1 the platform does not validate it against
+            echo.json (the engine's tests do); VS-A2 reads it into checked Java records.
+          content:
+            application/json:
+              schema:
+                $ref: "../ir/v0/echo.json"
+        "400":
+          description: >-
+            Not a valid IR v0 snapshot. The engine was not called. The body never contains input
+            text; its shape is defined by VS-A3.
+        "413":
+          description: Body larger than 4 MiB. The engine was not called.
+        "415":
+          description: Content-Type is not application/json. The engine was not called.

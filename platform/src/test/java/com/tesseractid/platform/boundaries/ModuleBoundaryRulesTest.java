@@ -1,5 +1,6 @@
 package com.tesseractid.platform.boundaries;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -81,6 +82,8 @@ class ModuleBoundaryRulesTest {
         bad(Rule.CLIENT_TYPES, "connectors.BadRestClient"),
         bad(Rule.CLIENT_TYPES, "connectors.BadRestTemplate"),
         bad(Rule.CLIENT_TYPES, "credentials.BadBrokerOwnsHttp"),
+        bad(Rule.CLIENT_TYPES, "connectors.BadEngineClient"),
+        bad(Rule.CLIENT_TYPES, "verification.BadSecondHttpClient"),
         bad(Rule.INTERCEPT_CALLERS, "wormhole.BadWormholeIntercepts"),
         bad(Rule.INTERCEPT_CALLERS, "credentials.BadBrokerIntercepts"),
         bad(Rule.REQUEST_EXECUTION, "wormhole.BadWormholeExecution"),
@@ -123,7 +126,8 @@ class ModuleBoundaryRulesTest {
                 load("credentials.VendorAuthorizer"),
                 load("credentials.GoodBroker"),
                 load("credentials.GoodBroker$Authorizer"),
-                load("wormhole.GoodWormhole"));
+                load("wormhole.GoodWormhole"),
+                load("verification.HttpEngineClient"));
 
     var result = rule.rule.apply(FIXTURES).evaluate(classes);
 
@@ -132,6 +136,23 @@ class ModuleBoundaryRulesTest {
 
   private static Class<?> load(String fixture) throws ClassNotFoundException {
     return Class.forName(FIXTURES + "." + fixture);
+  }
+
+  // --- VS-A1 test 11: the engine channel (ADR-0010) -------------------------------
+
+  @Test
+  void theEngineAdapterExistsAndVerificationAvoidsTheVendorModules() {
+    assertThat(PRODUCTION)
+        .extracting(JavaClass::getName)
+        .contains(ROOT + ".verification.HttpEngineClient");
+
+    noClasses()
+        .that()
+        .resideInAPackage(ROOT + ".verification..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(ROOT + ".egress..", ROOT + ".credentials..", ROOT + ".wormhole..")
+        .check(PRODUCTION);
   }
 
   // --- egress keeps nothing between exchanges --------------------------------

@@ -1,0 +1,16 @@
+{
+ "counts": {
+  "authMethodPolicy": 1,
+  "authStrength": 1,
+  "caPolicy": 3,
+  "device": 1,
+  "domain": 2,
+  "group": 1,
+  "groupMembership": 1,
+  "namedLocation": 2,
+  "roleAssignment": 1,
+  "user": 2,
+  "userAuthMethods": 1
+ },
+ "irVersion": "0.1"
+}

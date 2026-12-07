@@ -4,7 +4,7 @@ about: A small, plannable unit of work (about <= 400 changed lines, <= 10 agent 
 title: "[CN-SM] Short title"
 ---
 
-<!-- Story format for Linear (team TES); GitHub Issues are not used. In Linear: put the story in the component's project (e.g. "C0 Foundations"), add one Lights label (Lit / Dark), one Agent label (<role>), and model:opus if the dev must run on Opus (then PO review is mandatory). -->
+<!-- Story format for Linear (team TES); GitHub Issues are not used. In Linear: put the story in the component's project (e.g. "C0 Foundations"), add one Lights label (Lit / Dark), one Slice label (AFK / HITL), one Agent label (<role>), and model:opus if the dev must run on Opus (then PO review is mandatory). -->
 
 ## Story
 As **<role>**, I want **<capability>**, so that **<outcome>**.
@@ -23,7 +23,9 @@ As **<role>**, I want **<capability>**, so that **<outcome>**.
 
 ## Classification
 - **Lit / dark:** <!-- per the lit/dark map in CLAUDE.md -->
-- **Agent:** <!-- orchestrator | architect | project-manager | java-dev | python-dev | qa | platform -->
+- **Slice:** <!-- AFK, or HITL + the human step (decision, design review, PO read). Vertical, end to end; see "Slicing" in CLAUDE.md -->
+- **Layers crossed:** <!-- e.g. contract -> platform -> engine -> web -->
+- **Agent:** <!-- orchestrator | architect | project-manager | java-dev | python-dev | ui-dev | ui-designer | qa | platform -->
 - **Model override:** <!-- none, or model:opus (reason) -->
 - **Size estimate:** <!-- changed lines, agent steps. If over the guide, say why (exception by design). -->
 

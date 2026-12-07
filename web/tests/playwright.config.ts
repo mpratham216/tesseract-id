@@ -7,7 +7,7 @@ const baseURL = process.env.TESSERACT_WEB_BASE_URL ?? "http://127.0.0.1:4173";
 export default defineConfig({
   testDir: ".",
   testMatch: "**/*.spec.ts",
-  testIgnore: "visual/**",
+  testIgnore: ["visual/**", "stack/**"], // stack/** needs the compose stack: `pnpm test:stack`
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
