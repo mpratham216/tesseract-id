@@ -26,7 +26,13 @@ export function EchoPage() {
         bodySerializer: null,
         throwOnError: true,
       });
-      if (typeof data.irVersion !== "string" || !data.counts) throw new Error("not an echo");
+      // The type is not checked at runtime, and an object rendered as a count would blank the whole console.
+      if (
+        typeof data.irVersion !== "string" ||
+        Object.prototype.toString.call(data.counts) !== "[object Object]" ||
+        !Object.values(data.counts).every(Number.isFinite)
+      )
+        throw new Error("not an echo");
       setState({ step: "done", echo: data });
     } catch {
       setState({ step: "failed" });
