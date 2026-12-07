@@ -4,9 +4,11 @@ info:
   version: 0.2.0
   description: >-
     Staging copy for M1-S1 (TES-83, plan docs/plans/M1-S1-connect-pingone.md, ADR-0011).
-    contracts/api/platform.yaml is not on main yet (PR 55, VS-A1). After PR 55 merges, QA's red
-    commit for M1-S1a copies `paths` and `components` below, verbatim, into platform.yaml and
-    deletes this file in the same commit. Nothing is generated from this file. Lit (contract).
+    contracts/api/platform.yaml is on main (VS-A1). QA's red commit for M1-S1a copies `paths` and
+    `components` below, verbatim, into platform.yaml (components as a new top-level section),
+    adds the 421 `HostNotAllowed` response to `verifySnapshot`, sets info.version 0.2.0 and
+    deletes this file, all in the same commit (plan section 3). Nothing is generated from this
+    file. Lit (contract).
     Rule for every operation: the client secret is accepted in one request schema only
     (PingOneCredentialInput) and appears in no response schema, error body, header or log.
 servers:
@@ -58,6 +60,8 @@ paths:
           description: Body larger than 4 KiB. Nothing was sent.
         "415":
           description: Content-Type is not application/json. Nothing was sent.
+        "421":
+          $ref: "#/components/responses/HostNotAllowed"
         "422":
           description: >-
             PingOne did not issue a token. Nothing was written to Vault; a credential stored
@@ -84,9 +88,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ConnectionList"
+        "421":
+          $ref: "#/components/responses/HostNotAllowed"
         "503":
           description: Vault refused or could not be reached. Empty body.
 components:
+  responses:
+    HostNotAllowed:
+      description: >-
+        The request's Host header is missing, repeated, malformed or not a configured host name
+        (tesseract.inbound.allowed-host-names; default localhost, 127.0.0.1). Applies to every
+        platform path; blocks DNS rebinding until login (UI-7). Empty body; nothing was read,
+        sent or stored.
   schemas:
     PingOneRegion:
       type: string
