@@ -34,15 +34,6 @@ Every story runs the 10-step factory in [docs/process/factory.md](docs/process/f
 **Definition of Ready:** acceptance criteria, an approved plan, named contracts.
 **Definition of Done:** QA's tests pass · gates and CI green · code review passed (code-reviewer APPROVE, no open Greptile or backup finding, plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
 
-## Slicing: vertical tracer bullets (PO, 2026-12-01)
-- Break every PRD, component or plan into **tracer-bullet stories**. Each story is a thin **vertical slice** that cuts end to end through every layer the feature reaches (contract, platform, engine, web) and leaves something that runs and can be tested. Never slice horizontally: no "all schemas" story, then "all endpoints", then "all screens".
-- The first slice is the thinnest path that works end to end; later slices widen it. A slice over the size limits is split into thinner vertical slices, never into layers.
-- Every slice is **AFK** or **HITL**:
-  - **AFK:** implemented, reviewed and merged with no human input beyond the gates and the two reviewers.
-  - **HITL:** needs a human during the work, such as an architectural decision, a design review or a PO read. Anything lit, any `model:opus` or same-model story (factory step 6), and any PR the code-reviewer marks HUMAN REVIEW REQUIRED is HITL, whatever its label. PO approval of the plan (factory step 2) alone does not make a slice HITL.
-  - **Prefer AFK.** Settle decisions once in the approved plan so the slices after it can run AFK.
-- Stories planned before this rule keep their slicing; new plans and the Orchestrator's `/triage` and `/wayfinder` (user-level Pocock skills) follow it.
-
 ## Lit / dark map (single source; other docs link here)
 | Dark: machine-verified only | Lit: Product Owner reads it before it ships |
 |---|---|
