@@ -3,7 +3,6 @@
 from fastapi import FastAPI, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 
 from tesseract_engine.config import Settings
 from tesseract_engine.ir.base import ParseRejection
@@ -27,6 +26,6 @@ async def verify_snapshot(request: Request) -> IdentityIrV0SnapshotEcho | Respon
     try:
         # Off the event loop: parsing a large snapshot must not stall /health.
         return await run_in_threadpool(verify, await request.body())
-    except (ParseRejection, ValidationError):
+    except ParseRejection:
         # Fixed body: input can hold PII.
         return JSONResponse({"error": "rejected"}, status_code=400)
