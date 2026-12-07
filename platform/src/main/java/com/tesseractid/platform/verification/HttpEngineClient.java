@@ -1,7 +1,10 @@
 package com.tesseractid.platform.verification;
 
 import java.io.IOException;
+import java.net.Proxy;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpResponse;
@@ -19,6 +22,16 @@ class HttpEngineClient implements EngineClient {
 
   HttpEngineClient(RestClient.Builder builder, @Value("${tesseract.engine.url}") String url) {
     this.client = builder.baseUrl(url).build();
+  }
+
+  /**
+   * The factory behind Boot's builder, which only this channel uses. Simple means HTTP/1.1 (the JDK
+   * client offers an h2c upgrade and adds headers); no proxy, whatever the JVM is configured with.
+   */
+  @Bean
+  static ClientHttpRequestFactoryBuilder<?> engineRequestFactory() {
+    return ClientHttpRequestFactoryBuilder.simple()
+        .withCustomizer(factory -> factory.setProxy(Proxy.NO_PROXY));
   }
 
   @Override

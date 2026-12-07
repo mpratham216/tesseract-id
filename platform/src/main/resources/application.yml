@@ -12,9 +12,6 @@ spring:
       connect-timeout: 5s
       read-timeout: 30s
       redirects: dont-follow
-      imperative:
-        # HTTP/1.1 only: the JDK client default offers an h2c upgrade and adds headers
-        factory: simple
 management:
   endpoints:
     web:
