@@ -155,6 +155,12 @@ jobs:
         working-directory: web
         env:
           TESSERACT_WEB_BASE_URL: http://127.0.0.1:4173
+      # Logs of the restarted stack and the preview; the pytest step above tears its own stack down. Dummy values only.
+      - name: Diagnostics
+        if: failure()
+        run: |
+          $COMPOSE logs --no-color
+          cat "$RUNNER_TEMP/preview.log" || echo "no preview.log: failed before the preview started"
       - name: Teardown
         if: always()
         run: $COMPOSE down -v --remove-orphans
