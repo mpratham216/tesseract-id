@@ -8,7 +8,9 @@ import java.io.InputStream;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** {@code POST /api/verifications} (contracts/api/platform.yaml). Stores and logs nothing. */
@@ -39,4 +41,9 @@ class VerificationController {
         .contentType(MediaType.APPLICATION_JSON)
         .body(engine.verify(snapshot));
   }
+
+  // handled here so that Spring does not log it with a stack trace; error bodies come in A3
+  @ExceptionHandler(EngineException.class)
+  @ResponseStatus(HttpStatus.BAD_GATEWAY)
+  void engineFailed() {}
 }
