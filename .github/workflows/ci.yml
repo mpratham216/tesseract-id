@@ -54,6 +54,8 @@ jobs:
         working-directory: engine
       # QA's CI-workflow acceptance tests live outside engine/tests (Greptile, C0-S6 review)
       - run: uv run --project engine --locked pytest tests/e2e/test_ci_workflow.py tests/e2e/test_git_hooks.py
+      # Agent command guard. A step here, not its own job (saves a billed minute); uses the runner image's Node.
+      - run: node --test .claude/hooks/guard-commands.test.mjs
 
   web:
     runs-on: ubuntu-latest
