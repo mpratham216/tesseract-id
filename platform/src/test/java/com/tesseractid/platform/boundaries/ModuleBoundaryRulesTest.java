@@ -66,11 +66,20 @@ class ModuleBoundaryRulesTest {
     return Stream.of(Rule.values());
   }
 
+  /** The caller rule matches by name, so each name it guards must exist. */
+  @Test
+  void theGuardedHandlesExistInProduction() {
+    assertThat(PRODUCTION.get(ROOT + ".egress.EgressClients").getMethods())
+        .extracting(method -> method.getName())
+        .contains("tokenEndpoint", "vault", "vaultWrite");
+  }
+
   static Stream<Arguments> badFixtures() {
     return Stream.of(
         bad(Rule.CREDENTIALS_DEPENDENTS, "connectors.BadConnectorUsesCredentials"),
         bad(Rule.EGRESS_DEPENDENTS, "connectors.BadConnectorUsesEgress"),
         bad(Rule.TOKEN_AND_VAULT_CALLERS, "wormhole.BadWormholeCallsVault"),
+        bad(Rule.TOKEN_AND_VAULT_CALLERS, "wormhole.BadWormholeCallsVaultWrite"),
         bad(Rule.TOKEN_AND_VAULT_CALLERS, "wormhole.BadWormholeReferencesTokenEndpoint"),
         bad(Rule.CLIENT_TYPES, "connectors.BadJdkHttpClient"),
         bad(Rule.CLIENT_TYPES, "connectors.BadOpenConnection"),
