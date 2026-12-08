@@ -23,3 +23,6 @@ tesseract:
   # egress.allowed-hosts is unset on purpose: empty allows no vendor or token host.
   vault:
     address: ${VAULT_ADDR:http://localhost:8200}
+  inbound:
+    # Host names (no port) this platform answers to; any other Host gets 421 (DNS rebinding)
+    allowed-host-names: localhost,127.0.0.1
