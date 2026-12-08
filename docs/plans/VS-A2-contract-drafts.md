@@ -89,7 +89,7 @@ QA copies these verbatim into the red commit with the goldens and the `echo.json
         The platform reads at most 4 MiB (4194304 bytes, a constant) of the body; it does not
         trust Content-Length alone. It checks the bytes strictly with `IrJson` as a `Snapshot`,
         then forwards the same bytes, unchanged, to the engine's `POST /verify` (ADR-0010). It
-        reads the engine's reply (at most 1 MiB, `Content-Type: application/json`) with `IrJson`
+        reads the engine's reply (within the reply cap of ADR-0010 point 5, `Content-Type: application/json`) with `IrJson`
         into hand-written `Verification` records, checks that `verdict.snapshotRef.contentHash`
         equals "sha256:" + the SHA-256 of the bytes it forwarded, and returns the engine's bytes
         unchanged. The console shows the verdict and never computes one. Nothing is stored.
@@ -120,7 +120,7 @@ QA copies these verbatim into the red commit with the goldens and the `echo.json
           $ref: "#/components/responses/HostNotAllowed"
         "502":
           description: >-
-            The engine's reply was unusable: not 200, not application/json, over 1 MiB, not a
+            The engine's reply was unusable: not 200, not application/json, over the reply cap (ADR-0010 point 5), not a
             valid verification, or its contentHash does not match the forwarded bytes. Also
             engine down or timed out until VS-A3 maps those. Empty body; nothing is logged.
 ```

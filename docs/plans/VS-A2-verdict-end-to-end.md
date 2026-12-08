@@ -22,7 +22,7 @@ The same tracer path as A1 (console -> platform -> engine) now carries a **real 
 |---|---|
 | `contracts/ir/v0/verification.json` | **New**: `{counts: EntityCounts, irVersion, verdict: verdict.json}`, all required, `additionalProperties: false`. `EntityCounts` moves here from `echo.json` unchanged. Section 7 keywords only |
 | `contracts/ir/v0/echo.json`, `golden/echo-*.json` | **Deleted** (replaced, not kept beside: one response shape) |
-| `contracts/ir/v0/golden/verification-minimal.json`, `-full.json`, `-approximated.json` | **New** expected replies for `snapshot-minimal` (PASS), `snapshot-full` and `snapshot-approximated` (RISK, approximations listed in `_order`). `contentHash` = SHA-256 of the golden snapshot file's bytes (LF; `.gitattributes` forces `eol=lf`) |
+| `contracts/ir/v0/golden/verification-minimal.json`, `-full.json`, `-approximated.json` | **New** expected replies for `snapshot-minimal` (PASS), `snapshot-full` (PASS: one tenant, all 11 coverage items `complete`, nothing approximated) and `snapshot-approximated` (RISK, approximations listed in `_order`). `contentHash` = SHA-256 of the golden snapshot file's bytes (LF; `.gitattributes` forces `eol=lf`) |
 | `contracts/ir/v0/verdict.json` | **Unchanged** (Q1 = A) |
 | `contracts/api/engine.yaml` | `POST /verify` 200 -> `verification.json`; summary/description updated; 400 unchanged |
 | `contracts/api/platform.yaml` | `POST /api/verifications` 200 -> `verification.json`; adds `502` (engine reply unusable; empty body; A3 defines bodies); summary updated |
@@ -95,7 +95,7 @@ Order: T0 -> T1 -> T2, T3, T4 in parallel worktrees (one story) -> T5 -> T6 -> T
 Excluding generated code, lockfiles, T0 docs and contracts. A1 was planned at ~500 and landed at ~1,120 (760 test lines), so test lines are estimated higher here.
 - **A2a:** goldens ~45 · engine ~25 + tests ~70 · platform ~50 + tests ~90 · web ~45 + tests ~75 -> **~400 (range 360-480)**.
 - **A2b:** platform ~5 + tests ~25 · engine tests ~25 · web ~35 + tests ~60 -> **~150**.
-- One story would be ~550 and over the limit, so it is split vertically: A2a carries the verdict through every layer; A2b widens it (approximations shown, cap sized for them). If A2a passes ~480, the dev stops and reports; fallback (PO decides): move test 12's extra cases to A2b, never a layer split.
+- One story would be ~550 and over the limit, so it is split vertically: A2a carries the verdict through every layer; A2b widens it (approximations shown, cap sized for them). If A2a passes ~400, the dev stops and reports (no size exception is stated for A2a); fallback (PO decides): move test 12's extra cases to A2b, never a layer split.
 
 ## 9. Error shapes A2 fixes for A3
 A2 fixes the **failure classes and statuses**; A3 fixes the **bodies** and the engine-down mapping.
@@ -114,7 +114,7 @@ Rule for A3: whatever body it picks must hold no input text and no engine text, 
 |---|---|
 | A PASS with no invariants reads as "this change is safe" | Q1: the PO picks the rule; option A comes with a fixed note on the page; C11 replaces the candidate |
 | `proofRefs` must be non-empty but no proof store exists (C12) | Q2 |
-| Approximation list exceeds the 64 KiB cap on a real snapshot (each item up to ~2.4 KiB) | Q6; test 17 |
+| Approximation list exceeds the reply cap on a real snapshot (each item repeats an `entityId` of up to 2 KiB, so a valid snapshot under 4 MiB can still produce a reply over 1 MiB) | Q6; test 17 covers typical id lengths. Over the cap fails closed: 502, never PASS |
 | Hash covers bytes, so whitespace changes the hash | Intended (ADR-0007 rule 6: equal hash = same document); test 3 makes it explicit |
 | Platform and engine disagree on hash input | Platform hashes the exact bytes it forwards (ADR-0010 point 4); test 10 |
 | Golden hashes break if line endings change | `.gitattributes` `* text=auto eol=lf`; test 2 fails loudly if not |
