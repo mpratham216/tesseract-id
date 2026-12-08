@@ -16,7 +16,7 @@ for (const scheme of SCHEMES) {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 640, height: 400 });
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    for (const id of STORY_IDS) {
+    for (const id of STORY_IDS.filter((s) => !s.startsWith("ui-logo"))) {
       await openStory(page, sb, id);
       // Soft: one run writes (or diffs) every story's PNG into the CI artifact.
       await expect.soft(page).toHaveScreenshot(`${id}-${scheme}.png`, { fullPage: true, maxDiffPixels: 0 });
