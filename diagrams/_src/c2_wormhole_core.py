@@ -14,7 +14,7 @@ d.node("worm", 60, 170, 240, 100,
 d.node("cred", 440, 170, 250, 100,
        ["credentials", "only reader of vendor secrets", "token cache (memory only)", "returns VendorAuthorizer"], "red")
 d.node("egr", 800, 170, 210, 100,
-       ["egress", "GET only · exact hosts", "no redirects · no proxy", "refuses a token echo", "keeps nothing after a call"], "red")
+       ["egress", "GET + 2 exact POSTs · exact hosts", "no redirects · no proxy", "refuses a token echo", "keeps nothing after a call"], "red")
 d.node("snap", 60, 420, 240, 80, ["snapshots", "canonical hash · versions", "publish · delta · leases"], "green")
 d.node("aud", 440, 420, 250, 80, ["audit", "ATTEMPT before · OUTCOME after", "no ATTEMPT row = no call"], "green")
 
@@ -26,7 +26,7 @@ d.edge("e5", "worm", "snap", [(120, 270), (120, 420)], "stage, publish")
 d.edge("e6", "worm", "aud", [(200, 270), (200, 370), (500, 370), (500, 420)])
 d.edge("e7", "cred", "aud", [(675, 270), (675, 345), (675, 420)])
 d.node("sys", 760, 420, 250, 80,
-       ["system: Host filter (M1-S1-h)", "first on every path", "Host not allowed -> 421", "never reads the body"], "white")
+       ["system: Host filter (M1-S1-h)", "first on every path", "bad Host -> 421 (Tomcat: 400)", "never reads the body"], "white")
 d.edge("e13", "sys", "cred", [(780, 420), (780, 290), (640, 290), (640, 270)], "Host allowed")
 
 d.group("g_db", 30, 550, 1010, 110, "Postgres")
