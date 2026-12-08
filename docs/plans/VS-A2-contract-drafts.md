@@ -44,7 +44,7 @@ QA copies these verbatim into the red commit with the goldens and the `echo.json
 }
 ```
 
-**`contracts/api/engine.yaml`: replace the whole `/verify` path item with**
+**`contracts/api/engine.yaml`: set `info.version` 0.2.0, then replace the whole `/verify` path item with**
 ```yaml
   /verify:
     post:
@@ -79,7 +79,7 @@ QA copies these verbatim into the red commit with the goldens and the `echo.json
             contains input text; its shape is defined by VS-A3.
 ```
 
-**`contracts/api/platform.yaml`: in `info.description` replace "the echo body is the same schema the engine returns" with "the verification body is the same schema the engine returns", then replace the whole `/api/verifications` path item with**
+**`contracts/api/platform.yaml`: in `info.description` replace "the echo body is the same schema the engine returns" with "the verification body is the same schema the engine returns", set `info.version` to the next minor after the version on main when the red commit is made (0.4.0 if S1a has merged, else 0.3.0, and S1a then takes the next), then replace the whole `/api/verifications` path item with** (it keeps S1-h's `421`, which must stay on `verifySnapshot`)
 ```yaml
   /api/verifications:
     post:
@@ -116,6 +116,8 @@ QA copies these verbatim into the red commit with the goldens and the `echo.json
           description: Body larger than 4 MiB. The engine was not called.
         "415":
           description: Content-Type is not application/json. The engine was not called.
+        "421":
+          $ref: "#/components/responses/HostNotAllowed"
         "502":
           description: >-
             The engine's reply was unusable: not 200, not application/json, over 1 MiB, not a

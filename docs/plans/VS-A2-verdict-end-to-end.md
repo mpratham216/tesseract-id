@@ -22,8 +22,8 @@ The same tracer path as A1 (console -> platform -> engine) now carries a **real 
 |---|---|
 | `contracts/ir/v0/verification.json` | **New**: `{counts: EntityCounts, irVersion, verdict: verdict.json}`, all required, `additionalProperties: false`. `EntityCounts` moves here from `echo.json` unchanged. Section 7 keywords only |
 | `contracts/ir/v0/echo.json`, `golden/echo-*.json` | **Deleted** (replaced, not kept beside: one response shape) |
-| `contracts/ir/v0/golden/verification-minimal.json`, `-full.json`, `-approximated.json` | **New** expected replies for `snapshot-minimal` (PASS if Q1=A), `snapshot-full` and `snapshot-approximated` (RISK, approximations listed in `_order`). `contentHash` = SHA-256 of the golden snapshot file's bytes (LF; `.gitattributes` forces `eol=lf`) |
-| `contracts/ir/v0/verdict.json` | **Unchanged** unless the PO picks Q1 option C (adds a RISK reason) |
+| `contracts/ir/v0/golden/verification-minimal.json`, `-full.json`, `-approximated.json` | **New** expected replies for `snapshot-minimal` (PASS), `snapshot-full` and `snapshot-approximated` (RISK, approximations listed in `_order`). `contentHash` = SHA-256 of the golden snapshot file's bytes (LF; `.gitattributes` forces `eol=lf`) |
+| `contracts/ir/v0/verdict.json` | **Unchanged** (Q1 = A) |
 | `contracts/api/engine.yaml` | `POST /verify` 200 -> `verification.json`; summary/description updated; 400 unchanged |
 | `contracts/api/platform.yaml` | `POST /api/verifications` 200 -> `verification.json`; adds `502` (engine reply unusable; empty body; A3 defines bodies); summary updated |
 
@@ -56,7 +56,7 @@ Lock-step (ADR-0006 rule 7): `verification.json`, the goldens, the deletions, th
 
 ## 6. QA test list, TDD order (red before green)
 **A2a**
-1. **Tracer (S1)** `web/tests/stack/verdict.spec.ts` (replaces `echo.spec.ts`): send `snapshot-approximated.json`; the page shows the RISK badge (`data-verdict="RISK"`), reason `approximationUsed` and the `contentHash` from `golden/verification-approximated.json`. If Q1=A, a second case sends `snapshot-minimal.json` and sees PASS plus the Q1 note.
+1. **Tracer (S1)** `web/tests/stack/verdict.spec.ts` (replaces `echo.spec.ts`): send `snapshot-approximated.json`; the page shows the RISK badge (`data-verdict="RISK"`), reason `approximationUsed` and the `contentHash` from `golden/verification-approximated.json`. A second case sends `snapshot-minimal.json` and sees PASS plus the Q1 note.
 2. (S2) each of the three golden snapshots -> 200; `strict_loads(response)` equals `strict_loads(golden/verification-*.json)`.
 3. (S2) `contentHash` = `sha256:` + hex of the exact request bytes: the same snapshot with one extra space between tokens gives a different hash and the same verdict otherwise.
 4. (S2) property (Hypothesis, existing strategies): for any valid snapshot, the reply's `result` is RISK **iff** `collect_approximations` is non-empty; PASS never carries approximations; FAIL never appears.
@@ -66,7 +66,7 @@ Lock-step (ADR-0006 rule 7): `verification.json`, the goldens, the deletions, th
 8. (S3) stub returns `verification-approximated` golden bytes -> 200, body **byte-equal** to the stub's bytes, `application/json`.
 9. (S3) stub reply that is not a valid `Verification` (wrong `result`, a PASS carrying `approximations`, extra property, negative count) -> 502, empty body, no log line naming the class or text (EngineFailureTest pattern).
 10. (S3) stub reply valid but `contentHash` differs from SHA-256 of the request bytes -> 502, empty body.
-11. (S5) routed RISK reply: badge RISK, reasons and `snapshotRef` shown verbatim; routed PASS reply (if Q1=A): badge PASS and the Q1 note.
+11. (S5) routed RISK reply: badge RISK, reasons and `snapshotRef` shown verbatim; routed PASS reply: badge PASS and the Q1 note.
 12. (S5) routed reply with `result: "pass"`, `"FAILED"`, missing `verdict` or non-object `verdict` -> no PASS anywhere on the page (UNKNOWN badge or the failed state) (ADR-0005 rule 4).
 13. (S6) client regeneration gives no diff (A1 test 15, unchanged).
 
