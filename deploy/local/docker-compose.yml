@@ -40,6 +40,8 @@ services:
       VAULT_ADDR: http://vault:8200
       VAULT_TOKEN: ${VAULT_DEV_ROOT_TOKEN_ID:?set VAULT_DEV_ROOT_TOKEN_ID in .env}
       TESSERACT_ENGINE_URL: http://engine:8000
+      # PingOne NA only; other regions answer HOST_NOT_ALLOWED.
+      TESSERACT_EGRESS_ALLOWEDHOSTS: auth.pingone.com:443,api.pingone.com:443
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       postgres: {condition: service_healthy}
