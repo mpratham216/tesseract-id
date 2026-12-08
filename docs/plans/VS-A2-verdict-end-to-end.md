@@ -1,6 +1,6 @@
 # Plan: VS-A2 Verdict end to end (PASS/RISK with approximations flagged)
 
-**Status:** Draft for the PO (factory step 2). **HITL**: the verdict rule, the contracts and the console code that renders a verdict are lit (CLAUDE.md lit/dark map; ADR-0005 rule 4).
+**Status:** Approved by the PO 2026-12-08 (factory step 2; answers in section 11b). **HITL**: the verdict rule, the contracts and the console code that renders a verdict are lit (CLAUDE.md lit/dark map; ADR-0005 rule 4).
 **Story:** Linear TES-66 `[VS-A2] Verdict end to end` · branches `tes-66-vs-a2a-verdict`, then `tes-66-vs-a2b-approximations` (split, section 8) · slice A = A1 (TES-65, merged in PR 60), **A2** (this), A3 (TES-67: bad input and engine-down errors; uses the failure classes fixed in section 9).
 **Decisions already taken (not reopened):** the A1 plan's Q1-Q5 and its "Answered" list; ADR-0007 rule 3 (`build_verdict` is the only verdict constructor; any approximation used gives RISK); ADR-0010 (bytes-only port, platform-to-engine channel outside `egress`, no auth until C16).
 **ADRs:** none new. If the PO picks the Q4 recommendation, ADR-0007 gets a one-line follow-up note (upload path fixes the `contentHash` producer early; C3 still decides it for connector snapshots). If the PO picks the Q6 recommendation, ADR-0010 point 5 changes the response cap from 64 KiB to 1 MiB. Both are Architect edits in T0 (lit).
@@ -153,7 +153,13 @@ Rule for A3: whatever body it picks must hold no input text and no engine text, 
 - C: keep 64 KiB; a larger reply is a 502 until a later story.
 
 ## 11b. Answers
-(The Orchestrator records the PO's answers here; the plan is then updated and marked Approved.)
+PO, 2026-12-08. Every answer is the recommended option:
+- **Q1 = A:** the candidate is PASS; `build_verdict` turns it into RISK when an approximation is used. Under a PASS the page shows the fixed note "No invariants checked yet: the snapshot was read exactly." C11 replaces the candidate.
+- **Q2 = A:** `proofRefs` = `["structural-check-v0"]`, documented as "not a stored artifact before C12".
+- **Q3 = A:** the engine sets `snapshotId` to the 64-hex SHA-256 digest.
+- **Q4 = A:** the engine hashes the exact request bytes with SHA-256. The platform recomputes the hash over the bytes it forwarded and returns 502 on a mismatch. ADR-0007 follow-ups get one line (uploads only; C3 decides for connector snapshots).
+- **Q5 = A:** split A2a / A2b as in section 8.
+- **Q6 = A:** the engine reply cap is 1 MiB, set in A2b; ADR-0010 point 5 is updated in T0.
 
 ## 12. Definition of Done (A2 specifics)
 A2a: tests 1-13 green locally and in CI (including the `stack` job); gates green; PO lit read of the verdict rule, contracts and `VerifyPage`; diagram label updated. A2b: tests 14-17 green; gates green; PO lit read of the table and cap.
