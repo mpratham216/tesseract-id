@@ -4,7 +4,7 @@ How every story moves from issue to `main`. [CLAUDE.md](../../CLAUDE.md) keeps t
 
 ## Slicing: vertical tracer bullets (PO, 2026-12-01)
 - Break every PRD, component or plan into **tracer-bullet stories**. Each story is a thin **vertical slice** that cuts end to end through every layer the feature reaches (contract, platform, engine, web) and leaves something that runs and can be tested. Never slice horizontally: no "all schemas" story, then "all endpoints", then "all screens".
-- The first slice is the thinnest path that works end to end; later slices widen it. A slice over the size limits is split into thinner vertical slices, never into layers.
+- The first slice is the thinnest path that works end to end; later slices widen it. A slice over the [size limits](../../CLAUDE.md#size-limits) is split into thinner vertical slices, never into layers.
 - Every slice is **AFK** or **HITL**:
   - **AFK:** implemented, reviewed and merged with no human input beyond the gates and the two reviewers.
   - **HITL:** needs a human during the work, such as an architectural decision, a design review or a PO read. Anything lit, any `model:opus` or same-model story (factory step 6), and any PR the code-reviewer marks HUMAN REVIEW REQUIRED is HITL, whatever its label. PO approval of the plan (factory step 2) alone does not make a slice HITL.
