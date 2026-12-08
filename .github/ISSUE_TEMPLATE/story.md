@@ -23,7 +23,7 @@ As **<role>**, I want **<capability>**, so that **<outcome>**.
 
 ## Classification
 - **Lit / dark:** <!-- per the lit/dark map in CLAUDE.md -->
-- **Slice:** <!-- AFK, or HITL + the human step (decision, design review, PO read). Vertical, end to end; see "Slicing" in CLAUDE.md -->
+- **Slice:** <!-- AFK, or HITL + the human step (decision, design review, PO read). Vertical, end to end; see "Slicing" in docs/process/factory.md -->
 - **Layers crossed:** <!-- e.g. contract -> platform -> engine -> web -->
 - **Agent:** <!-- orchestrator | architect | project-manager | java-dev | python-dev | ui-dev | ui-designer | qa | platform -->
 - **Model override:** <!-- none, or model:opus (reason) -->
