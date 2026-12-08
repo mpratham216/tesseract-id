@@ -12,6 +12,7 @@ public class GoodBroker {
   public VendorAuthorizer authorizer(EgressClients clients) {
     clients.tokenEndpoint();
     clients.vault();
+    clients.vaultWrite();
     ClientHttpRequestInterceptor spi = (request, body, next) -> next.execute(request, body);
     return new Authorizer(spi.getClass().getName());
   }

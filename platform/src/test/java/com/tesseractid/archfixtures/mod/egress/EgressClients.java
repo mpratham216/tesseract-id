@@ -13,4 +13,8 @@ public class EgressClients {
   public Object vault() {
     return null;
   }
+
+  public Object vaultWrite() {
+    return null;
+  }
 }
