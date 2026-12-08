@@ -35,7 +35,7 @@
 
 @layer base {
   body {
-    background: var(--surface);
+    background: var(--bg);
     color: var(--text);
     font-size: var(--t1);
     line-height: 1.45;

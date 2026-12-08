@@ -1,0 +1,171 @@
+/* The round-16 mark and name (design/v3.css, 90f61c5). The default is the final frame; .play moves it once. */
+.tid-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tid-logo svg {
+  display: block;
+  flex: none;
+  overflow: hidden;
+}
+@media (min-width: 380px) and (max-width: 400px) {
+  .tid-mark {
+    width: 18px;
+    height: 18px;
+  }
+  .tid-name {
+    width: 108px;
+    height: auto;
+  }
+}
+@media (max-width: 379px) {
+  .tid-logo .tid-name {
+    display: none;
+  }
+}
+
+.tid-mark {
+  .base {
+    fill: #1a1a1c;
+  }
+  .ink {
+    stroke: #1d1d1f;
+  }
+  .paper {
+    fill: #f5f4f1;
+  }
+  .lamp {
+    fill: var(--accent-lamp);
+  }
+  .rays {
+    stroke: var(--accent-lamp);
+  }
+  .edge {
+    stroke: var(--mark-edge);
+  }
+  .shade {
+    mix-blend-mode: multiply;
+  }
+  .glow {
+    mix-blend-mode: screen;
+  }
+  .sky-0 {
+    stop-color: #ffffff;
+  }
+  .sky-1 {
+    stop-color: var(--accent-sky);
+  }
+  .sky-2 {
+    stop-color: var(--accent-gold);
+  }
+  .glow-0 {
+    stop-color: var(--accent-gold);
+    stop-opacity: 0.75;
+  }
+  .glow-1 {
+    stop-color: var(--accent-lamp);
+    stop-opacity: 0.22;
+  }
+  .glow-2 {
+    stop-color: var(--accent-lamp);
+    stop-opacity: 0;
+  }
+  .wall-0 {
+    stop-color: #f3ede2;
+  }
+  .wall-1 {
+    stop-color: #6c6b6a;
+  }
+  .shade-0 {
+    stop-color: #ffffff;
+  }
+  .shade-1 {
+    stop-color: #fff8ec;
+  }
+  .shade-2 {
+    stop-color: #e8e5e0;
+  }
+  .shade-3 {
+    stop-color: #b8b5b0;
+  }
+  .shade-4 {
+    stop-color: #767470;
+  }
+  .shade-5 {
+    stop-color: #3c3b39;
+  }
+  .zoom {
+    transform-origin: 0 0;
+  }
+}
+
+/* Inside out, once. A-s is for the 24px mark; A-b is the large mark's (.big, first used by UI-3g). */
+.tid-mark.play .zoom {
+  animation: A-s 1.5s linear;
+}
+.tid-mark.big.play .zoom {
+  animation: A-b 1.5s linear;
+}
+@media print, (prefers-reduced-motion: reduce) {
+  .tid-mark.big.play .zoom,
+  .tid-mark.play .zoom {
+    animation: none;
+  }
+}
+/* prettier-ignore */
+@keyframes A-b {
+  0% { transform: scale(1); }
+  4.17% { transform: scale(1.001); }
+  8.33% { transform: scale(1.0043); }
+  12.5% { transform: scale(1.01); }
+  16.67% { transform: scale(1.0183); }
+  20.83% { transform: scale(1.0295); }
+  25% { transform: scale(1.0438); }
+  29.17% { transform: scale(1.0613); }
+  33.33% { transform: scale(1.0822); }
+  37.5% { transform: scale(1.1064); }
+  41.67% { transform: scale(1.1337); }
+  45.83% { transform: scale(1.1635); }
+  50% { transform: scale(1.1952); }
+  54.17% { transform: scale(1.2278); }
+  58.33% { transform: scale(1.2601); }
+  62.5% { transform: scale(1.2912); }
+  66.67% { transform: scale(1.3201); }
+  70.83% { transform: scale(1.346); }
+  75% { transform: scale(1.3686); }
+  79.17% { transform: scale(1.3876); }
+  83.33% { transform: scale(1.4029); }
+  87.5% { transform: scale(1.4144); }
+  91.67% { transform: scale(1.4224); }
+  95.83% { transform: scale(1.4271); }
+  100% { transform: scale(1.4286); }
+}
+/* prettier-ignore */
+@keyframes A-s {
+  0% { transform: scale(1); }
+  4.17% { transform: scale(1.0015); }
+  8.33% { transform: scale(1.0062); }
+  12.5% { transform: scale(1.0144); }
+  16.67% { transform: scale(1.0264); }
+  20.83% { transform: scale(1.0425); }
+  25% { transform: scale(1.0633); }
+  29.17% { transform: scale(1.089); }
+  33.33% { transform: scale(1.1198); }
+  37.5% { transform: scale(1.1558); }
+  41.67% { transform: scale(1.1969); }
+  45.83% { transform: scale(1.2423); }
+  50% { transform: scale(1.291); }
+  54.17% { transform: scale(1.3416); }
+  58.33% { transform: scale(1.3925); }
+  62.5% { transform: scale(1.442); }
+  66.67% { transform: scale(1.4884); }
+  70.83% { transform: scale(1.5305); }
+  75% { transform: scale(1.5674); }
+  79.17% { transform: scale(1.5987); }
+  83.33% { transform: scale(1.6239); }
+  87.5% { transform: scale(1.6431); }
+  91.67% { transform: scale(1.6564); }
+  95.83% { transform: scale(1.6642); }
+  100% { transform: scale(1.6667); }
+}

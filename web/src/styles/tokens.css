@@ -1,21 +1,26 @@
-/* Semantic tokens: v3 values; the pass pair and --verdict-risk-bg are direction B's (plan UI-3a).
+/* Semantic tokens: design/TOKENS-r16.md (plan UI-3f); --surface-sunken is r16's --sunken.
    Themes use a media query so the build's CSS minifier has no light-dark() to rewrite. */
 :root {
   color-scheme: light dark;
+  --bg: #f6f6f5;
   --surface: #ffffff;
-  --surface-sunken: color-mix(in srgb, var(--text) 4%, var(--surface));
-  --text: #14202a;
-  --text-muted: #4c5b66;
-  --line: #b9c4ca;
-  --control: #6d7c86;
-  --accent: #14202a;
-  --focus: var(--accent);
-  --verdict-pass: #0b6b3a;
-  --verdict-pass-bg: #e0f4e8;
-  --verdict-fail: #b00020;
-  --verdict-fail-bg: #fde8ea;
-  --verdict-risk: #854800;
-  --verdict-risk-bg: #fff1d6;
+  --surface-sunken: #efefee;
+  --text: #1d1d1f;
+  --text-muted: #55555a;
+  --line: #d4d4d6;
+  --control: #76767b;
+  --focus: var(--text);
+  --mark-edge: #1d1d1f;
+  --verdict-pass: #1d6b3c;
+  --verdict-pass-bg: #e9f3ec;
+  --verdict-fail: #a3191f;
+  --verdict-fail-bg: #fbeceb;
+  --verdict-risk: #8a4b00;
+  --verdict-risk-bg: #fbf1e3;
+  /* The one warm accent: only inside the mark and favicon, never text, buttons, borders or bars. */
+  --accent-sky: #fff6e4;
+  --accent-gold: #f2d29c;
+  --accent-lamp: #d99a4e;
 
   --radius: 0;
   --u: 4px;
@@ -27,18 +32,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface: #141b21;
-    --text: #e6edf1;
-    --text-muted: #a5b4be;
-    --line: #3d4d58;
-    --control: #7d8f9b;
-    --accent: #e6edf1;
-    --verdict-pass: #6bd699;
-    --verdict-pass-bg: #12301f;
-    --verdict-fail: #ff8f98;
-    --verdict-fail-bg: #3a1a20;
-    --verdict-risk: #f5b94d;
-    --verdict-risk-bg: #35280f;
+    --bg: #121213;
+    --surface: #1a1a1b;
+    --surface-sunken: #0d0d0e;
+    --text: #ededec;
+    --text-muted: #a9a9ad;
+    --line: #3a3a3d;
+    --control: #8a8a90;
+    --mark-edge: #d6d4d0;
+    --verdict-pass: #7dd8a0;
+    --verdict-pass-bg: #17261c;
+    --verdict-fail: #ff9a8f;
+    --verdict-fail-bg: #2e1a19;
+    --verdict-risk: #f3bd5a;
+    --verdict-risk-bg: #2b2316;
   }
 }
 
