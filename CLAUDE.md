@@ -26,22 +26,13 @@ Key docs: [delivery plan](docs/01-delivery-plan.md) · `docs/plans/` · `docs/ad
 - **No secrets** in code, config, logs, exceptions, fixtures, issues, PRs or the sandbox. Fixtures are synthetic. Vendor input is untrusted; never log tokens or PII.
 
 ## Workflow
-Every story runs the 10-step factory in [docs/process/factory.md](docs/process/factory.md): story, approved plan, QA's failing tests first, dev in its own worktree, gates, two code reviews, PO review if lit or same-model, merge commit, regression, sprint review. The branching rules, the agent roster (who may edit what) and the Linear tracker rules are there too: read it before you plan, branch, commit, review or hand back.
+Every story runs the 10-step factory in [docs/process/factory.md](docs/process/factory.md): story, approved plan, QA's failing tests first, dev in its own worktree, gates, two code reviews, PO review if lit or same-model, merge commit, regression, sprint review. The slicing rules (vertical tracer bullets, AFK/HITL), the branching rules, the agent roster (who may edit what) and the Linear tracker rules are there too: read it before you plan, branch, commit, review or hand back.
 - Branch `tes-<N>-<slug>` from `main` (chores: `chore/<slug>`). `main` changes only by a PR with a merge commit. QA's commit is first and is never rewritten.
 - Conventional Commits with the story id as scope (`feat(c0-s3): ...`). The `Co-Authored-By` trailer names the model you actually ran on.
 - `.claude/hooks/guard-commands.mjs` blocks pushes to `main`, force-pushes, `--no-verify` and gate commands followed by `;` or a new line (setup before a gate is fine). If it blocks you, change the command; never work around the hook.
 
 **Definition of Ready:** acceptance criteria, an approved plan, named contracts.
 **Definition of Done:** QA's tests pass · gates and CI green · code review passed (code-reviewer APPROVE, no open Greptile or backup finding, plus PO review if lit or same-model) · deployed to the local (or non-prod) stack · changed diagrams updated in draw.io.
-
-## Slicing: vertical tracer bullets (PO, 2026-12-01)
-- Break every PRD, component or plan into **tracer-bullet stories**. Each story is a thin **vertical slice** that cuts end to end through every layer the feature reaches (contract, platform, engine, web) and leaves something that runs and can be tested. Never slice horizontally: no "all schemas" story, then "all endpoints", then "all screens".
-- The first slice is the thinnest path that works end to end; later slices widen it. A slice over the size limits is split into thinner vertical slices, never into layers.
-- Every slice is **AFK** or **HITL**:
-  - **AFK:** implemented, reviewed and merged with no human input beyond the gates and the two reviewers.
-  - **HITL:** needs a human during the work, such as an architectural decision, a design review or a PO read. Anything lit, any `model:opus` or same-model story (factory step 6), and any PR the code-reviewer marks HUMAN REVIEW REQUIRED is HITL, whatever its label. PO approval of the plan (factory step 2) alone does not make a slice HITL.
-  - **Prefer AFK.** Settle decisions once in the approved plan so the slices after it can run AFK.
-- Stories planned before this rule keep their slicing; new plans and the Orchestrator's `/triage` and `/wayfinder` (user-level Pocock skills) follow it.
 
 ## Lit / dark map (single source; other docs link here)
 | Dark: machine-verified only | Lit: Product Owner reads it before it ships |
