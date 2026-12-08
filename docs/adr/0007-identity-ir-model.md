@@ -33,6 +33,7 @@ We will describe identity state in one closed, versioned IR in which **exactness
 - **Negative:** more RISK, especially early: UNVERIFIED mappings stay approximated. Sorting discards order and repeats. Truncating finer vendor timestamps would lose precision (vendor precision UNVERIFIED; C3 must decide before mapping). Strict versions mean re-normalising or recollecting after each change.
 - **Limits:** the schema cannot know what a computation read; C5 must report `used` truthfully and is tested for it.
 - **Follow-ups:** findings F1 to F11 are decided (rule 8) and applied to the plan; C3 names both role-assignment resources, the `Prefer: include-unknown-enum-members` header and the `authenticationStrength` read; C5 verifies the UPN-suffix trust selection.
+- **Uploads (VS-A2, PO 2026-12-08, [plan](../plans/VS-A2-verdict-end-to-end.md) Q4):** for a snapshot uploaded through `POST /api/verifications`, the engine computes `contentHash` as the SHA-256 of the exact request bytes, and the platform recomputes it over the bytes it forwarded and rejects a mismatch (502). C3 still decides the producer and hashed bytes for connector snapshots.
 
 ## Alternatives considered
 | Option | Why not |

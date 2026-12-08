@@ -3,7 +3,7 @@
 **Status:** Approved by the PO 2026-12-08 (factory step 2; answers in section 11b). **HITL**: the verdict rule, the contracts and the console code that renders a verdict are lit (CLAUDE.md lit/dark map; ADR-0005 rule 4).
 **Story:** Linear TES-66 `[VS-A2] Verdict end to end` · branches `tes-66-vs-a2a-verdict`, then `tes-66-vs-a2b-approximations` (split, section 8) · slice A = A1 (TES-65, merged in PR 60), **A2** (this), A3 (TES-67: bad input and engine-down errors; uses the failure classes fixed in section 9).
 **Decisions already taken (not reopened):** the A1 plan's Q1-Q5 and its "Answered" list; ADR-0007 rule 3 (`build_verdict` is the only verdict constructor; any approximation used gives RISK); ADR-0010 (bytes-only port, platform-to-engine channel outside `egress`, no auth until C16).
-**ADRs:** none new. If the PO picks the Q4 recommendation, ADR-0007 gets a one-line follow-up note (upload path fixes the `contentHash` producer early; C3 still decides it for connector snapshots). If the PO picks the Q6 recommendation, ADR-0010 point 5 changes the response cap from 64 KiB to 1 MiB. Both are Architect edits in T0 (lit).
+**ADRs:** none new. T0 added a follow-up line to ADR-0007 (uploads: the engine computes `contentHash` and the platform cross-checks it; C3 still decides it for connector snapshots; Q4) and changed ADR-0010 point 5 (reply cap 64 KiB -> 1 MiB, set in A2b; Q6). Contract drafts: section 13.
 
 ## 1. Goal
 The same tracer path as A1 (console -> platform -> engine) now carries a **real verdict**: the engine reads the snapshot, collects the approximations it holds (`collect_approximations`), passes a candidate through `build_verdict`, and returns PASS or RISK with its `snapshotRef`. The platform checks the reply against hand-written Java records and passes the bytes through; the console shows the verdict with `VerdictBadge`, the reasons, and (A2b) the list of approximations, all verbatim. FAIL is not reachable in A2 (no invariant exists before C11).
@@ -163,3 +163,6 @@ PO, 2026-12-08. Every answer is the recommended option:
 
 ## 12. Definition of Done (A2 specifics)
 A2a: tests 1-13 green locally and in CI (including the `stack` job); gates green; PO lit read of the verdict rule, contracts and `VerifyPage`; diagram label updated. A2b: tests 14-17 green; gates green; PO lit read of the table and cap.
+
+## 13. Contract drafts
+The full T0 drafts (`verification.json`, the `engine.yaml` and `platform.yaml` path items) are in [VS-A2-contract-drafts.md](VS-A2-contract-drafts.md); QA copies them into the T1 red commit.

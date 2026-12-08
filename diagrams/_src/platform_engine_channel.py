@@ -1,4 +1,4 @@
-"""VS-A1 containers: console -> platform verification -> engine, outside egress (ADR-0010, ADR-0008)."""
+"""VS-A1/A2 containers: console -> platform verification -> engine, outside egress (ADR-0010, ADR-0008)."""
 import os
 import sys
 
@@ -19,7 +19,7 @@ d.node("egr", 740, 170, 230, 100, ["egress", "vendor traffic only", "refuses pri
 
 d.node("vendor", 1090, 170, 280, 100, ["Vault · vendor APIs", "reached only through egress", "(ADR-0008)"], "orange")
 d.node("eng", 1090, 330, 280, 110,
-       ["tesseract-engine (FastAPI)", "POST /verify -> echo", "re-reads with strict_loads",
+       ["tesseract-engine (FastAPI)", "POST /verify -> verification", "re-reads with strict_loads",
         "no credential, Vault address or token"], "grey")
 
 d.edge("e1", "web", "ver", [(190, 240), (390, 240)], "POST /api/verifications")
@@ -27,9 +27,10 @@ d.edge("e2", "ver", "ir", [(530, 310), (530, 380)])
 d.edge("e3", "cred", "egr", [(855, 120), (855, 170)])
 d.edge("e4", "egr", "vendor", [(970, 220), (1090, 220)], "GET + credential")
 d.edge("e5", "ver", "eng", [(670, 290), (710, 290), (710, 385), (1090, 385)],
-       "POST /verify · bytes only, no headers copied")
+       "snapshot bytes -> verification (verdict)")
 
 d.text("note", 20, 490, 1360, 30,
+       "POST /verify carries bytes only, no inbound headers copied · "
        "ArchUnit CLIENT_TYPES: HTTP clients only in egress and verification.HttpEngineClient · "
        "no auth between planes until C16 (ADR-0010 point 7)")
 
