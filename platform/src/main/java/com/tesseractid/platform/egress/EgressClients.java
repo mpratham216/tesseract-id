@@ -51,6 +51,10 @@ public final class EgressClients {
     EgressResponse get(String path, String token);
   }
 
+  public interface VaultPost {
+    EgressResponse post(String path, String token, byte[] json);
+  }
+
   /** {@code allowedHosts} are exact {@code host:port} pairs, any case. Empty allows nothing. */
   @ConfigurationProperties("tesseract.egress")
   record Settings(
@@ -146,6 +150,28 @@ public final class EgressClients {
           Sends.VAULT_HEADER,
           guard,
           client -> client.get().uri(uri).header("X-Vault-Token", token));
+    };
+  }
+
+  /** POST to the configured Vault address only. The reply is scanned; only its status leaves. */
+  public VaultPost vaultWrite() {
+    return (path, token, json) -> {
+      require(path != null && token != null && json != null);
+      URI uri = vaultUri(path);
+      BiConsumer<HttpMethod, URI> guard =
+          (method, target) -> require(method == HttpMethod.POST && target.equals(uri));
+      EgressResponse reply =
+          exchange(
+              Sends.VAULT_HEADER,
+              guard,
+              client ->
+                  client
+                      .post()
+                      .uri(uri)
+                      .header("X-Vault-Token", token)
+                      .contentType(MediaType.APPLICATION_JSON)
+                      .body(json));
+      return new EgressResponse(reply.status(), new byte[0], null, null);
     };
   }
 
