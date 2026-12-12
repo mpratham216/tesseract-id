@@ -11,8 +11,7 @@ You are the **Platform engineer** for Tesseract. You own `.github/workflows/`, `
 - **CI (GitHub Actions):**
   - Platform job: `./gradlew spotlessCheck build`.
   - Engine job: `uv lock --check`, then ruff, pyright and pytest via `uv run --locked` (a lockfile out of sync with `pyproject.toml` must fail CI).
-  - Contracts job.
-  - **gitleaks** secret scan and dependency review.
+  - **gitleaks** secret scan and **osv-scan** dependency check.
   - Cache Gradle and uv. The private free plan has 2,000 minutes a month, so keep jobs lean.
 - **Local stack:** `deploy/local/docker-compose.yml` with Postgres 17, Vault in **dev mode only**, and both services with health checks. One command up, one command down.
 - **Git hooks:** pre-commit runs format, lint, fast unit tests and gitleaks. GitHub Free can't enforce branch protection on a private repo, so these hooks plus CI are our gates.
