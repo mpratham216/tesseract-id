@@ -550,6 +550,10 @@ export type VerifySnapshotErrors = {
      * Content-Type is not application/json. The engine was not called.
      */
     415: unknown;
+    /**
+     * The request's Host header is missing, repeated, malformed or not a configured host name (tesseract.inbound.allowed-host-names; default localhost, 127.0.0.1). Applies to every platform path; blocks DNS rebinding until login (UI-7). Empty body; nothing was read, sent or stored. Added to platform.yaml by M1-S1-h (first on verifySnapshot); the connections operations reference it from M1-S1a.
+     */
+    421: unknown;
 };
 
 export type VerifySnapshotResponses = {

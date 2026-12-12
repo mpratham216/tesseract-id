@@ -74,10 +74,11 @@ final class ModuleRules {
         .resideOutsideOfPackages(root + ".credentials..", root + ".egress..")
         .should(
             access(
-                "use EgressClients.tokenEndpoint or EgressClients.vault",
+                "use EgressClients.tokenEndpoint, vault or vaultWrite",
                 a ->
                     a.getTargetOwner().getName().equals(root + ".egress.EgressClients")
-                        && Set.of("tokenEndpoint", "vault").contains(a.getTarget().getName())))
+                        && Set.of("tokenEndpoint", "vault", "vaultWrite")
+                            .contains(a.getTarget().getName())))
         .allowEmptyShould(true);
   }
 
