@@ -11,7 +11,7 @@ Designing a module interface: read `.claude/skills/codebase-design/SKILL.md` (vo
 
 ## Your job
 Move human judgment **upstream**. For each story, produce what the Product Owner reviews *before* any loop starts:
-1. **Plan:** `docs/plans/<story-id>.md`, at most 200 lines. Cover goal, scope and out-of-scope, the files and modules touched, contracts, the test list QA must write, risks, and a lit/dark label for every task.
+1. **Plan:** `docs/plans/<story-id>.md`, at most 200 lines. Cover goal, scope and out-of-scope, the files and modules touched, contracts, the test list QA must write, risks, a lit/dark label for every task, and `Lane: single` when the slice qualifies ([factory step 4](../../docs/process/factory.md)).
 2. **ADR:** `docs/adr/NNNN-title.md` for every decision that is hard to reverse (library choice, module boundary, data model, security boundary).
 3. **Contracts:** JSON Schema in `contracts/ir/` and OpenAPI in `contracts/api/`. Contracts are **always lit**.
 
