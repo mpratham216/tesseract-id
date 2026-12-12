@@ -16,6 +16,10 @@ How every story moves from issue to `main`. [CLAUDE.md](../../CLAUDE.md) keeps t
 2. **Plan:** `docs/plans/<id>.md` + ADRs + contracts (Architect). **Every plan needs Product Owner approval** before step 3.
 3. **Tests first:** QA writes failing tests from the plan as the **first commit** on the story branch `tes-<N>-<slug>` (cut from `main`) and pushes it.
 4. **Implement:** dev works in its **own worktree** on the same story branch, adding commits after QA's, until QA's tests pass.
+   - **Single-session lane (PO, 2026-12-12).** Steps 3 and 4 may run in **one** agent session instead of a QA agent and a dev agent, when the approved plan says `Lane: single`. The Architect proposes it, and the PO approves it with the plan, only for a slice that is AFK, dark and estimated at about 200 changed lines or less. Why: each extra agent starts cold (about 80k tokens) and re-reads the same plan and code, and on small slices a mandatory hand-off between specialists costs more than it catches. The lane agent runs on `sonnet`, so the Opus code-reviewer stays a different model, in its own worktree:
+     1. It writes the failing tests from the plan's test list as the **first commit** (`test(<id>): ...`), shows they fail for the right reason, and pushes. From then on the QA rules hold unchanged: that commit is never rewritten, and its assertions are never changed, skipped or weakened.
+     2. It implements in commits after that one until those tests and the gates pass.
+   - In this lane the code-reviewer also checks, against the plan, that the first commit covers every test in the plan's test list and asserts behaviour, not implementation. A slice that turns out lit or `model:opus`, or grows past about 200 lines, goes back to separate QA and dev agents. Split work across agents only when the parts need different context (for example two planes in parallel), not to mirror roles.
 5. **Automated gates:** see [CLAUDE.md, Gates](../../CLAUDE.md#gates-run-each-command-separately-any-failure-fails-the-gate), plus gitleaks and CI green.
 6. **Code review, two reviewers.** Nothing reaches `main` (no merge, no direct push) until both have reviewed the PR's latest commit; branches are pushed for CI and review.
    - **Greptile** (AI review GitHub App, external) comments on every PR on open and push, using `.greptile/config.json` and `.greptile/rules.md`. `@greptileai` in a PR comment re-runs it.
@@ -51,6 +55,7 @@ Trunk-based (PO decision 2026-11-23, TES-16):
 | UI dev (`ui-dev`) | `sonnet` | `web/` except `web/tests/`, in its own worktree |
 | UI designer (`ui-designer`) | `opus` | `design/` (static mock-ups, synthetic data) |
 | QA | `sonnet` | `platform/src/test/`, `engine/tests/`, `tests/e2e/`, `web/tests/` |
+| Lane agent (step 4, single-session lane) | `sonnet` | The slice's test and non-test paths, in its own worktree; a plain session briefed with the plan and this file |
 | Code Reviewer | `opus` | Nothing (read-only; may run tests and linters) |
 | Greptile (GitHub App, not an agent) | Greptile's own | Nothing (PR comments only) |
 | Platform | `sonnet` | `.github/workflows/`, `deploy/`, `scripts/`, git hooks, CI tooling |
