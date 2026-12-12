@@ -64,7 +64,7 @@ draw.io only, generated from Python in `diagrams/_src/` using `drawio_lib.py`; c
 ## Gates (run each command separately; any failure fails the gate)
 - Platform, from `platform/`: `.\gradlew.bat spotlessCheck build` (CI: `./gradlew spotlessCheck build`).
 - Engine, from `engine/`: `uv lock --check` · `uv run --locked ruff format --check .` · `uv run --locked ruff check .` · `uv run --locked pyright` · `uv run --locked pytest`.
-- Web, from `web/` (each applies once the story that adds it merges): `pnpm install --frozen-lockfile` · `pnpm format:check` · `pnpm lint` · `pnpm typecheck` · `pnpm build` · `pnpm test:stories` (from UI-3a) · `pnpm test:e2e`. `pnpm test:visual` runs only in the pinned Linux image.
+- Web, from `web/`: `pnpm install --frozen-lockfile` · `pnpm format:check` · `pnpm lint` · `pnpm typecheck` · `pnpm build` · `pnpm test:stories` · `pnpm test:e2e`. `pnpm test:visual` runs only in the pinned Linux image.
 - Never chain gate commands with `;` (it hides failures). Hand-backs give exact commands plus output tail; anything unchecked is **UNVERIFIED**.
 
 ## Environment

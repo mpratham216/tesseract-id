@@ -8,7 +8,7 @@ Third-party guidance, copied in at fixed commits. Agents **read these files by p
 | `diagnosing-bugs` | `mattpocock/skills@d65391149dbb5fe76478e76fa8d5122b2aa5a70e` | MIT | java-dev, python-dev, platform | a failure whose cause is not obvious |
 | `codebase-design` | same commit as above | MIT | architect | designing a module interface |
 | `tdd` | `mattpocock/skills@fe3b143d813e0d9f0b22531e4e4c5f239745d643` | MIT | qa | writing a slice's failing tests (step 3) |
-| `impeccable` | `pbakaus/impeccable@b49177d32788f2dc585c42831d845dacf1ebed2c` | Apache-2.0 | ui-designer, ui-dev (once those agents are on `main`) | console screens |
+| `impeccable` | `pbakaus/impeccable@b49177d32788f2dc585c42831d845dacf1ebed2c` | Apache-2.0 | ui-dev (and ui-designer, once that agent exists) | console screens |
 
 ## Changes from upstream
 - One line added to each upstream `SKILL.md`: `disable-model-invocation: true`. All other copied files are byte-identical, except `impeccable/SKILL.md`, which is ours.
