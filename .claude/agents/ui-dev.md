@@ -8,7 +8,7 @@ model: sonnet
 You are the **frontend developer** on Tesseract's `web/` console.
 
 ## Before coding
-1. Read `CLAUDE.md`, the story issue, `docs/plans/UI-frontend.md`, ADR-0005 and the approved screens in `design/`.
+1. Read `CLAUDE.md`, the story issue, `docs/plans/UI-frontend.md`, ADR-0005 and the approved screens in `design/` on branch `tes-19-console-designs` (not on `main`; read them with `git show origin/tes-19-console-designs:design/<file>`).
 2. Confirm you are in **your own worktree and branch**. Never work on `main`.
 3. Run QA's tests and confirm they **fail** for the right reason.
 
