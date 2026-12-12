@@ -54,6 +54,8 @@ jobs:
         working-directory: engine
       # QA's CI-workflow acceptance tests live outside engine/tests (Greptile, C0-S6 review)
       - run: uv run --project engine --locked pytest tests/e2e/test_ci_workflow.py tests/e2e/test_git_hooks.py
+      # Agent command guard. A step here, not its own job (saves a billed minute); uses the runner image's Node.
+      - run: node --test .claude/hooks/guard-commands.test.mjs
 
   web:
     runs-on: ubuntu-latest
@@ -153,6 +155,12 @@ jobs:
         working-directory: web
         env:
           TESSERACT_WEB_BASE_URL: http://127.0.0.1:4173
+      # Logs of the restarted stack and the preview; the pytest step above tears its own stack down. Dummy values only.
+      - name: Diagnostics
+        if: failure()
+        run: |
+          $COMPOSE logs --no-color
+          cat "$RUNNER_TEMP/preview.log" || echo "no preview.log: failed before the preview started"
       - name: Teardown
         if: always()
         run: $COMPOSE down -v --remove-orphans

@@ -22,6 +22,10 @@ const unquote = (cmd) =>
     .replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""')
     .replace(/[\\`]\r?\n/g, ' ');
 
+// A redirection and its target (`>f`, `>> f`, `2>&1`, `&>f`, `<f`) ends the word before it and is not
+// a git argument. Digits are a file descriptor only as a whole word (`main2>f` pushes `main2`).
+const REDIRECT = /(?:(?<![^\s;&|])(?:\d+|\*)|&)?[<>]+[&|]?[ \t]*[^\s;&|<>()]*/g;
+
 function currentBranch(cwd) {
   try {
     return execFileSync('git', ['symbolic-ref', '--short', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -33,7 +37,7 @@ function currentBranch(cwd) {
 const NO_VERIFY = 'Never skip the git hooks (--no-verify, core.hooksPath).';
 
 export function check(command, cwd) {
-  const text = unquote(command);
+  const text = unquote(command).replace(REDIRECT, ' ');
   // A gate is fine as the last piece (setup such as `$env:JAVA_HOME=...; .\gradlew.bat build`);
   // a gate followed by anything else hides its exit code.
   const pieces = text.split(/;|\r?\n/).filter((p) => p.trim());
@@ -51,15 +55,7 @@ export function check(command, cwd) {
       i++;
     }
     const verb = words[i];
-    // Redirections (`2>&1` splits at `&` into `2>`; `> out.txt`) are not git arguments.
-    const args = [];
-    for (let j = i + 1; j < words.length; j++) {
-      if (/^\d*[<>]/.test(words[j])) {
-        if (/^\d*[<>]+$/.test(words[j])) j++;
-        continue;
-      }
-      args.push(words[j]);
-    }
+    const args = words.slice(i + 1);
     const shortFlag = (letter) => args.some((w) => /^-[a-zA-Z]+$/.test(w) && w.includes(letter));
     if (verb === 'commit' && (args.includes('--no-verify') || shortFlag('n'))) return NO_VERIFY;
     if (verb !== 'push') continue;
